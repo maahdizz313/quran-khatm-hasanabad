@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { supabase } from "@/lib/supabase";
@@ -19,12 +18,9 @@ export async function POST(request: NextRequest) {
       .digest("hex");
 
     // درخواست تخصیص آیه از Supabase
-    const { data, error } = await supabase.rpc(
-      "assign_next_verse",
-      {
-        p_token_hash: tokenHash,
-      }
-    );
+    const { data, error } = await supabase.rpc("assign_next_verse", {
+      p_token_hash: tokenHash,
+    });
 
     if (error) {
       console.error("Verse assignment error:", error);
@@ -42,6 +38,19 @@ export async function POST(request: NextRequest) {
         { success: false, message: "آیه‌ای دریافت نشد" },
         { status: 404 }
       );
+    }
+
+    // دریافت متن تفسیر آیه از جدول verses در صورتی که در خروجی RPC نباشد
+    if (!verse.tafsir && verse.verse_id) {
+      const { data: verseDetails } = await supabase
+        .from("verses")
+        .select("tafsir")
+        .eq("id", verse.verse_id)
+        .maybeSingle();
+
+      if (verseDetails?.tafsir) {
+        verse.tafsir = verseDetails.tafsir;
+      }
     }
 
     // پاسخ موفق
