@@ -12,7 +12,6 @@ type ApiVerse = {
   ayah_number: number;
   arabic_text: string;
   translation: string | null;
-  tafsir?: string | null;
 };
 
 type Stats = {
@@ -27,7 +26,7 @@ type Stats = {
 const TOTAL_VERSES = 6236;
 
 const ARABIC_FONT =
-  'var(--font-scheherazade), var(--font-amiri-quran), "Scheherazade New", "Amiri Quran", "Traditional Arabic", serif';
+  '"Amiri Quran", "Scheherazade New", "Traditional Arabic", "Noto Naskh Arabic", serif';
 
 const PERSIAN_DIGITS = (value: number | string) =>
   String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
@@ -91,58 +90,25 @@ function Divider() {
   );
 }
 
-function SectionTitle({
-  id,
-  children,
-  subtitle,
-}: {
-  id?: string;
-  children: React.ReactNode;
-  subtitle?: string;
-}) {
-  return (
-    <div className="mb-5 text-center sm:mb-8">
-      <h2
-        id={id}
-        className="text-lg font-extrabold text-emerald-950 sm:text-2xl"
-      >
-        {children}
-      </h2>
-
-      {subtitle && (
-        <p className="mt-1.5 text-xs leading-6 text-slate-500 sm:mt-2 sm:text-sm sm:leading-7">
-          {subtitle}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export default function HomePage() {
   const [verse, setVerse] = useState<ApiVerse | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
 
   const [loadingVerse, setLoadingVerse] = useState(true);
   const [error, setError] = useState("");
-  const [showTafsir, setShowTafsir] = useState(false);
 
   const initialRequestStarted = useRef(false);
   const requestInProgress = useRef(false);
-  const tafsirRef = useRef<HTMLDivElement | null>(null);
 
   const loadStats = useCallback(async () => {
     try {
-      const response = await fetch("/api/stats", {
-        cache: "no-store",
-      });
-
+      const response = await fetch("/api/stats", { cache: "no-store" });
       const result = await response.json();
-
       if (response.ok && result.success) {
         setStats(result.stats);
       }
     } catch {
-      // خطای دریافت آمار با خط تیره مدیریت می‌شود
+      // ignore
     }
   }, []);
 
@@ -152,7 +118,6 @@ export default function HomePage() {
     requestInProgress.current = true;
     setLoadingVerse(true);
     setError("");
-    setShowTafsir(false);
 
     try {
       const response = await fetch("/api/verses/next", {
@@ -163,19 +128,13 @@ export default function HomePage() {
       const result = await response.json();
 
       if (!response.ok || !result.success || !result.verse) {
-        throw new Error(
-          result.message || "دریافت آیه بعدی ناموفق بود.",
-        );
+        throw new Error(result.message || "دریافت آیه بعدی ناموفق بود.");
       }
 
       setVerse(result.verse as ApiVerse);
       void loadStats();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "خطا در دریافت آیه",
-      );
+      setError(err instanceof Error ? err.message : "خطا در دریافت آیه");
     } finally {
       requestInProgress.current = false;
       setLoadingVerse(false);
@@ -187,21 +146,6 @@ export default function HomePage() {
     initialRequestStarted.current = true;
     void getNextVerse();
   }, [getNextVerse]);
-
-  const handleToggleTafsir = () => {
-    setShowTafsir((prev) => {
-      const next = !prev;
-      if (next) {
-        setTimeout(() => {
-          tafsirRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
-        }, 80);
-      }
-      return next;
-    });
-  };
 
   const progress = stats?.progressPercent ?? 0;
 
@@ -235,8 +179,6 @@ export default function HomePage() {
     [stats],
   );
 
-  const currentTafsir = verse?.tafsir?.trim();
-
   return (
     <div
       dir="rtl"
@@ -248,12 +190,13 @@ export default function HomePage() {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] bg-[radial-gradient(ellipse_at_top,_rgba(5,150,105,0.13),_transparent_70%)] sm:h-[520px]"
       />
 
-      <header className="px-4 pb-6 pt-7 text-center sm:pb-11 sm:pt-13">
-        <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#b8934a]/30 bg-white p-3 text-[#b8934a] shadow-xs sm:mb-5 sm:h-14 sm:w-14 sm:p-3.5">
+      {/* هدر */}
+      <header className="px-4 pb-6 pt-7 text-center sm:pb-10 sm:pt-12">
+        <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#b8934a]/30 bg-white p-3 text-[#b8934a] shadow-xs sm:mb-4 sm:h-14 sm:w-14 sm:p-3.5">
           <Ornament />
         </div>
 
-        <p className="mb-1.5 text-xs font-semibold text-emerald-700 sm:mb-2 sm:text-sm">
+        <p className="mb-1.5 text-xs font-semibold text-emerald-700 sm:text-sm">
           همراهی در مسیر نور
         </p>
 
@@ -261,18 +204,18 @@ export default function HomePage() {
           ختم آیه‌ای قرآن کریم
         </h1>
 
-        <p className="mt-2 text-xs font-semibold text-[#8a6d2f] sm:mt-3 sm:text-sm">
+        <p className="mt-2 text-xs font-semibold text-[#8a6d2f] sm:mt-2.5 sm:text-sm">
           پایگاه بسیج شهیدان • حسن‌آباد خالصه
         </p>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-10 px-3.5 pb-16 sm:space-y-16 sm:px-5 sm:pb-20">
-        {/* کارت اصلی نمایش آیه */}
+      <main className="mx-auto max-w-3xl space-y-10 px-3.5 pb-16 sm:space-y-14 sm:px-5 sm:pb-20">
+        {/* کارت نمایش آیه */}
         <section aria-labelledby="verse-heading">
           <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_18px_50px_-28px_rgba(6,78,59,0.35)] sm:rounded-[32px]">
             <div className="h-1.5 bg-gradient-to-l from-emerald-800 via-[#c9a55c] to-emerald-800" />
 
-            <div className="px-4 py-6 sm:px-10 sm:py-11">
+            <div className="px-4 py-6 sm:px-10 sm:py-10">
               <h2
                 id="verse-heading"
                 className="mb-4 text-center text-xs font-bold text-emerald-800 sm:mb-6 sm:text-sm"
@@ -306,11 +249,11 @@ export default function HomePage() {
                   </div>
 
                   {/* کادر متن عربی آیه */}
-                  <div className="mx-auto rounded-2xl border border-emerald-900/5 bg-[#f4faf6] px-4 py-7 sm:rounded-3xl sm:px-9 sm:py-12">
+                  <div className="mx-auto rounded-2xl border border-emerald-900/5 bg-[#f4faf6] px-4 py-7 sm:rounded-3xl sm:px-9 sm:py-11">
                     <p
                       lang="ar"
                       dir="rtl"
-                      className="text-center text-[1.65rem] leading-[2.45] text-emerald-950 sm:text-[2.5rem] sm:leading-[2.4]"
+                      className="text-center text-[1.7rem] leading-[2.45] text-emerald-950 sm:text-[2.5rem] sm:leading-[2.4]"
                       style={{ fontFamily: ARABIC_FONT }}
                     >
                       {verse.arabic_text}
@@ -355,23 +298,13 @@ export default function HomePage() {
                 </p>
               )}
 
-              {/* دکمه‌های عملیاتی بهینه برای لمس در موبایل */}
-              <div className="mt-7 flex flex-col-reverse gap-2.5 sm:mt-9 sm:flex-row sm:justify-center sm:gap-3.5">
-                <button
-                  type="button"
-                  disabled={!verse}
-                  onClick={handleToggleTafsir}
-                  aria-expanded={showTafsir}
-                  className={`min-h-[50px] w-full rounded-2xl border border-emerald-800/20 bg-white px-6 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50 active:bg-emerald-100/60 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-7 sm:text-base ${focusRing}`}
-                >
-                  {showTafsir ? "بستن تفسیر" : "مشاهده تفسیر"}
-                </button>
-
+              {/* دکمه اصلی دریافت آیه بعدی */}
+              <div className="mt-7 flex justify-center sm:mt-9">
                 <button
                   type="button"
                   onClick={() => void getNextVerse()}
                   disabled={loadingVerse}
-                  className={`group inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-700 px-8 py-3.5 text-base font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(4,120,87,0.85)] transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none sm:w-auto sm:px-10 ${focusRing}`}
+                  className={`group inline-flex min-h-[52px] w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-emerald-700 px-8 py-3.5 text-base font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(4,120,87,0.85)] transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none sm:w-auto sm:min-w-[220px] sm:px-12 ${focusRing}`}
                 >
                   <span>{loadingVerse ? "در حال دریافت…" : "آیه بعدی"}</span>
 
@@ -390,24 +323,7 @@ export default function HomePage() {
                 </button>
               </div>
 
-              {/* کادر بازشونده تفسیر */}
-              {showTafsir && (
-                <div
-                  ref={tafsirRef}
-                  className="mt-5 rounded-2xl border border-[#b8934a]/30 bg-[#fdf8ec] p-4 text-right text-sm leading-[2.05] text-amber-950 sm:mt-6 sm:p-6 sm:text-[0.95rem]"
-                >
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#7a5f26]">
-                    <span>◈</span>
-                    <span>تفسیر و بیان آیه</span>
-                  </div>
-                  <p>
-                    {currentTafsir ||
-                      "متن تفسیر هنوز در پایگاه داده ثبت نشده است."}
-                  </p>
-                </div>
-              )}
-
-              <p className="mt-6 text-center text-[11px] leading-5 text-slate-400 sm:mt-7 sm:text-xs">
+              <p className="mt-5 text-center text-[11px] leading-5 text-slate-400 sm:mt-6 sm:text-xs">
                 با دریافت هر آیه، سهم تلاوت شما به‌صورت خودکار ثبت می‌شود.
               </p>
             </div>
@@ -416,12 +332,17 @@ export default function HomePage() {
 
         {/* بخش آمار */}
         <section aria-labelledby="stats-heading">
-          <SectionTitle
-            id="stats-heading"
-            subtitle="گزارش لحظه‌ای مشارکت همگانی در ختم قرآن"
-          >
-            وضعیت ختم
-          </SectionTitle>
+          <div className="mb-5 text-center sm:mb-7">
+            <h2
+              id="stats-heading"
+              className="text-lg font-extrabold text-emerald-950 sm:text-2xl"
+            >
+              وضعیت ختم
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+              گزارش لحظه‌ای مشارکت همگانی در ختم قرآن
+            </p>
+          </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
             {statsCards.map((stat) => (
