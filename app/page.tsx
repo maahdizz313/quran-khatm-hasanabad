@@ -59,36 +59,7 @@ const SURAH_NAMES = [
 ];
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf9f3]";
-
-function Ornament() {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      className="h-full w-full"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      aria-hidden="true"
-    >
-      <path d="M24 3 29 16 42 11 32 22 45 29 31 29 29 44 22 32 10 41 15 27 3 20 18 19Z" />
-      <circle cx="24" cy="24" r="5" />
-    </svg>
-  );
-}
-
-function Divider() {
-  return (
-    <div
-      className="flex items-center justify-center gap-3 text-[#b8934a]"
-      aria-hidden="true"
-    >
-      <span className="h-px w-12 bg-gradient-to-l from-[#b8934a]/50 to-transparent sm:w-16" />
-      <span className="h-1.5 w-1.5 rotate-45 bg-[#b8934a]/70" />
-      <span className="h-px w-12 bg-gradient-to-r from-[#b8934a]/50 to-transparent sm:w-16" />
-    </div>
-  );
-}
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F051D]";
 
 export default function HomePage() {
   const [verse, setVerse] = useState<ApiVerse | null>(null);
@@ -158,22 +129,22 @@ export default function HomePage() {
       {
         label: "آیات ختم جاری",
         value: stats ? PERSIAN_DIGITS(stats.currentKhatmAssigned) : "—",
-        icon: "۞",
+        icon: "📖",
       },
       {
         label: "سهم تلاوت شما",
         value: stats ? PERSIAN_DIGITS(stats.myAssigned) : "—",
-        icon: "✦",
+        icon: "✨",
       },
       {
         label: "ختم‌های کامل‌شده",
         value: stats ? PERSIAN_DIGITS(stats.completedKhatms) : "—",
-        icon: "☾",
+        icon: "🌙",
       },
       {
         label: "آیات باقی‌مانده",
         value: stats ? PERSIAN_DIGITS(stats.remaining) : "—",
-        icon: "◈",
+        icon: "⏳",
       },
     ],
     [stats],
@@ -183,199 +154,199 @@ export default function HomePage() {
     <div
       dir="rtl"
       lang="fa"
-      className="relative isolate min-h-screen overflow-x-hidden bg-[#fbf9f3] text-slate-800 antialiased"
+      className="relative min-h-screen overflow-x-hidden bg-[#0F051D] text-white antialiased selection:bg-purple-500 selection:text-white"
     >
+      {/* پس‌زمینه کهکشانی با گرادیانت‌های نورانی متحرک */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] bg-[radial-gradient(ellipse_at_top,_rgba(5,150,105,0.13),_transparent_70%)] sm:h-[520px]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[650px] bg-[radial-gradient(ellipse_at_top,_rgba(147,51,234,0.35),_transparent_75%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-40 top-40 -z-10 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 top-96 -z-10 h-96 w-96 rounded-full bg-purple-600/20 blur-3xl"
       />
 
-      {/* هدر */}
-      <header className="px-4 pb-6 pt-7 text-center sm:pb-10 sm:pt-12">
-        <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#b8934a]/30 bg-white p-3 text-[#b8934a] shadow-xs sm:mb-4 sm:h-14 sm:w-14 sm:p-3.5">
-          <Ornament />
+      {/* هدر اپلیکیشن */}
+      <header className="px-5 pb-8 pt-10 text-center sm:pb-12 sm:pt-16">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-purple-500/30 bg-gradient-to-br from-purple-600/40 to-indigo-900/60 p-3.5 text-3xl shadow-[0_15px_35px_rgba(147,51,234,0.3)] backdrop-blur-xl">
+          📖
         </div>
 
-        <p className="mb-1.5 text-xs font-semibold text-emerald-700 sm:text-sm">
-          همراهی در مسیر نور
+        <p className="mb-2 text-xs font-semibold tracking-wider text-purple-300 uppercase">
+          سامانه هوشمند ختم قرآن
         </p>
 
-        <h1 className="text-2xl font-black leading-tight text-emerald-950 sm:text-4xl">
-          ختم آیه‌ای قرآن کریم
+        <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl">
+          Quran Khatm App
         </h1>
 
-        <p className="mt-2 text-xs font-semibold text-[#8a6d2f] sm:mt-2.5 sm:text-sm">
+        <p className="mt-2.5 text-xs font-medium text-purple-200/80 sm:text-sm">
           پایگاه بسیج شهیدان • حسن‌آباد خالصه
         </p>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-10 px-3.5 pb-16 sm:space-y-14 sm:px-5 sm:pb-20">
-        {/* کارت نمایش آیه */}
+      {/* بخش اصلی با حالت اسکرول محور و کارت‌های سه بعدی */}
+      <main className="mx-auto max-w-2xl space-y-8 px-4 pb-20 sm:space-y-12 sm:px-6">
+        {/* کارت سه‌بعدی نمایش آیه */}
         <section aria-labelledby="verse-heading">
-          <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_18px_50px_-28px_rgba(6,78,59,0.35)] sm:rounded-[32px]">
-            <div className="h-1.5 bg-gradient-to-l from-emerald-800 via-[#c9a55c] to-emerald-800" />
+          <div className="relative overflow-hidden rounded-[32px] border border-purple-500/25 bg-gradient-to-b from-purple-900/40 to-[#170b2c]/80 p-6 shadow-[0_25px_60px_-15px_rgba(93,52,208,0.4)] backdrop-blur-2xl sm:p-10">
+            {/* نوار نورانی بالای کارت */}
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-purple-400 to-transparent" />
 
-            <div className="px-4 py-6 sm:px-10 sm:py-10">
-              <h2
-                id="verse-heading"
-                className="mb-4 text-center text-xs font-bold text-emerald-800 sm:mb-6 sm:text-sm"
+            <h2
+              id="verse-heading"
+              className="mb-6 text-center text-xs font-bold tracking-widest text-purple-300 uppercase"
+            >
+              ✦ آیه اختصاص‌یافته به شما ✦
+            </h2>
+
+            {loadingVerse && !verse ? (
+              <div
+                role="status"
+                className="py-24 text-center text-sm font-medium text-purple-200 animate-pulse"
               >
-                آیه اختصاص‌یافته به شما
-              </h2>
-
-              {loadingVerse && !verse ? (
-                <div
-                  role="status"
-                  className="py-16 text-center text-sm font-medium text-emerald-800 sm:py-20 sm:text-base"
-                >
-                  در حال دریافت آیه از قرآن کریم…
-                </div>
-              ) : verse ? (
-                <div
-                  aria-busy={loadingVerse}
-                  className={`transition-opacity duration-200 ${
-                    loadingVerse ? "opacity-50" : "opacity-100"
-                  }`}
-                >
-                  {/* نشان سوره و آیه */}
-                  <div className="mb-5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold sm:mb-7 sm:gap-2.5 sm:text-sm">
-                    <span className="rounded-full bg-emerald-50 px-3.5 py-1.5 text-emerald-800 sm:px-4">
-                      سوره مبارکه {currentSurahName}
-                    </span>
-
-                    <span className="rounded-full border border-[#b8934a]/35 bg-[#fdfbf6] px-3.5 py-1.5 text-[#7a5f26] sm:px-4">
-                      آیه {PERSIAN_DIGITS(verse.ayah_number)}
-                    </span>
-                  </div>
-
-                  {/* کادر متن عربی آیه */}
-                  <div className="mx-auto rounded-2xl border border-emerald-900/5 bg-[#f4faf6] px-4 py-7 sm:rounded-3xl sm:px-9 sm:py-11">
-                    <p
-                      lang="ar"
-                      dir="rtl"
-                      className="text-center text-[1.7rem] leading-[2.45] text-emerald-950 sm:text-[2.5rem] sm:leading-[2.4]"
-                      style={{ fontFamily: ARABIC_FONT }}
-                    >
-                      {verse.arabic_text}
-                      <span
-                        aria-hidden="true"
-                        className="mr-2 inline-block text-xl text-[#8a6d2f] sm:text-2xl"
-                      >
-                        ﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="my-5 sm:my-7">
-                    <Divider />
-                  </div>
-
-                  {/* ترجمه فارسی */}
-                  <div className="mx-auto max-w-2xl px-1">
-                    <p className="text-center text-[0.95rem] font-medium leading-[2.05] text-slate-700 sm:text-lg sm:leading-[2.15]">
-                      {verse.translation ||
-                        "ترجمه این آیه هنوز به سامانه اضافه نشده است."}
-                    </p>
-                    {verse.translation && (
-                      <p className="mt-2 text-center text-[11px] text-slate-400">
-                        ترجمه حجت‌الاسلام محسن قرائتی
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="py-12 text-center text-sm text-slate-500">
-                  هنوز آیه‌ای دریافت نشده است.
-                </div>
-              )}
-
-              {error && (
-                <p
-                  role="alert"
-                  className="mt-5 rounded-2xl bg-red-50 p-3 text-center text-xs font-medium text-red-700 sm:text-sm"
-                >
-                  {error}
-                </p>
-              )}
-
-              {/* دکمه اصلی دریافت آیه بعدی */}
-              <div className="mt-7 flex justify-center sm:mt-9">
-                <button
-                  type="button"
-                  onClick={() => void getNextVerse()}
-                  disabled={loadingVerse}
-                  className={`group inline-flex min-h-[52px] w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-emerald-700 px-8 py-3.5 text-base font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(4,120,87,0.85)] transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none sm:w-auto sm:min-w-[220px] sm:px-12 ${focusRing}`}
-                >
-                  <span>{loadingVerse ? "در حال دریافت…" : "آیه بعدی"}</span>
-
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-5 w-5 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M15 18l-6-6 6-6" />
-                  </svg>
-                </button>
+                در حال دریافت آیه از بارگاه الهی…
               </div>
+            ) : verse ? (
+              <div
+                aria-busy={loadingVerse}
+                className={`transition-opacity duration-300 ${
+                  loadingVerse ? "opacity-50" : "opacity-100"
+                }`}
+              >
+                {/* نشان سوره و آیه */}
+                <div className="mb-7 flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
+                  <span className="rounded-full border border-purple-500/30 bg-purple-950/60 px-4 py-1.5 text-purple-200 shadow-inner">
+                    سوره مبارکه {currentSurahName}
+                  </span>
 
-              <p className="mt-5 text-center text-[11px] leading-5 text-slate-400 sm:mt-6 sm:text-xs">
-                با دریافت هر آیه، سهم تلاوت شما به‌صورت خودکار ثبت می‌شود.
+                  <span className="rounded-full border border-amber-500/30 bg-amber-950/40 px-4 py-1.5 text-amber-300 shadow-inner">
+                    آیه {PERSIAN_DIGITS(verse.ayah_number)}
+                  </span>
+                </div>
+
+                {/* کادر سه‌بعدی متن عربی */}
+                <div className="mx-auto rounded-2xl border border-white/10 bg-black/30 px-5 py-9 shadow-[inset_0_2px_15px_rgba(0,0,0,0.5)] sm:px-10 sm:py-12">
+                  <p
+                    lang="ar"
+                    dir="rtl"
+                    className="text-center text-[1.8rem] leading-[2.6] text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.2)] sm:text-[2.6rem] sm:leading-[2.5]"
+                    style={{ fontFamily: ARABIC_FONT }}
+                  >
+                    {verse.arabic_text}
+                    <span
+                      aria-hidden="true"
+                      className="mr-2.5 inline-block text-xl text-amber-400 sm:text-2xl"
+                    >
+                      ﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾
+                    </span>
+                  </p>
+                </div>
+
+                <div className="my-7 flex items-center justify-center gap-3 text-purple-400/60" aria-hidden="true">
+                  <span className="h-px w-16 bg-gradient-to-l from-purple-500/50 to-transparent" />
+                  <span className="h-1.5 w-1.5 rotate-45 bg-purple-400" />
+                  <span className="h-px w-16 bg-gradient-to-r from-purple-500/50 to-transparent" />
+                </div>
+
+                {/* ترجمه فارسی */}
+                <div className="mx-auto max-w-xl px-2">
+                  <p className="text-center text-base font-medium leading-[2.15] text-purple-100 sm:text-lg sm:leading-[2.2]">
+                    {verse.translation ||
+                      "ترجمه این آیه هنوز به سامانه اضافه نشده است."}
+                  </p>
+                  {verse.translation && (
+                    <p className="mt-3 text-center text-xs text-purple-300/60">
+                      ترجمه استاد محسن قرائتی
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="py-16 text-center text-sm text-purple-300">
+                هنوز آیه‌ای دریافت نشده است.
+              </div>
+            )}
+
+            {error && (
+              <p
+                role="alert"
+                className="mt-6 rounded-2xl border border-red-500/30 bg-red-950/50 p-3.5 text-center text-xs font-medium text-red-200"
+              >
+                {error}
               </p>
+            )}
+
+            {/* دکمه اکشن سه‌بعدی و جذاب (مشابه دکمه Get Started در تصویر) */}
+            <div className="mt-8 flex justify-center sm:mt-10">
+              <button
+                type="button"
+                onClick={() => void getNextVerse()}
+                disabled={loadingVerse}
+                className={`group relative inline-flex min-h-[54px] w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 px-8 py-4 text-base font-black text-slate-950 shadow-[0_15px_30px_rgba(251,191,36,0.35)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_20px_40px_rgba(251,191,36,0.5)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[240px] ${focusRing}`}
+              >
+                <span className="relative z-10 flex items-center gap-2">
+                  {loadingVerse ? "در حال دریافت…" : "آیه بعدی (Next Verse)"}
+                  <span className="transition-transform group-hover:-translate-x-1">←</span>
+                </span>
+                <div className="absolute inset-0 bg-white/20 opacity-0 transition-opacity group-hover:opacity-100" />
+              </button>
             </div>
+
+            <p className="mt-6 text-center text-[11px] leading-5 text-purple-300/50">
+              با دریافت هر آیه، سهم تلاوت شما در سامانه ثبت می‌گردد.
+            </p>
           </div>
         </section>
 
-        {/* بخش آمار */}
+        {/* بخش کارت‌های آمار سه بعدی (گرید مدرن) */}
         <section aria-labelledby="stats-heading">
-          <div className="mb-5 text-center sm:mb-7">
+          <div className="mb-5 text-center sm:mb-6">
             <h2
               id="stats-heading"
-              className="text-lg font-extrabold text-emerald-950 sm:text-2xl"
+              className="text-xl font-extrabold text-white sm:text-2xl"
             >
-              وضعیت ختم
+              وضعیت ختم قرآن
             </h2>
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-              گزارش لحظه‌ای مشارکت همگانی در ختم قرآن
+            <p className="mt-1.5 text-xs text-purple-300/70 sm:text-sm">
+              گزارش زنده مشارکت همگانی در پایگاه شهیدان
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
             {statsCards.map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 text-center sm:rounded-3xl sm:p-5"
+                className="group relative overflow-hidden rounded-3xl border border-purple-500/20 bg-gradient-to-br from-purple-950/50 to-[#120722]/80 p-4 text-center shadow-xl backdrop-blur-xl transition-transform duration-300 hover:-translate-y-1 sm:p-5"
               >
-                <div
-                  className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-700 sm:mb-3 sm:h-10 sm:w-10 sm:text-xl"
-                  aria-hidden="true"
-                >
+                <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-purple-500/30 bg-purple-900/40 text-xl shadow-inner sm:mb-3.5 sm:h-12 sm:w-12 sm:text-2xl">
                   {stat.icon}
                 </div>
 
-                <div className="text-xl font-black tabular-nums text-emerald-900 sm:text-3xl">
+                <div className="text-2xl font-black tabular-nums text-white drop-shadow sm:text-3xl">
                   {stat.value}
                 </div>
 
-                <div className="mt-1.5 text-[11px] font-medium leading-5 text-slate-500 sm:mt-2 sm:text-sm">
+                <div className="mt-1.5 text-xs font-medium leading-5 text-purple-200/70 sm:text-sm">
                   {stat.label}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-3 rounded-2xl border border-emerald-900/10 bg-white p-4 sm:mt-4 sm:rounded-3xl sm:p-7">
-            <div className="mb-3.5 flex items-center justify-between gap-3 sm:mb-4">
+          {/* کارت پیشرفت ختم */}
+          <div className="mt-4 overflow-hidden rounded-3xl border border-purple-500/20 bg-gradient-to-br from-purple-950/50 to-[#120722]/80 p-5 shadow-xl backdrop-blur-xl sm:p-7">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-extrabold text-emerald-950 sm:text-base">
+                <h3 className="text-sm font-extrabold text-white sm:text-base">
                   پیشرفت ختم جاری
                 </h3>
 
-                <p className="mt-0.5 text-[11px] text-slate-400 sm:mt-1 sm:text-xs">
+                <p className="mt-1 text-xs text-purple-300/60">
                   مسیر تکمیل ختم قرآن کریم
                   {stats?.khatmNumber
                     ? ` ـ ختم شماره ${PERSIAN_DIGITS(stats.khatmNumber)}`
@@ -383,7 +354,7 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <span className="rounded-full bg-[#fdf8ec] px-3.5 py-1 text-xs font-black text-[#7a5f26] sm:px-4 sm:py-1.5 sm:text-sm">
+              <span className="rounded-full border border-amber-500/30 bg-amber-950/50 px-4 py-1.5 text-xs font-black text-amber-300 shadow-inner sm:text-sm">
                 {stats ? `${PERSIAN_DIGITS(progress)}٪` : "—"}
               </span>
             </div>
@@ -394,18 +365,18 @@ export default function HomePage() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}
-              className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-50"
+              className="h-3 w-full overflow-hidden rounded-full bg-purple-950/80 p-0.5 border border-purple-500/30"
             >
               <div
-                className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-emerald-700 transition-[width] duration-700 motion-reduce:transition-none"
+                className="h-full rounded-full bg-gradient-to-l from-purple-400 via-indigo-500 to-amber-400 shadow-[0_0_15px_rgba(147,51,234,0.7)] transition-[width] duration-700"
                 style={{ width: `${progress}%` }}
               />
             </div>
 
             {stats && (
-              <p className="mt-2.5 text-[11px] text-slate-400 sm:mt-3 sm:text-xs">
+              <p className="mt-3 text-xs text-purple-300/70">
                 {PERSIAN_DIGITS(stats.currentKhatmAssigned)} آیه از{" "}
-                {PERSIAN_DIGITS(TOTAL_VERSES)} آیه
+                {PERSIAN_DIGITS(TOTAL_VERSES)} آیه ثبت شده است
               </p>
             )}
           </div>
@@ -413,30 +384,17 @@ export default function HomePage() {
       </main>
 
       {/* پابرگ */}
-      <footer className="border-t border-emerald-900/10 bg-white/60 px-4 py-8 text-center sm:py-9">
-        <div className="mb-4 sm:mb-5">
-          <Divider />
-        </div>
-
-        <p className="text-sm font-bold text-emerald-900">
+      <footer className="border-t border-purple-500/20 bg-[#090211]/80 px-4 py-8 text-center backdrop-blur-xl sm:py-10">
+        <p className="text-sm font-bold text-white">
           پایگاه بسیج شهیدان
         </p>
 
-        <p className="mt-1.5 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-purple-300/70">
           حسن‌آباد خالصه
         </p>
 
-        <p className="mt-3.5 text-[11px] leading-6 text-slate-400 sm:mt-4 sm:text-xs">
-          متن عربی قرآن از پایگاه{" "}
-          <a
-            href="https://tanzil.net"
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold text-emerald-700 underline underline-offset-4"
-          >
-            Tanzil
-          </a>{" "}
-          دریافت شده است.
+        <p className="mt-4 text-xs leading-6 text-purple-300/40">
+          طراحی‌شده با الهام از رابط کاربری مدرن قرآن کریم
         </p>
       </footer>
     </div>
