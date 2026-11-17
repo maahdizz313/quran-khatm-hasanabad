@@ -1,0 +1,9 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/stats/route": "/api/stats",
+  "/api/verses/history/route": "/api/verses/history",
+  "/api/verses/next/route": "/api/verses/next",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/"
+}

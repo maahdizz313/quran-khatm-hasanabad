@@ -7,60 +7,60 @@ const TOTAL_VERSES = 6236;
 export async function GET(request: NextRequest) {
   try {
     const deviceToken = request.cookies.get("quran_device")?.value;
-    let myAssigned = 0;
+    const isValidToken = Boolean(deviceToken && /^[a-f0-9]{64}$/.test(deviceToken));
+    const tokenHash = isValidToken
+      ? createHash("sha256").update(deviceToken!).digest("hex")
+      : null;
 
-    if (deviceToken && /^[a-f0-9]{64}$/.test(deviceToken)) {
-      const tokenHash = createHash("sha256").update(deviceToken).digest("hex");
-      const { data: device, error: deviceError } = await supabase
-        .from("devices")
-        .select("id")
-        .eq("token_hash", tokenHash)
-        .maybeSingle();
+    // اجرای هم‌زمان کوئری‌های مستقل برای افزایش سرعت
+    const [deviceResult, activeKhatmResult, completedKhatmsResult] = await Promise.all([
+      tokenHash
+        ? supabase.from("devices").select("id").eq("token_hash", tokenHash).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      supabase.from("khatms").select("id, khatm_number").eq("status", "active").maybeSingle(),
+      supabase.from("khatms").select("id", { count: "exact", head: true }).eq("status", "completed"),
+    ]);
 
-      if (deviceError) throw deviceError;
+    if (deviceResult.error) throw deviceResult.error;
+    if (activeKhatmResult.error) throw activeKhatmResult.error;
+    if (completedKhatmsResult.error) throw completedKhatmsResult.error;
 
-      if (device) {
-        const { count, error } = await supabase
-          .from("verse_assignments")
-          .select("id", { count: "exact", head: true })
-          .eq("device_id", device.id);
-        if (error) throw error;
-        myAssigned = count ?? 0;
-      }
-    }
+    const device = deviceResult.data;
+    const activeKhatm = activeKhatmResult.data;
 
-    const { data: activeKhatm, error: khatmError } = await supabase
-      .from("khatms")
-      .select("id, khatm_number")
-      .eq("status", "active")
-      .maybeSingle();
-    if (khatmError) throw khatmError;
+    // اجرای هم‌زمان شمارش آیات دستگاه و آیات ختم جاری
+    const [myAssignedResult, currentKhatmResult] = await Promise.all([
+      device
+        ? supabase
+            .from("verse_assignments")
+            .select("id", { count: "exact", head: true })
+            .eq("device_id", device.id)
+        : Promise.resolve({ count: 0, error: null }),
+      activeKhatm
+        ? supabase
+            .from("verse_assignments")
+            .select("id", { count: "exact", head: true })
+            .eq("khatm_id", activeKhatm.id)
+        : Promise.resolve({ count: 0, error: null }),
+    ]);
 
-    const { count: completedKhatms, error: completedError } = await supabase
-      .from("khatms")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "completed");
-    if (completedError) throw completedError;
+    if (myAssignedResult.error) throw myAssignedResult.error;
+    if (currentKhatmResult.error) throw currentKhatmResult.error;
 
-    let currentKhatmAssigned = 0;
-    if (activeKhatm) {
-      const { count, error } = await supabase
-        .from("verse_assignments")
-        .select("id", { count: "exact", head: true })
-        .eq("khatm_id", activeKhatm.id);
-      if (error) throw error;
-      currentKhatmAssigned = count ?? 0;
-    }
-
+    const myAssigned = myAssignedResult.count ?? 0;
+    const currentKhatmAssigned = currentKhatmResult.count ?? 0;
     const remaining = Math.max(TOTAL_VERSES - currentKhatmAssigned, 0);
-    const progressPercent = Math.min(100, Number(((currentKhatmAssigned / TOTAL_VERSES) * 100).toFixed(2)));
+    const progressPercent = Math.min(
+      100,
+      Number(((currentKhatmAssigned / TOTAL_VERSES) * 100).toFixed(2))
+    );
 
     return NextResponse.json({
       success: true,
       stats: {
         currentKhatmAssigned,
         myAssigned,
-        completedKhatms: completedKhatms ?? 0,
+        completedKhatms: completedKhatmsResult.count ?? 0,
         remaining,
         progressPercent,
         khatmNumber: activeKhatm?.khatm_number ?? null,

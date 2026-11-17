@@ -15,20 +15,6 @@ type ApiVerse = {
   tafsir?: string | null;
 };
 
-type HistoryRow = {
-  id: number;
-  assigned_at: string;
-  khatms: { khatm_number: number } | null;
-  verses: {
-    global_number: number;
-    surah_number: number;
-    ayah_number: number;
-    arabic_text: string;
-    translation: string | null;
-    tafsir: string | null;
-  } | null;
-};
-
 type Stats = {
   currentKhatmAssigned: number;
   myAssigned: number;
@@ -134,12 +120,9 @@ function SectionTitle({
 
 export default function HomePage() {
   const [verse, setVerse] = useState<ApiVerse | null>(null);
-  const [history, setHistory] = useState<HistoryRow[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
 
   const [loadingVerse, setLoadingVerse] = useState(true);
-  const [loadingHistory, setLoadingHistory] = useState(true);
-
   const [error, setError] = useState("");
   const [showTafsir, setShowTafsir] = useState(false);
 
@@ -148,34 +131,6 @@ export default function HomePage() {
 
   // جلوگیری از ارسال هم‌زمان چند درخواست تخصیص آیه
   const requestInProgress = useRef(false);
-
-  const loadHistory = useCallback(async () => {
-    setLoadingHistory(true);
-
-    try {
-      const response = await fetch("/api/verses/history", {
-        cache: "no-store",
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "دریافت سابقه ناموفق بود.");
-      }
-
-      setHistory(
-        Array.isArray(result.verses) ? result.verses : [],
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "خطا در دریافت سابقه آیات",
-      );
-    } finally {
-      setLoadingHistory(false);
-    }
-  }, []);
 
   const loadStats = useCallback(async () => {
     try {
@@ -195,7 +150,6 @@ export default function HomePage() {
 
   // دریافت آیه بعدی
   const getNextVerse = useCallback(async () => {
-    // اگر درخواست دیگری در حال اجراست، درخواست جدید نفرست.
     if (requestInProgress.current) return;
 
     requestInProgress.current = true;
@@ -219,11 +173,7 @@ export default function HomePage() {
       }
 
       setVerse(result.verse as ApiVerse);
-
-      await Promise.all([
-        loadHistory(),
-        loadStats(),
-      ]);
+      await loadStats();
     } catch (err) {
       setError(
         err instanceof Error
@@ -231,11 +181,10 @@ export default function HomePage() {
           : "خطا در دریافت آیه",
       );
     } finally {
-      // آزاد کردن قفل برای درخواست بعدی
       requestInProgress.current = false;
       setLoadingVerse(false);
     }
-  }, [loadHistory, loadStats]);
+  }, [loadStats]);
 
   // دریافت اولین آیه هنگام ورود به صفحه
   useEffect(() => {
@@ -244,12 +193,8 @@ export default function HomePage() {
     initialRequestStarted.current = true;
 
     void getNextVerse();
-
-    // این درخواست فقط یک‌بار هنگام ورود به صفحه اجرا می‌شود.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const historyCount = history.length;
 
   const progress = stats?.progressPercent ?? 0;
 
@@ -268,10 +213,10 @@ export default function HomePage() {
         icon: "۞",
       },
       {
-        label: "آیات اختصاص‌یافته به این دستگاه",
+        label: "آیات خوانده‌شده این دستگاه",
         value: stats
           ? PERSIAN_DIGITS(stats.myAssigned)
-          : PERSIAN_DIGITS(historyCount),
+          : "—",
         icon: "✦",
       },
       {
@@ -289,7 +234,7 @@ export default function HomePage() {
         icon: "◈",
       },
     ],
-    [stats, historyCount],
+    [stats],
   );
 
   const currentTafsir = verse?.tafsir?.trim();
@@ -324,7 +269,6 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-14 px-4 pb-20 sm:space-y-20">
-
         {/* بخش نمایش آیه */}
         <section aria-labelledby="verse-heading">
           <div className="overflow-hidden rounded-[28px] border border-emerald-900/10 bg-white shadow-[0_20px_60px_-32px_rgba(6,78,59,0.35)] sm:rounded-[32px]">
@@ -447,7 +391,7 @@ export default function HomePage() {
               )}
 
               <p className="mt-7 text-center text-xs leading-6 text-slate-400">
-                با دریافت هر آیه، آن آیه به سابقه اختصاص‌یافته‌های این دستگاه اضافه می‌شود.
+                با دریافت هر آیه، تعداد آیات خوانده‌شده شما به‌روز می‌شود.
               </p>
             </div>
           </div>
@@ -529,90 +473,6 @@ export default function HomePage() {
               </p>
             )}
           </div>
-        </section>
-
-        {/* بخش تاریخچه */}
-        <section aria-labelledby="history-heading">
-          <SectionTitle
-            id="history-heading"
-            subtitle="فهرست آیاتی که به این دستگاه اختصاص یافته‌اند"
-          >
-            آیات اختصاص‌یافته به من
-          </SectionTitle>
-
-          {loadingHistory ? (
-            <div
-              role="status"
-              className="rounded-3xl bg-white px-6 py-10 text-center text-slate-500"
-            >
-              در حال دریافت سابقه…
-            </div>
-          ) : history.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-emerald-800/20 bg-white/70 px-6 py-12 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 p-3 text-emerald-700">
-                <Ornament />
-              </div>
-
-              <p className="font-bold text-emerald-950">
-                هنوز آیه‌ای برای این دستگاه ثبت نشده است
-              </p>
-
-              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">
-                پس از دریافت آیه، سابقه آن در این قسمت نمایش داده می‌شود.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-emerald-900/10 overflow-hidden rounded-3xl border border-emerald-900/10 bg-white">
-              {history.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-800">
-                      سوره{" "}
-                      {item.verses
-                        ? SURAH_NAMES[item.verses.surah_number] ||
-                          PERSIAN_DIGITS(item.verses.surah_number)
-                        : "—"}{" "}
-                      ـ آیه{" "}
-                      {item.verses
-                        ? PERSIAN_DIGITS(item.verses.ayah_number)
-                        : "—"}
-                    </p>
-
-                    <p className="mt-1 text-xs text-slate-500">
-                      ختم شماره{" "}
-                      {PERSIAN_DIGITS(
-                        item.khatms?.khatm_number ?? "—",
-                      )}{" "}
-                      ـ شماره ترتیبی{" "}
-                      {item.verses
-                        ? PERSIAN_DIGITS(item.verses.global_number)
-                        : "—"}
-                    </p>
-
-                    {item.verses && (
-                      <p
-                        lang="ar"
-                        dir="rtl"
-                        className="mt-2 truncate text-lg text-emerald-900/70"
-                        style={{ fontFamily: ARABIC_FONT }}
-                      >
-                        {item.verses.arabic_text}
-                      </p>
-                    )}
-                  </div>
-
-                  <span className="self-start rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 sm:self-center">
-                    {new Date(item.assigned_at).toLocaleDateString(
-                      "fa-IR",
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
       </main>
 
