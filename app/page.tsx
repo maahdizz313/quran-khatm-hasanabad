@@ -208,7 +208,6 @@ export default function HomePage() {
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
       setIsStandalone(standalone);
 
-      // تشخیص باز شدن لینک داخل مرورگر داخلی پیام‌رسان‌ها (ایتا، تلگرام، روبیکا و...)
       const ua = navigator.userAgent || "";
       const inApp = /Eitaa|Telegram|Rubika|Bale|Instagram|FBAN|FBAV|wv/i.test(ua);
       setIsInAppBrowser(inApp);
@@ -324,7 +323,6 @@ export default function HomePage() {
     }
   };
 
-  // بستن کامل برنامه با زدن دکمه خروج
   const handleConfirmExit = () => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -333,7 +331,6 @@ export default function HomePage() {
     setIsPlaying(false);
     setShowExitConfirm(false);
 
-    // تلاش برای بستن کامل پنجره / اپلیکیشن
     try {
       window.open("", "_self");
       window.close();
@@ -341,7 +338,6 @@ export default function HomePage() {
       // ignore
     }
 
-    // نمایش صفحه خداحافظی و بسته شدن برنامه در صورتی که مرورگر اجازه window.close() ندهد
     setIsExited(true);
   };
 
@@ -405,7 +401,6 @@ export default function HomePage() {
     [stats]
   );
 
-  // صفحه بسته شدن کامل برنامه پس از تایید خروج
   if (isExited) {
     return (
       <div
@@ -511,7 +506,23 @@ export default function HomePage() {
           </button>
         </nav>
 
-        <header className="px-4 pt-6 pb-8 text-center sm:pt-10 sm:pb-12">
+        <header className="px-4 pt-5 pb-8 text-center sm:pt-8 sm:pb-12">
+          {/* کتیبه نورانی و دلی سلام به ساحت امام زمان (عج) */}
+          <div className="mb-6 flex justify-center">
+            <div className="relative inline-flex items-center gap-2.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-6 py-2 shadow-[0_0_24px_rgba(251,191,36,0.2)] backdrop-blur-md">
+              <span className="text-xs text-amber-300/90">✦</span>
+              <p
+                lang="ar"
+                dir="rtl"
+                className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-xl font-bold tracking-wide text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)] sm:text-2xl"
+                style={{ fontFamily: ARABIC_FONT }}
+              >
+                السَّلَامُ عَلَيْكَ يَا بَقِيَّةَ اللَّه
+              </p>
+              <span className="text-xs text-amber-300/90">✦</span>
+            </div>
+          </div>
+
           <div className="relative mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
             <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
               <QuranIllustration className="h-14 w-14" />
@@ -807,12 +818,12 @@ export default function HomePage() {
 
         <footer className="mt-12 mb-8 text-center px-4">
           <div className="flex justify-center mb-6">
-            <a href="https://eitaa.com/hasanabadkhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
+            <a href="https://eitaa.com/hasanabadchekhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
               <div className="relative z-10 flex items-center gap-4">
                 <img src="/eitaa.webp" alt="لوگوی ایتا" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
                 <div className="flex flex-col text-right">
                   <span className="text-orange-300 text-xs sm:text-sm font-bold mb-1">عضویت در کانال رسمی پایگاه</span>
-                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد خبر</span>
+                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد چه خبر؟</span>
                 </div>
               </div>
             </a>
@@ -824,7 +835,7 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* پنجره راهنمای افزودن به صفحه اصلی (با راهنمای ویژه کاربران ایتا) */}
+      {/* پنجره راهنمای افزودن به صفحه اصلی */}
       {showInstallGuide && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
