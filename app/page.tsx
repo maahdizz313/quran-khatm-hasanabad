@@ -62,16 +62,17 @@ const SURAH_NAMES = [
   "المسد", "الإخلاص", "الفلق", "الناس",
 ];
 
-const STARS = Array.from({ length: 30 }).map((_, i) => {
-  const centerBias = Math.sin(i * 13) * Math.cos(i * 17);
-  const leftPos = 50 + centerBias * 35;
+// ۵۵ ستاره متمرکز در وسط صفحه با رندر سبک برای نمایش عالی در موبایل
+const STARS = Array.from({ length: 95 }).map((_, i) => {
+  const centerBias = Math.sin(i * 11.7) * Math.cos(i * 19.3);
+  const leftPos = 50 + centerBias * 38;
   return {
     id: `star-${i}`,
     left: `${leftPos}vw`,
-    top: `${(i * 33) % 140}vh`,
+    top: `${(i * 29.5) % 155}vh`,
     size: (i % 2) + 1.5,
-    speed: ((i % 3) + 1) * 0.12,
-    opacity: ((i * 7) % 45) / 100 + 0.35,
+    speed: ((i % 3) + 1) * 0.13,
+    opacity: ((i * 9) % 50) / 100 + 0.35,
   };
 });
 
@@ -171,6 +172,7 @@ export default function HomePage() {
   const requestInProgress = useRef(false);
   const sadaghahInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const verseCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let ticking = false;
@@ -211,12 +213,23 @@ export default function HomePage() {
     void loadStats();
   }, [loadStats]);
 
+  const scrollToVerseTop = () => {
+    if (verseCardRef.current) {
+      verseCardRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const getNextVerse = useCallback(async () => {
     if (requestInProgress.current) return;
     requestInProgress.current = true;
     setLoadingVerse(true);
     setError("");
     setShowTranslation(false);
+
+    // اسکرول نرم به ابتدای کارت آیه در موبایل و دسکتاپ
+    scrollToVerseTop();
 
     try {
       const response = await fetch("/api/verses/next", {
@@ -310,7 +323,7 @@ export default function HomePage() {
       lang="fa"
       className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-16 ${vazirmatn.className}`}
     >
-      {/* آسمان پرستاره سبک و بهینه متمرکز در وسط صفحه */}
+      {/* آسمان پرستاره پرشمار و متمرکز در وسط صفحه */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {STARS.map((star) => (
           <div
@@ -380,7 +393,7 @@ export default function HomePage() {
             </section>
           ) : (
             <>
-              <section className="relative group">
+              <section ref={verseCardRef} className="relative group scroll-mt-6">
                 <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-35 blur-lg transition duration-500 group-hover:opacity-70" />
                 <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-6 shadow-2xl sm:p-10">
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -628,12 +641,12 @@ export default function HomePage() {
 
         <footer className="mt-12 mb-8 text-center px-4">
           <div className="flex justify-center mb-6">
-            <a href="https://eitaa.com/hasanabadkhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
+            <a href="https://eitaa.com/hasanabadchekhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
               <div className="relative z-10 flex items-center gap-4">
                 <img src="/eitaa.webp" alt="لوگوی ایتا" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
                 <div className="flex flex-col text-right">
                   <span className="text-orange-300 text-xs sm:text-sm font-bold mb-1">عضویت در کانال رسمی پایگاه</span>
-                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد خبر</span>
+                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد چه خبر؟</span>
                 </div>
               </div>
             </a>
