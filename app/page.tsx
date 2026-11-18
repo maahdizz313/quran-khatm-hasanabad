@@ -26,6 +26,11 @@ type Stats = {
   khatmNumber: number | null;
 };
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
 const TOTAL_VERSES = 6236;
 const PAYMENT_GATEWAY_URL = "https://zarinp.al/YOUR_GATEWAY_ID";
 
@@ -62,8 +67,7 @@ const SURAH_NAMES = [
   "المسد", "الإخلاص", "الفلق", "الناس",
 ];
 
-// ۵۵ ستاره متمرکز در وسط صفحه با رندر سبک برای نمایش عالی در موبایل
-const STARS = Array.from({ length: 95 }).map((_, i) => {
+const STARS = Array.from({ length: 85 }).map((_, i) => {
   const centerBias = Math.sin(i * 11.7) * Math.cos(i * 19.3);
   const leftPos = 50 + centerBias * 38;
   return {
@@ -169,6 +173,11 @@ export default function HomePage() {
   const [isCustomAmount, setIsCustomAmount] = useState(false);
   const [sadaghahError, setSadaghahError] = useState("");
 
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
+
   const requestInProgress = useRef(false);
   const sadaghahInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -187,6 +196,34 @@ export default function HomePage() {
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      setIsStandalone(standalone);
+    }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+      setShowInstallGuide(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
   }, []);
 
   useEffect(() => {
@@ -228,7 +265,6 @@ export default function HomePage() {
     setError("");
     setShowTranslation(false);
 
-    // اسکرول نرم به ابتدای کارت آیه در موبایل و دسکتاپ
     scrollToVerseTop();
 
     try {
@@ -255,6 +291,32 @@ export default function HomePage() {
     if (!verse) {
       void getNextVerse();
     }
+  };
+
+  const handleAddToHomeScreen = async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setDeferredPrompt(null);
+      }
+    } else {
+      setShowInstallGuide(true);
+    }
+  };
+
+  const handleConfirmExit = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setIsPlaying(false);
+    setShowTranslation(false);
+    setShowSadaghah(false);
+    setShowExitConfirm(false);
+    setVerse(null);
+    setShowWelcome(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSadaghahSubmit = (e: React.FormEvent) => {
@@ -323,7 +385,7 @@ export default function HomePage() {
       lang="fa"
       className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-16 ${vazirmatn.className}`}
     >
-      {/* آسمان پرستاره پرشمار و متمرکز در وسط صفحه */}
+      {/* آسمان پرستاره */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {STARS.map((star) => (
           <div
@@ -345,10 +407,56 @@ export default function HomePage() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-gradient-to-b from-purple-600/25 via-indigo-600/15 to-transparent blur-[100px] pointer-events-none" />
 
       <div className="relative z-10">
-        <header className="px-4 pt-10 pb-8 text-center sm:pt-14 sm:pb-12">
+        {/* نوار ابزار مدرن و جذاب بالای صفحه */}
+        <nav className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 pt-5 sm:px-6">
+          {!isStandalone ? (
+            <button
+              type="button"
+              onClick={() => void handleAddToHomeScreen()}
+              className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-purple-900/50 to-pink-600/25 px-4 py-2.5 text-xs font-black text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.25)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.45)] active:scale-[0.97]"
+            >
+              <span className="pointer-events-none absolute inset-0 flex h-full w-full justify-center [transform:skew(-15deg)_translateX(-160%)] transition-transform duration-1000 group-hover:[transform:skew(-15deg)_translateX(160%)]">
+                <span className="h-full w-8 bg-white/25 blur-[2px]" />
+              </span>
+
+              <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-sm">
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="3" />
+                  <path d="M12 18h.01" />
+                  <path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5" />
+                </svg>
+              </span>
+              <span className="relative z-10 tracking-wide">افزودن به صفحه اصلی</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-950/60 px-3.5 py-2 text-[11px] font-extrabold text-emerald-200 shadow-sm backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>نسخه اپلیکیشن فعال</span>
+            </span>
+          )}
+
+          {!showWelcome && (
+            <button
+              type="button"
+              onClick={() => setShowExitConfirm(true)}
+              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-950/70 via-purple-950/60 to-rose-900/40 px-4 py-2.5 text-xs font-black text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.2)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-rose-400/80 hover:text-white hover:shadow-[0_0_24px_rgba(244,63,94,0.4)] active:scale-[0.97]"
+            >
+              <span className="relative z-10">خروج</span>
+              <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:bg-rose-500 group-hover:text-white">
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </span>
+            </button>
+          )}
+        </nav>
+
+        <header className="px-4 pt-6 pb-8 text-center sm:pt-10 sm:pb-12">
           <div className="relative mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
-            <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] text-4xl shadow-inner">
-              📖
+            <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
+              <QuranIllustration className="h-14 w-14" />
             </div>
           </div>
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-300 text-xs font-bold mb-3 shadow-sm">
@@ -641,12 +749,12 @@ export default function HomePage() {
 
         <footer className="mt-12 mb-8 text-center px-4">
           <div className="flex justify-center mb-6">
-            <a href="https://eitaa.com/hasanabadchekhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
+            <a href="https://eitaa.com/hasanabadkhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
               <div className="relative z-10 flex items-center gap-4">
                 <img src="/eitaa.webp" alt="لوگوی ایتا" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
                 <div className="flex flex-col text-right">
                   <span className="text-orange-300 text-xs sm:text-sm font-bold mb-1">عضویت در کانال رسمی پایگاه</span>
-                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد چه خبر؟</span>
+                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد خبر</span>
                 </div>
               </div>
             </a>
@@ -657,6 +765,88 @@ export default function HomePage() {
           </p>
         </footer>
       </div>
+
+      {/* پنجره راهنمای افزودن به صفحه اصلی */}
+      {showInstallGuide && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => setShowInstallGuide(false)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-[28px] border border-amber-400/35 bg-[#140a2a] p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-gradient-to-br from-purple-700/40 to-indigo-950 shadow-inner">
+              <QuranIllustration className="h-14 w-14" />
+            </div>
+
+            <h3 className="text-lg font-black text-white">افزودن به صفحه اصلی گوشی</h3>
+            <p className="mt-2 text-xs leading-6 text-purple-200/85">
+              با افزودن این وب‌اپلیکیشن، آیکون اختصاصی <span className="font-bold text-amber-300">قرآن کریم</span> روی صفحه اصلی گوشی شما قرار می‌گیرد:
+            </p>
+
+            <div className="mt-4 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-right text-xs leading-6 text-purple-100">
+              <p className="flex items-start gap-2">
+                <span className="font-black text-amber-300">۱.</span>
+                <span>در منوی پایین یا بالای مرورگر، دکمه <strong className="text-white">اشتراک‌گذاری (Share ⬆️)</strong> یا <strong className="text-white">سه‌نقطه (⋮)</strong> را بزنید.</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="font-black text-amber-300">۲.</span>
+                <span>گزینه <strong className="text-amber-200">Add to Home Screen (افزودن به صفحه اصلی)</strong> را انتخاب کنید.</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="font-black text-amber-300">۳.</span>
+                <span>در بالا روی <strong className="text-emerald-300">Add (افزودن)</strong> بزنید تا با آیکون قرآن ثبت شود.</span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowInstallGuide(false)}
+              className="mt-5 w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
+            >
+              متوجه شدم ✨
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* پنجره تأیید خروج از بخش تلاوت */}
+      {showExitConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-[28px] border border-rose-500/35 bg-[#140a2a] p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-950/70 border border-rose-500/30 text-2xl">
+              🚪
+            </div>
+            <h3 className="text-base font-black text-white">خروج از صفحه تلاوت</h3>
+            <p className="mt-2 text-xs leading-6 text-purple-200/80">
+              سهم آیات تلاوت‌شده شما ذخیره شده است. آیا مایل به خروج و بازگشت به صفحه اول هستید؟
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleConfirmExit}
+                className="flex-1 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 py-2.5 text-xs font-black text-white shadow-md transition hover:opacity-95"
+              >
+                بله، خروج
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-2.5 text-xs font-bold text-purple-200 transition hover:bg-white/10"
+              >
+                انصراف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
