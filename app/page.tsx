@@ -175,8 +175,11 @@ export default function HomePage() {
 
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [isExited, setIsExited] = useState(false);
 
   const requestInProgress = useRef(false);
   const sadaghahInputRef = useRef<HTMLInputElement>(null);
@@ -204,6 +207,11 @@ export default function HomePage() {
         window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
       setIsStandalone(standalone);
+
+      // تشخیص باز شدن لینک داخل مرورگر داخلی پیام‌رسان‌ها (ایتا، تلگرام، روبیکا و...)
+      const ua = navigator.userAgent || "";
+      const inApp = /Eitaa|Telegram|Rubika|Bale|Instagram|FBAN|FBAV|wv/i.test(ua);
+      setIsInAppBrowser(inApp);
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -301,22 +309,40 @@ export default function HomePage() {
         setDeferredPrompt(null);
       }
     } else {
+      setCopiedLink(false);
       setShowInstallGuide(true);
     }
   };
 
+  const handleCopySiteUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 3000);
+    } catch {
+      // ignore
+    }
+  };
+
+  // بستن کامل برنامه با زدن دکمه خروج
   const handleConfirmExit = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
     setIsPlaying(false);
-    setShowTranslation(false);
-    setShowSadaghah(false);
     setShowExitConfirm(false);
-    setVerse(null);
-    setShowWelcome(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // تلاش برای بستن کامل پنجره / اپلیکیشن
+    try {
+      window.open("", "_self");
+      window.close();
+    } catch {
+      // ignore
+    }
+
+    // نمایش صفحه خداحافظی و بسته شدن برنامه در صورتی که مرورگر اجازه window.close() ندهد
+    setIsExited(true);
   };
 
   const handleSadaghahSubmit = (e: React.FormEvent) => {
@@ -379,6 +405,40 @@ export default function HomePage() {
     [stats]
   );
 
+  // صفحه بسته شدن کامل برنامه پس از تایید خروج
+  if (isExited) {
+    return (
+      <div
+        dir="rtl"
+        lang="fa"
+        className={`flex min-h-screen flex-col items-center justify-center bg-[#090215] p-6 text-center text-slate-100 ${vazirmatn.className}`}
+      >
+        <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-8 shadow-2xl">
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-purple-950/60">
+            <QuranIllustration className="h-14 w-14" />
+          </div>
+          <h2 className="text-xl font-black text-white">از برنامه خارج شدید</h2>
+          <p className="mt-2.5 text-xs leading-6 text-purple-200/80">
+            تلاوت‌های شما با موفقیت در سامانه ثبت شده است. اجرکم عندالله 🤲
+          </p>
+          <p className="mt-4 text-[11px] text-purple-300/60">
+            می‌توانید این صفحه را ببندید یا مجدداً وارد شوید.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setIsExited(false);
+              setShowWelcome(true);
+            }}
+            className="mt-6 w-full rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
+          >
+            ورود مجدد به پویش ✨
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       dir="rtl"
@@ -407,7 +467,7 @@ export default function HomePage() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-gradient-to-b from-purple-600/25 via-indigo-600/15 to-transparent blur-[100px] pointer-events-none" />
 
       <div className="relative z-10">
-        {/* نوار ابزار مدرن و جذاب بالای صفحه */}
+        {/* نوار ابزار مدرن بالای صفحه */}
         <nav className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 pt-5 sm:px-6">
           {!isStandalone ? (
             <button
@@ -435,22 +495,20 @@ export default function HomePage() {
             </span>
           )}
 
-          {!showWelcome && (
-            <button
-              type="button"
-              onClick={() => setShowExitConfirm(true)}
-              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-950/70 via-purple-950/60 to-rose-900/40 px-4 py-2.5 text-xs font-black text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.2)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-rose-400/80 hover:text-white hover:shadow-[0_0_24px_rgba(244,63,94,0.4)] active:scale-[0.97]"
-            >
-              <span className="relative z-10">خروج</span>
-              <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:bg-rose-500 group-hover:text-white">
-                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowExitConfirm(true)}
+            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-950/70 via-purple-950/60 to-rose-900/40 px-4 py-2.5 text-xs font-black text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.2)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-rose-400/80 hover:text-white hover:shadow-[0_0_24px_rgba(244,63,94,0.4)] active:scale-[0.97]"
+          >
+            <span className="relative z-10">خروج</span>
+            <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:bg-rose-500 group-hover:text-white">
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </span>
+          </button>
         </nav>
 
         <header className="px-4 pt-6 pb-8 text-center sm:pt-10 sm:pb-12">
@@ -766,7 +824,7 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* پنجره راهنمای افزودن به صفحه اصلی */}
+      {/* پنجره راهنمای افزودن به صفحه اصلی (با راهنمای ویژه کاربران ایتا) */}
       {showInstallGuide && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
@@ -781,24 +839,42 @@ export default function HomePage() {
             </div>
 
             <h3 className="text-lg font-black text-white">افزودن به صفحه اصلی گوشی</h3>
-            <p className="mt-2 text-xs leading-6 text-purple-200/85">
-              با افزودن این وب‌اپلیکیشن، آیکون اختصاصی <span className="font-bold text-amber-300">قرآن کریم</span> روی صفحه اصلی گوشی شما قرار می‌گیرد:
-            </p>
 
-            <div className="mt-4 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-right text-xs leading-6 text-purple-100">
-              <p className="flex items-start gap-2">
-                <span className="font-black text-amber-300">۱.</span>
-                <span>در منوی پایین یا بالای مرورگر، دکمه <strong className="text-white">اشتراک‌گذاری (Share ⬆️)</strong> یا <strong className="text-white">سه‌نقطه (⋮)</strong> را بزنید.</span>
-              </p>
-              <p className="flex items-start gap-2">
-                <span className="font-black text-amber-300">۲.</span>
-                <span>گزینه <strong className="text-amber-200">Add to Home Screen (افزودن به صفحه اصلی)</strong> را انتخاب کنید.</span>
-              </p>
-              <p className="flex items-start gap-2">
-                <span className="font-black text-amber-300">۳.</span>
-                <span>در بالا روی <strong className="text-emerald-300">Add (افزودن)</strong> بزنید تا با آیکون قرآن ثبت شود.</span>
-              </p>
-            </div>
+            {isInAppBrowser ? (
+              <div className="mt-3 space-y-2.5 rounded-2xl border border-orange-400/30 bg-orange-950/30 p-4 text-right text-xs leading-6 text-orange-100">
+                <p className="font-extrabold text-amber-300">
+                  شما لینک را داخل پیام‌رسان باز کرده‌اید:
+                </p>
+                <p>
+                  ۱. ابتدا از منوی سه‌نقطه بالای صفحه گزینه <strong className="text-white">«باز کردن در مرورگر»</strong> را بزنید (یا لینک زیر را کپی و در کروم/سافاری باز کنید).
+                </p>
+                <p>
+                  ۲. سپس در مرورگر روی دکمه <strong className="text-amber-200">«افزودن به صفحه اصلی»</strong> بزنید تا با آیکون قرآن ثبت شود.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySiteUrl()}
+                  className="mt-2 w-full rounded-xl border border-amber-400/40 bg-amber-500/20 py-2 text-center text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
+                >
+                  {copiedLink ? "✓ لینک کپی شد! در مرورگر وارد کنید" : "📋 کپی لینک سایت"}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-right text-xs leading-6 text-purple-100">
+                <p className="flex items-start gap-2">
+                  <span className="font-black text-amber-300">۱.</span>
+                  <span>در منوی پایین یا بالای مرورگر، دکمه <strong className="text-white">اشتراک‌گذاری (Share ⬆️)</strong> یا <strong className="text-white">سه‌نقطه (⋮)</strong> را بزنید.</span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <span className="font-black text-amber-300">۲.</span>
+                  <span>گزینه <strong className="text-amber-200">Add to Home Screen (افزودن به صفحه اصلی)</strong> را انتخاب کنید.</span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <span className="font-black text-amber-300">۳.</span>
+                  <span>در بالا روی <strong className="text-emerald-300">Add (افزودن)</strong> بزنید تا با آیکون قرآن ثبت شود.</span>
+                </p>
+              </div>
+            )}
 
             <button
               type="button"
@@ -811,7 +887,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* پنجره تأیید خروج از بخش تلاوت */}
+      {/* پنجره تأیید خروج و بستن کامل برنامه */}
       {showExitConfirm && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
@@ -824,9 +900,9 @@ export default function HomePage() {
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-950/70 border border-rose-500/30 text-2xl">
               🚪
             </div>
-            <h3 className="text-base font-black text-white">خروج از صفحه تلاوت</h3>
+            <h3 className="text-base font-black text-white">بستن و خروج از برنامه</h3>
             <p className="mt-2 text-xs leading-6 text-purple-200/80">
-              سهم آیات تلاوت‌شده شما ذخیره شده است. آیا مایل به خروج و بازگشت به صفحه اول هستید؟
+              آیا مایل به خروج و بستن برنامه هستید؟
             </p>
             <div className="mt-5 flex gap-2.5">
               <button
