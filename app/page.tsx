@@ -160,12 +160,16 @@ function RealisticGem({ type, size, uid }: { type: string; size: number; uid: nu
 
 export default function HomePage() {
   const [verse, setVerse] = useState<ApiVerse | null>(null);
+  const [fooladvandText, setFooladvandText] = useState<string | null>(null);
+  const [loadingFooladvand, setLoadingFooladvand] = useState(false);
+
   const [stats, setStats] = useState<Stats | null>(null);
   const [showWelcome, setShowWelcome] = useState(true);
   const [loadingVerse, setLoadingVerse] = useState(false);
   const [error, setError] = useState("");
   const [showTranslation, setShowTranslation] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayingTranslation, setIsPlayingTranslation] = useState(false);
   const [scrollY, setScrollY] = useState(0);
 
   const [showSadaghah, setShowSadaghah] = useState(false);
@@ -184,6 +188,7 @@ export default function HomePage() {
   const requestInProgress = useRef(false);
   const sadaghahInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const translationAudioRef = useRef<HTMLAudioElement | null>(null);
   const verseCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -233,12 +238,49 @@ export default function HomePage() {
     };
   }, []);
 
+  // توقف صوت‌ها و دریافت متن ترجمه استاد فولادوند هنگام تغییر آیه
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       setIsPlaying(false);
     }
+    if (translationAudioRef.current) {
+      translationAudioRef.current.pause();
+      translationAudioRef.current.currentTime = 0;
+      setIsPlayingTranslation(false);
+    }
+
+    if (!verse) {
+      setFooladvandText(null);
+      return;
+    }
+
+    let cancelled = false;
+    setFooladvandText(null);
+    setLoadingFooladvand(true);
+
+    fetch(
+      `https://api.alquran.cloud/v1/ayah/${verse.surah_number}:${verse.ayah_number}/fa.fooladvand`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && data?.code === 200 && data?.data?.text) {
+          setFooladvandText(String(data.data.text));
+        }
+      })
+      .catch(() => {
+        // در صورت عدم دسترسی، از ترجمه ذخیره شده در دیتابیس استفاده می‌شود
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingFooladvand(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [verse]);
 
   const loadStats = useCallback(async () => {
@@ -328,7 +370,12 @@ export default function HomePage() {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
+    if (translationAudioRef.current) {
+      translationAudioRef.current.pause();
+      translationAudioRef.current.currentTime = 0;
+    }
     setIsPlaying(false);
+    setIsPlayingTranslation(false);
     setShowExitConfirm(false);
 
     try {
@@ -355,6 +402,11 @@ export default function HomePage() {
 
   const toggleAudio = () => {
     if (!verse) return;
+
+    if (translationAudioRef.current && isPlayingTranslation) {
+      translationAudioRef.current.pause();
+      setIsPlayingTranslation(false);
+    }
 
     const surahStr = String(verse.surah_number).padStart(3, "0");
     const ayahStr = String(verse.ayah_number).padStart(3, "0");
@@ -389,8 +441,51 @@ export default function HomePage() {
     }
   };
 
+  const toggleTranslationAudio = () => {
+    if (!verse) return;
+
+    if (audioRef.current && isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+
+    const surahStr = String(verse.surah_number).padStart(3, "0");
+    const ayahStr = String(verse.ayah_number).padStart(3, "0");
+    const translationAudioUrl = `https://everyayah.com/data/translations/Fooladvand_Hedayatfar_40Kbps/${surahStr}${ayahStr}.mp3`;
+
+    if (!translationAudioRef.current) {
+      translationAudioRef.current = new Audio();
+      translationAudioRef.current.onended = () => setIsPlayingTranslation(false);
+      translationAudioRef.current.onerror = () => {
+        setIsPlayingTranslation(false);
+        setError("خطا در بارگذاری فایل صوتی ترجمه. اتصال اینترنت را بررسی کنید.");
+      };
+    }
+
+    if (isPlayingTranslation) {
+      translationAudioRef.current.pause();
+      setIsPlayingTranslation(false);
+    } else {
+      setError("");
+      if (translationAudioRef.current.src !== translationAudioUrl) {
+        translationAudioRef.current.src = translationAudioUrl;
+      }
+      translationAudioRef.current
+        .play()
+        .then(() => {
+          setIsPlayingTranslation(true);
+        })
+        .catch(() => {
+          setIsPlayingTranslation(false);
+          setError("امکان پخش صوت ترجمه در این مرورگر مسدود است یا فایل در دسترس نیست.");
+        });
+    }
+  };
+
   const progress = stats?.progressPercent ?? 0;
   const currentSurahName = verse ? SURAH_NAMES[verse.surah_number] || `شماره ${verse.surah_number}` : "";
+  const displayedTranslation = fooladvandText || verse?.translation || "";
+
   const statsCards = useMemo(
     () => [
       { label: "آیات ختم جاری", value: stats ? PERSIAN_DIGITS(stats.currentKhatmAssigned) : "—", badge: "📖" },
@@ -507,7 +602,7 @@ export default function HomePage() {
         </nav>
 
         <header className="px-4 pt-5 pb-8 text-center sm:pt-8 sm:pb-12">
-          {/* کتیبه نورانی و دلی سلام به ساحت امام زمان (عج) */}
+          {/* کتیبه نورانی سلام به ساحت امام زمان (عج) */}
           <div className="mb-6 flex justify-center">
             <div className="relative inline-flex items-center gap-2.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-6 py-2 shadow-[0_0_24px_rgba(251,191,36,0.2)] backdrop-blur-md">
               <span className="text-xs text-amber-300/90">✦</span>
@@ -657,9 +752,40 @@ export default function HomePage() {
                           <div className="overflow-hidden">
                             <div className="rounded-3xl border border-purple-500/25 bg-purple-950/65 p-5 shadow-inner">
                               <p className="text-center text-base font-medium leading-[2.2] text-purple-100 sm:text-lg sm:leading-[2.3]">
-                                {verse.translation || "ترجمه این آیه هنوز ثبت نشده است."}
+                                {loadingFooladvand && !displayedTranslation
+                                  ? "در حال دریافت ترجمه استاد فولادوند..."
+                                  : displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
                               </p>
-                              {verse.translation && <p className="mt-2.5 text-center text-xs font-semibold text-pink-300/80">ترجمه استاد محسن قرائتی</p>}
+
+                              <div className="mt-4 flex flex-col items-center gap-2.5">
+                                <button
+                                  type="button"
+                                  onClick={toggleTranslationAudio}
+                                  className={`relative inline-flex items-center justify-center gap-2 rounded-2xl border px-5 py-2 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
+                                    isPlayingTranslation
+                                      ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
+                                      : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
+                                  }`}
+                                >
+                                  {isPlayingTranslation && (
+                                    <span className="absolute -inset-0.5 rounded-2xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
+                                  )}
+                                  <span className="relative z-10">
+                                    {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
+                                  </span>
+                                  <span className="relative z-10 text-sm">
+                                    {isPlayingTranslation ? "⏸️" : "🔊"}
+                                  </span>
+                                </button>
+
+                                {displayedTranslation && (
+                                  <p className="text-center text-xs font-semibold text-pink-300/85">
+                                    {fooladvandText
+                                      ? "ترجمه استاد محمدمهدی فولادوند"
+                                      : "ترجمه قرآن کریم"}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -823,7 +949,7 @@ export default function HomePage() {
                 <img src="/eitaa.webp" alt="لوگوی ایتا" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
                 <div className="flex flex-col text-right">
                   <span className="text-orange-300 text-xs sm:text-sm font-bold mb-1">عضویت در کانال رسمی پایگاه</span>
-                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن‌آباد چه خبر؟</span>
+                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن آباد چه خبر؟</span>
                 </div>
               </div>
             </a>
@@ -862,13 +988,6 @@ export default function HomePage() {
                 <p>
                   ۲. سپس در مرورگر روی دکمه <strong className="text-amber-200">«افزودن به صفحه اصلی»</strong> بزنید تا با آیکون قرآن ثبت شود.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void handleCopySiteUrl()}
-                  className="mt-2 w-full rounded-xl border border-amber-400/40 bg-amber-500/20 py-2 text-center text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
-                >
-                  {copiedLink ? "✓ لینک کپی شد! در مرورگر وارد کنید" : "📋 کپی لینک سایت"}
-                </button>
               </div>
             ) : (
               <div className="mt-4 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-right text-xs leading-6 text-purple-100">
@@ -889,8 +1008,16 @@ export default function HomePage() {
 
             <button
               type="button"
+              onClick={() => void handleCopySiteUrl()}
+              className="mt-4 w-full rounded-2xl border border-amber-400/40 bg-amber-500/20 py-2.5 text-center text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30 active:scale-[0.98]"
+            >
+              {copiedLink ? "✓ لینک سایت کپی شد!" : "📋 کپی لینک سایت"}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowInstallGuide(false)}
-              className="mt-5 w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
+              className="mt-2.5 w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
             >
               متوجه شدم ✨
             </button>
