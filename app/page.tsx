@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Vazirmatn } from "next/font/google";
 
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
@@ -238,7 +239,6 @@ export default function HomePage() {
     };
   }, []);
 
-  // توقف صوت‌ها و دریافت متن ترجمه استاد فولادوند هنگام تغییر آیه
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -270,7 +270,7 @@ export default function HomePage() {
         }
       })
       .catch(() => {
-        // در صورت عدم دسترسی، از ترجمه ذخیره شده در دیتابیس استفاده می‌شود
+        // fallback to database translation
       })
       .finally(() => {
         if (!cancelled) {
@@ -943,6 +943,27 @@ export default function HomePage() {
         </main>
 
         <footer className="mt-12 mb-8 text-center px-4">
+          {/* دکمه ورود به یادمان ۱۴ شهید حسن‌آباد خالصه */}
+          <div className="flex justify-center mb-4">
+            <Link
+              href="/shohada"
+              className="group relative inline-flex w-full max-w-md items-center justify-center gap-3 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-900/50 to-amber-500/20 px-6 py-4 text-sm sm:text-base font-black text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.22)] backdrop-blur-md transition-all duration-300 hover:scale-[1.03] hover:border-amber-300/80 hover:shadow-[0_0_32px_rgba(245,158,11,0.4)]"
+            >
+              <span className="text-2xl">🌷</span>
+              <div className="flex flex-col text-right">
+                <span className="text-[11px] font-bold text-amber-300">
+                  به نیابت از ستارگان آسمان محل
+                </span>
+                <span className="text-white">
+                  یادمان ۱۴ شهید حسن‌آباد خالصه (زندگینامه و وصیت‌نامه)
+                </span>
+              </div>
+              <span className="mr-auto text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
+                ←
+              </span>
+            </Link>
+          </div>
+
           <div className="flex justify-center mb-6">
             <a href="https://eitaa.com/hasanabadchekhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
               <div className="relative z-10 flex items-center gap-4">
