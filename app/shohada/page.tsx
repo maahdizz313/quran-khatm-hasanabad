@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Vazirmatn } from "next/font/google";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
@@ -20,16 +20,150 @@ const STARS = Array.from({ length: 50 }).map((_, i) => ({
 
 export default function ShohadaPage() {
   const [selectedMartyr, setSelectedMartyr] = useState<Martyr | null>(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+
   const [activeTab, setActiveTab] = useState<"bio" | "will" | "gallery">("bio");
   const [imgErrors, setImgErrors] = useState<Record<number, boolean>>({});
-  const [galleryErrors, setGalleryErrors] = useState<Record<string, boolean>>({});
+  const [dynamicGallery, setDynamicGallery] = useState<string[]>([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+  const [isZoomVisible, setIsZoomVisible] = useState(false);
+
   const [salawatSent, setSalawatSent] = useState<Record<number, boolean>>({});
 
+  // وضعیت پخش موسیقی پس‌زمینه
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [audioLoadError, setAudioLoadError] = useState(false);
+  const userPausedRef = useRef(false);
+  const bgAudioRef = useRef<HTMLAudioElement | null>(null);
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const zoomTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const audio = new Audio("/shohada-music.mp3");
+    audio.loop = true;
+    audio.volume = 0.7;
+    bgAudioRef.current = audio;
+
+    audio.onplay = () => setIsMusicPlaying(true);
+    audio.onpause = () => setIsMusicPlaying(false);
+    audio.onerror = () => {
+      setAudioLoadError(true);
+      setIsMusicPlaying(false);
+    };
+
+    const startAudio = () => {
+      if (userPausedRef.current || !bgAudioRef.current) return;
+      bgAudioRef.current
+        .play()
+        .then(() => {
+          setIsMusicPlaying(true);
+          setAudioLoadError(false);
+          removeUnlockListeners();
+        })
+        .catch(() => {
+          // منتظر اولین لمس کاربر
+        });
+    };
+
+    const removeUnlockListeners = () => {
+      window.removeEventListener("click", startAudio);
+      window.removeEventListener("touchstart", startAudio);
+      window.removeEventListener("pointerdown", startAudio);
+      window.removeEventListener("keydown", startAudio);
+    };
+
+    startAudio();
+
+    window.addEventListener("click", startAudio);
+    window.addEventListener("touchstart", startAudio);
+    window.addEventListener("pointerdown", startAudio);
+    window.addEventListener("keydown", startAudio);
+
+    return () => {
+      removeUnlockListeners();
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+      if (zoomTimeoutRef.current) clearTimeout(zoomTimeoutRef.current);
+      audio.pause();
+      audio.src = "";
+    };
+  }, []);
+
+  const toggleBackgroundMusic = () => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+
+    if (isMusicPlaying) {
+      userPausedRef.current = true;
+      audio.pause();
+      setIsMusicPlaying(false);
+    } else {
+      userPausedRef.current = false;
+      audio
+        .play()
+        .then(() => {
+          setIsMusicPlaying(true);
+          setAudioLoadError(false);
+        })
+        .catch(() => {
+          setAudioLoadError(true);
+        });
+    }
+  };
+
   const openMartyrModal = (martyr: Martyr) => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
     setSelectedMartyr(martyr);
     setActiveTab("bio");
     setZoomedPhoto(null);
+    setIsZoomVisible(false);
+    setDynamicGallery([]);
+    setLoadingGallery(true);
+
+    fetch(`/api/shohada-gallery?id=${martyr.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.images)) {
+          setDynamicGallery(data.images);
+        }
+      })
+      .catch(() => {
+        setDynamicGallery([]);
+      })
+      .finally(() => {
+        setLoadingGallery(false);
+      });
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setIsModalVisible(true);
+      });
+    });
+  };
+
+  const closeMartyrModal = () => {
+    setIsModalVisible(false);
+    closeTimeoutRef.current = setTimeout(() => {
+      setSelectedMartyr(null);
+    }, 320);
+  };
+
+  const openZoomedPhoto = (src: string) => {
+    if (zoomTimeoutRef.current) clearTimeout(zoomTimeoutRef.current);
+    setZoomedPhoto(src);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setIsZoomVisible(true);
+      });
+    });
+  };
+
+  const closeZoomedPhoto = () => {
+    setIsZoomVisible(false);
+    zoomTimeoutRef.current = setTimeout(() => {
+      setZoomedPhoto(null);
+    }, 280);
   };
 
   return (
@@ -38,6 +172,56 @@ export default function ShohadaPage() {
       lang="fa"
       className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-16 ${vazirmatn.className}`}
     >
+      <style jsx global>{`
+        @keyframes fadeSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-tab-content {
+          animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+      `}</style>
+
+      {/* دکمه شناور و همیشه در دسترس */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleBackgroundMusic();
+        }}
+        aria-label={isMusicPlaying ? "قطع موسیقی" : "پخش موسیقی"}
+        className={`fixed top-20 left-3.5 sm:top-6 sm:left-6 z-[70] inline-flex items-center gap-2 rounded-full border px-3.5 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-xs font-black shadow-[0_8px_28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-300 hover:scale-105 active:scale-95 ${
+          isMusicPlaying
+            ? "border-amber-400/80 bg-[#1a0d36]/95 text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.45)]"
+            : "border-amber-400/50 bg-[#140a2a]/95 text-amber-100 hover:border-amber-300"
+        }`}
+      >
+        <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+          {isMusicPlaying && (
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-80" />
+          )}
+          <span
+            className={`relative inline-flex h-2 w-2 rounded-full ${
+              isMusicPlaying ? "bg-amber-400" : "bg-amber-300"
+            }`}
+          />
+        </span>
+        <span>
+          {audioLoadError
+            ? "فایل صوتی یافت نشد"
+            : isMusicPlaying
+            ? "قطع نوا"
+            : "پخش نوا"}
+        </span>
+        <span className="text-sm sm:text-base">{isMusicPlaying ? "🔊" : "▶️"}</span>
+      </button>
+
       {/* پس‌زمینه پرستاره */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {STARS.map((star) => (
@@ -75,7 +259,7 @@ export default function ShohadaPage() {
         </div>
 
         {/* هدر یادمان شهدا */}
-        <header className="pt-8 pb-10 text-center">
+        <header className="pt-12 sm:pt-8 pb-10 text-center">
           <p
             lang="ar"
             dir="rtl"
@@ -142,14 +326,22 @@ export default function ShohadaPage() {
         </section>
       </div>
 
-      {/* پنجره بازشونده (Modal) زندگینامه، وصیت‌نامه و تصاویر تشییع */}
+      {/* پنجره بازشونده (Modal) با انیمیشن Fade + Scale + Slide نرم */}
       {selectedMartyr && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-          onClick={() => setSelectedMartyr(null)}
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 pt-14 sm:pt-4 transition-all duration-300 ease-out ${
+            isModalVisible
+              ? "bg-black/80 backdrop-blur-md opacity-100"
+              : "bg-black/0 backdrop-blur-none opacity-0"
+          }`}
+          onClick={closeMartyrModal}
         >
           <div
-            className="relative flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl"
+            className={`relative flex max-h-[84vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isModalVisible
+                ? "opacity-100 translate-y-0 scale-100"
+                : "opacity-0 translate-y-6 scale-95"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* هدر پنجره شهید */}
@@ -182,7 +374,7 @@ export default function ShohadaPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedMartyr(null)}
+                onClick={closeMartyrModal}
                 aria-label="بستن"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-sm font-bold text-purple-200 hover:bg-rose-600 hover:text-white transition"
               >
@@ -195,9 +387,9 @@ export default function ShohadaPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("bio")}
-                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all ${
+                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all duration-300 ${
                   activeTab === "bio"
-                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
+                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md scale-[1.02]"
                     : "bg-white/5 text-purple-200 hover:bg-white/10"
                 }`}
               >
@@ -206,9 +398,9 @@ export default function ShohadaPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("will")}
-                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all ${
+                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all duration-300 ${
                   activeTab === "will"
-                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
+                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md scale-[1.02]"
                     : "bg-white/5 text-purple-200 hover:bg-white/10"
                 }`}
               >
@@ -217,9 +409,9 @@ export default function ShohadaPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("gallery")}
-                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all ${
+                className={`rounded-2xl py-2.5 text-[11px] sm:text-xs font-black transition-all duration-300 ${
                   activeTab === "gallery"
-                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
+                    ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md scale-[1.02]"
                     : "bg-white/5 text-purple-200 hover:bg-white/10"
                 }`}
               >
@@ -227,10 +419,10 @@ export default function ShohadaPage() {
               </button>
             </div>
 
-            {/* محتوای تب فعال */}
+            {/* محتوای تب فعال با انیمیشن Fade نرم */}
             <div className="flex-1 overflow-y-auto p-6 text-right">
               {activeTab === "bio" && (
-                <div className="space-y-3">
+                <div key="bio" className="space-y-3 animate-tab-content">
                   <h4 className="text-sm font-black text-amber-300">
                     زندگینامه {selectedMartyr.name}
                   </h4>
@@ -241,7 +433,7 @@ export default function ShohadaPage() {
               )}
 
               {activeTab === "will" && (
-                <div className="space-y-3">
+                <div key="will" className="space-y-3 animate-tab-content">
                   <h4 className="text-sm font-black text-amber-300">
                     فرازی از وصیت‌نامه {selectedMartyr.name}
                   </h4>
@@ -254,56 +446,41 @@ export default function ShohadaPage() {
               )}
 
               {activeTab === "gallery" && (
-                <div className="space-y-4">
+                <div key="gallery" className="space-y-4 animate-tab-content">
                   <h4 className="text-sm font-black text-amber-300">
                     آلبوم تصاویر تشییع و ختم {selectedMartyr.name}
                   </h4>
 
-                  {(() => {
-                    const validPhotos = selectedMartyr.gallery.filter(
-                      (src) => !galleryErrors[src]
-                    );
-
-                    return (
-                      <>
-                        <div className="grid grid-cols-2 gap-3">
-                          {selectedMartyr.gallery.map((photoSrc, idx) => {
-                            if (galleryErrors[photoSrc]) return null;
-                            return (
-                              <button
-                                key={photoSrc}
-                                type="button"
-                                onClick={() => setZoomedPhoto(photoSrc)}
-                                className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/15 bg-black/40 shadow-md"
-                              >
-                                <img
-                                  src={photoSrc}
-                                  alt={`مراسم ${selectedMartyr.name} - تصویر ${idx + 1}`}
-                                  onError={() =>
-                                    setGalleryErrors((prev) => ({
-                                      ...prev,
-                                      [photoSrc]: true,
-                                    }))
-                                  }
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                                <span className="absolute bottom-2 left-2 rounded-lg bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white opacity-90">
-                                  🔍 بزرگ‌نمایی
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {validPhotos.length === 0 && (
-                          <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs leading-6 text-purple-200/80">
-                            <span className="block text-2xl mb-2">📷</span>
-                            هنوز تصویری از مراسم تشییع یا ختم برای این شهید بارگذاری نشده است.
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
+                  {loadingGallery ? (
+                    <div className="py-8 text-center text-xs text-purple-200/80 animate-pulse">
+                      در حال بارگذاری تصاویر مراسم...
+                    </div>
+                  ) : dynamicGallery.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      {dynamicGallery.map((photoSrc, idx) => (
+                        <button
+                          key={photoSrc}
+                          type="button"
+                          onClick={() => openZoomedPhoto(photoSrc)}
+                          className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/15 bg-black/40 shadow-md"
+                        >
+                          <img
+                            src={photoSrc}
+                            alt={`مراسم ${selectedMartyr.name} - تصویر ${idx + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <span className="absolute bottom-2 left-2 rounded-lg bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white opacity-90">
+                            🔍 بزرگ‌نمایی
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs leading-6 text-purple-200/80">
+                      <span className="block text-2xl mb-2">📷</span>
+                      هنوز تصویری از مراسم تشییع یا ختم برای این شهید بارگذاری نشده است.
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -318,7 +495,7 @@ export default function ShohadaPage() {
                     [selectedMartyr.id]: true,
                   }))
                 }
-                className={`flex-1 rounded-2xl border py-2.5 text-xs font-black transition-all ${
+                className={`flex-1 rounded-2xl border py-2.5 text-xs font-black transition-all duration-300 ${
                   salawatSent[selectedMartyr.id]
                     ? "border-emerald-400/50 bg-emerald-600/25 text-emerald-200"
                     : "border-amber-400/40 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
@@ -331,8 +508,8 @@ export default function ShohadaPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedMartyr(null)}
-                className="rounded-2xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold text-purple-200 hover:bg-white/10"
+                onClick={closeMartyrModal}
+                className="rounded-2xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold text-purple-200 hover:bg-white/10 transition"
               >
                 بستن
               </button>
@@ -341,13 +518,21 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه عکس مراسم */}
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه عکس مراسم با انیمیشن Fade نرم */}
       {zoomedPhoto && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-lg"
-          onClick={() => setZoomedPhoto(null)}
+          className={`fixed inset-0 z-[60] flex items-center justify-center p-4 transition-all duration-300 ease-out ${
+            isZoomVisible
+              ? "bg-black/90 backdrop-blur-lg opacity-100"
+              : "bg-black/0 backdrop-blur-none opacity-0"
+          }`}
+          onClick={closeZoomedPhoto}
         >
-          <div className="relative max-h-[90vh] max-w-2xl">
+          <div
+            className={`relative max-h-[90vh] max-w-2xl transition-all duration-300 ease-out ${
+              isZoomVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
+            }`}
+          >
             <img
               src={zoomedPhoto}
               alt="تصویر بزرگ‌نمایی‌شده مراسم"
@@ -355,8 +540,8 @@ export default function ShohadaPage() {
             />
             <button
               type="button"
-              onClick={() => setZoomedPhoto(null)}
-              className="mt-3 w-full rounded-xl bg-white/15 py-2.5 text-xs font-black text-white hover:bg-white/25"
+              onClick={closeZoomedPhoto}
+              className="mt-3 w-full rounded-xl bg-white/15 py-2.5 text-xs font-black text-white hover:bg-white/25 transition"
             >
               بستن تصویر ✕
             </button>
