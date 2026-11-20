@@ -10,13 +10,26 @@ const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
 
-const STARS = Array.from({ length: 50 }).map((_, i) => ({
-  id: `star-${i}`,
-  left: `${(i * 19.7) % 100}vw`,
-  top: `${(i * 23.3) % 100}vh`,
-  size: (i % 2) + 1.5,
-  opacity: ((i * 7) % 50) / 100 + 0.3,
-}));
+const STARS = Array.from({ length: 45 }).map((_, i) => {
+  const centerBias = Math.sin(i * 11.7) * Math.cos(i * 19.3);
+  const leftPos = 50 + centerBias * 36;
+  return {
+    id: `star-${i}`,
+    left: `${leftPos}vw`,
+    top: `${(i * 29.5) % 140}vh`,
+    size: (i % 2) + 1.5,
+    speed: ((i % 3) + 1) * 0.11,
+    opacity: ((i * 9) % 45) / 100 + 0.3,
+  };
+});
+
+function formatAudioTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return formatted.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
 
 export default function ShohadaPage() {
   const [selectedMartyr, setSelectedMartyr] = useState<Martyr | null>(null);
@@ -32,6 +45,18 @@ export default function ShohadaPage() {
 
   const [salawatSent, setSalawatSent] = useState<Record<number, boolean>>({});
 
+  // وضعیت پخش‌کننده صوت وصیت‌نامه
+  const [hasWillAudio, setHasWillAudio] = useState(false);
+  const [isWillPlaying, setIsWillPlaying] = useState(false);
+  const [willCurrentTime, setWillCurrentTime] = useState(0);
+  const [willDuration, setWillDuration] = useState(0);
+  const willAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // وضعیت اسکرول برای انیمیشن‌های اسکرول‌محور
+  const [scrollY, setScrollY] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [visibleCards, setVisibleCards] = useState<Record<number, boolean>>({});
+
   // وضعیت پخش موسیقی پس‌زمینه
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [audioLoadError, setAudioLoadError] = useState(false);
@@ -39,6 +64,53 @@ export default function ShohadaPage() {
   const bgAudioRef = useRef<HTMLAudioElement | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentY = window.scrollY;
+          const docHeight =
+            document.documentElement.scrollHeight - window.innerHeight;
+          const progress =
+            docHeight > 0 ? Math.min(1, Math.max(0, currentY / docHeight)) : 0;
+
+          setScrollY(currentY);
+          setScrollProgress(progress);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idAttr = entry.target.getAttribute("data-martyr-id");
+            if (idAttr) {
+              setVisibleCards((prev) => ({ ...prev, [Number(idAttr)]: true }));
+            }
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -30px 0px" }
+    );
+
+    cardRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const audio = new Audio("/shohada-music.mp3");
@@ -62,9 +134,7 @@ export default function ShohadaPage() {
           setAudioLoadError(false);
           removeUnlockListeners();
         })
-        .catch(() => {
-          // منتظر اولین لمس کاربر
-        });
+        .catch(() => {});
     };
 
     const removeUnlockListeners = () => {
@@ -90,6 +160,46 @@ export default function ShohadaPage() {
     };
   }, []);
 
+  // آماده‌سازی صوت وصیت‌نامه هنگام انتخاب شهید
+  useEffect(() => {
+    if (willAudioRef.current) {
+      willAudioRef.current.pause();
+      willAudioRef.current.src = "";
+      willAudioRef.current = null;
+    }
+    setHasWillAudio(false);
+    setIsWillPlaying(false);
+    setWillCurrentTime(0);
+    setWillDuration(0);
+
+    if (!selectedMartyr) return;
+
+    const audio = new Audio(`/shohada/wills/${selectedMartyr.id}.mp3`);
+    audio.preload = "metadata";
+    willAudioRef.current = audio;
+
+    audio.onloadedmetadata = () => {
+      setHasWillAudio(true);
+      setWillDuration(audio.duration || 0);
+    };
+    audio.ontimeupdate = () => {
+      setWillCurrentTime(audio.currentTime || 0);
+    };
+    audio.onended = () => {
+      setIsWillPlaying(false);
+      setWillCurrentTime(0);
+    };
+    audio.onerror = () => {
+      setHasWillAudio(false);
+      setIsWillPlaying(false);
+    };
+
+    return () => {
+      audio.pause();
+      audio.src = "";
+    };
+  }, [selectedMartyr]);
+
   const toggleBackgroundMusic = () => {
     const audio = bgAudioRef.current;
     if (!audio) return;
@@ -100,6 +210,10 @@ export default function ShohadaPage() {
       setIsMusicPlaying(false);
     } else {
       userPausedRef.current = false;
+      if (willAudioRef.current && isWillPlaying) {
+        willAudioRef.current.pause();
+        setIsWillPlaying(false);
+      }
       audio
         .play()
         .then(() => {
@@ -109,6 +223,38 @@ export default function ShohadaPage() {
         .catch(() => {
           setAudioLoadError(true);
         });
+    }
+  };
+
+  const toggleWillAudio = () => {
+    const audio = willAudioRef.current;
+    if (!audio) return;
+
+    if (isWillPlaying) {
+      audio.pause();
+      setIsWillPlaying(false);
+    } else {
+      // قطع موسیقی پس‌زمینه هنگام پخش صوت وصیت‌نامه
+      if (bgAudioRef.current && !bgAudioRef.current.paused) {
+        bgAudioRef.current.pause();
+        setIsMusicPlaying(false);
+      }
+      audio
+        .play()
+        .then(() => {
+          setIsWillPlaying(true);
+        })
+        .catch(() => {
+          setIsWillPlaying(false);
+        });
+    }
+  };
+
+  const handleWillSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTime = Number(e.target.value);
+    setWillCurrentTime(newTime);
+    if (willAudioRef.current) {
+      willAudioRef.current.currentTime = newTime;
     }
   };
 
@@ -143,6 +289,10 @@ export default function ShohadaPage() {
   };
 
   const closeMartyrModal = () => {
+    if (willAudioRef.current) {
+      willAudioRef.current.pause();
+      setIsWillPlaying(false);
+    }
     setIsModalVisible(false);
     closeTimeoutRef.current = setTimeout(() => {
       setSelectedMartyr(null);
@@ -166,11 +316,16 @@ export default function ShohadaPage() {
     }, 280);
   };
 
+  const sarbandTilt = Math.sin(scrollY * 0.015) * 4;
+  const sarbandShiftY = Math.min(scrollY * 0.14, 32);
+  const doveSwayX = Math.sin(scrollProgress * Math.PI * 4) * 14;
+  const doveWingAngle = Math.sin(scrollY * 0.06) * 18;
+
   return (
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-16 ${vazirmatn.className}`}
+      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-24 ${vazirmatn.className}`}
     >
       <style jsx global>{`
         @keyframes fadeSlideIn {
@@ -188,7 +343,7 @@ export default function ShohadaPage() {
         }
       `}</style>
 
-      {/* دکمه شناور و همیشه در دسترس */}
+      {/* دکمه شناور پایین سمت چپ */}
       <button
         type="button"
         onClick={(e) => {
@@ -196,7 +351,7 @@ export default function ShohadaPage() {
           toggleBackgroundMusic();
         }}
         aria-label={isMusicPlaying ? "قطع موسیقی" : "پخش موسیقی"}
-        className={`fixed top-20 left-3.5 sm:top-6 sm:left-6 z-[70] inline-flex items-center gap-2 rounded-full border px-3.5 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-xs font-black shadow-[0_8px_28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-300 hover:scale-105 active:scale-95 ${
+        className={`fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-[70] inline-flex items-center gap-2 rounded-full border px-4 py-3 text-xs font-black shadow-[0_10px_30px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 hover:scale-105 active:scale-95 ${
           isMusicPlaying
             ? "border-amber-400/80 bg-[#1a0d36]/95 text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.45)]"
             : "border-amber-400/50 bg-[#140a2a]/95 text-amber-100 hover:border-amber-300"
@@ -219,7 +374,7 @@ export default function ShohadaPage() {
             ? "قطع نوا"
             : "پخش نوا"}
         </span>
-        <span className="text-sm sm:text-base">{isMusicPlaying ? "🔊" : "▶️"}</span>
+        <span className="text-base">{isMusicPlaying ? "🔊" : "▶️"}</span>
       </button>
 
       {/* پس‌زمینه پرستاره */}
@@ -234,12 +389,14 @@ export default function ShohadaPage() {
               width: `${star.size}px`,
               height: `${star.size}px`,
               opacity: star.opacity,
+              transform: `translate3d(0, ${-(scrollY * star.speed)}px, 0)`,
+              willChange: "transform",
             }}
           />
         ))}
       </div>
 
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[420px] bg-gradient-to-b from-amber-500/15 via-purple-600/20 to-transparent blur-[110px] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[360px] bg-gradient-to-b from-amber-500/15 via-purple-600/15 to-transparent blur-[100px] pointer-events-none" />
 
       <div className="relative z-10 mx-auto max-w-2xl px-4 pt-6 sm:px-6">
         {/* نوار بازگشت به صفحه تلاوت قرآن */}
@@ -258,78 +415,158 @@ export default function ShohadaPage() {
           </span>
         </div>
 
-        {/* هدر یادمان شهدا */}
-        <header className="pt-12 sm:pt-8 pb-10 text-center">
-          <p
-            lang="ar"
-            dir="rtl"
-            className="mb-3 bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-xl font-bold text-transparent sm:text-2xl"
-            style={{ fontFamily: ARABIC_FONT }}
+        {/* هدر یادمان شهدا + سربند اسکرول‌محور */}
+        <header className="pt-7 pb-9 text-center">
+          <div
+            style={{
+              transform: `translate3d(0, ${sarbandShiftY}px, 0) rotate(${sarbandTilt}deg)`,
+              willChange: "transform",
+            }}
+            className="mx-auto mb-5 inline-flex items-center justify-center transition-transform duration-150 ease-out"
           >
-            وَلَا تَحْسَبَنَّ الَّذِينَ قُتِلُوا فِي سَبِيلِ اللَّهِ أَمْوَاتًا
-          </p>
+            <div className="relative flex items-center gap-3 rounded-full border border-emerald-400/45 bg-gradient-to-r from-emerald-950/90 via-emerald-900/90 to-emerald-950/90 px-6 py-2 shadow-[0_8px_28px_rgba(16,185,129,0.25)] backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
+              <span
+                lang="ar"
+                dir="rtl"
+                className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-lg sm:text-xl font-bold tracking-wide text-transparent"
+                style={{ fontFamily: ARABIC_FONT }}
+              >
+                يَا فَاطِمَةَ الزَّهْرَاء (س)
+              </span>
+              <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
+            </div>
+          </div>
+
           <h1 className="text-2xl font-black text-white sm:text-4xl drop-shadow-md">
             یادمان ۱۴ شهید والامقام
           </h1>
-          <p className="mt-2 text-sm font-bold text-amber-300/90">
-            پایگاه بسیج شهیدان حسن‌آباد خالصه
+          <p className="mt-2.5 text-sm sm:text-base font-extrabold text-purple-100">
+            پایگاه بسیج شهیدان{" "}
+            <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]">
+              حسن‌آباد خالصه
+            </span>
           </p>
           <p className="mt-2 text-xs text-purple-200/75">
             برای مشاهده زندگینامه، وصیت‌نامه و تصاویر مراسم تشییع، روی نام هر شهید کلیک کنید
           </p>
         </header>
 
-        {/* شبکه ۱۴ شهید */}
-        <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
-          {MARTYRS.map((martyr) => {
-            const hasImgError = imgErrors[martyr.id];
+        {/* بخش شبکه شهدا همراه با مسیر نورانی و کبوتر اسکرول‌محور */}
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[2px] z-20"
+          >
+            <div className="h-full w-full bg-gradient-to-b from-transparent via-amber-400/20 to-transparent" />
+            <div
+              style={{ height: `${Math.max(8, scrollProgress * 100)}%` }}
+              className="absolute top-0 left-0 w-full bg-gradient-to-b from-amber-300/30 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(251,191,36,0.8)] transition-[height] duration-100 ease-out"
+            />
+            <div
+              style={{
+                top: `${Math.min(96, Math.max(2, scrollProgress * 96))}%`,
+                transform: `translate3d(calc(-50% + ${doveSwayX}px), -50%, 0)`,
+                willChange: "transform, top",
+              }}
+              className="absolute left-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/40 bg-[#140a2a]/90 shadow-[0_0_20px_rgba(251,191,36,0.55)] backdrop-blur-sm"
+            >
+              <svg viewBox="0 0 48 48" fill="none" className="h-6 w-6 text-amber-100">
+                <path
+                  d="M12 28C16 26 22 25 29 22C32 20.5 35 18 37 16C36 20 35 23 32 26C28 30 21 32 14 31L9 34L12 28Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M23 23C19 16 14 11 9 10C12 16 15 21 19 24"
+                  fill="#FDE68A"
+                  style={{
+                    transformOrigin: "22px 23px",
+                    transform: `rotate(${doveWingAngle}deg)`,
+                  }}
+                />
+              </svg>
+            </div>
+          </div>
 
-            return (
-              <button
-                key={martyr.id}
-                type="button"
-                onClick={() => openMartyrModal(martyr)}
-                className="group relative flex flex-col items-center overflow-hidden rounded-[28px] border border-amber-400/25 bg-[#140a2a]/90 p-3.5 text-center shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-amber-300/70 hover:shadow-[0_12px_30px_rgba(245,158,11,0.25)] active:scale-[0.98]"
-              >
-                <div className="relative mb-3 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-purple-900/50 to-slate-950 shadow-inner">
-                  {!hasImgError ? (
-                    <img
-                      src={martyr.image}
-                      alt={martyr.name}
-                      onError={() =>
-                        setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
-                      }
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+          <section className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 sm:gap-6">
+            {MARTYRS.map((martyr, index) => {
+              const hasImgError = imgErrors[martyr.id];
+              const isJavidAlAsar = martyr.id === 4;
+              const isVisible = visibleCards[martyr.id] ?? index < 4;
+
+              return (
+                <button
+                  key={martyr.id}
+                  ref={(el) => {
+                    cardRefs.current[index] = el;
+                  }}
+                  data-martyr-id={martyr.id}
+                  type="button"
+                  onClick={() => openMartyrModal(martyr)}
+                  style={{
+                    transitionDelay: `${(index % 2) * 80}ms`,
+                  }}
+                  className={`group relative flex flex-col items-center overflow-hidden rounded-[28px] border border-amber-400/25 bg-[#140a2a]/90 p-3.5 text-center shadow-xl backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-amber-300/75 hover:shadow-[0_12px_30px_rgba(245,158,11,0.25)] active:scale-[0.97] ${
+                    isVisible
+                      ? "opacity-100 translate-y-0 scale-100"
+                      : "opacity-0 translate-y-8 scale-95"
+                  }`}
+                >
+                  <div className="relative mb-3 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-purple-900/50 to-slate-950 shadow-inner">
+                    {!hasImgError ? (
+                      <img
+                        src={martyr.image}
+                        alt={martyr.name}
+                        onError={() =>
+                          setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
+                        }
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-amber-200/80">
+                        <span className="text-4xl">🌷</span>
+                        <span className="text-[11px] font-bold">تصویر شهید</span>
+                      </div>
+                    )}
+
+                    {isJavidAlAsar && (
+                      <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-500/90 via-yellow-500/90 to-amber-600/90 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.7)]">
+                        <span>✦</span>
+                        <span>شهید جاویدالاثر</span>
+                      </span>
+                    )}
+
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140a2a] via-[#140a2a]/60 to-transparent" />
+                  </div>
+
+                  <h2 className="line-clamp-1 text-xs sm:text-sm font-black text-white group-hover:text-amber-200 transition-colors">
+                    {martyr.name}
+                  </h2>
+
+                  {isJavidAlAsar ? (
+                    <span className="mt-1 inline-block bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-[11px] font-black text-transparent drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]">
+                      شهید جاویدالاثر • {martyr.martyrdomDate}
+                    </span>
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-amber-200/80">
-                      <span className="text-4xl">🌷</span>
-                      <span className="text-[11px] font-bold">تصویر شهید</span>
-                    </div>
+                    <span className="mt-1 text-[11px] font-medium text-purple-300/75">
+                      شهادت: {martyr.martyrdomDate}
+                    </span>
                   )}
 
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140a2a] via-[#140a2a]/60 to-transparent" />
-                </div>
-
-                <h2 className="line-clamp-1 text-xs sm:text-sm font-black text-white group-hover:text-amber-200 transition-colors">
-                  {martyr.name}
-                </h2>
-                <span className="mt-1 text-[11px] font-medium text-purple-300/75">
-                  شهادت: {martyr.martyrdomDate}
-                </span>
-                <span className="mt-2.5 inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors">
-                  <span>زندگینامه، وصیت و تصاویر</span>
-                </span>
-              </button>
-            );
-          })}
-        </section>
+                  <span className="mt-2.5 inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors">
+                    <span>زندگینامه، وصیت و تصاویر</span>
+                  </span>
+                </button>
+              );
+            })}
+          </section>
+        </div>
       </div>
 
-      {/* پنجره بازشونده (Modal) با انیمیشن Fade + Scale + Slide نرم */}
+      {/* پنجره بازشونده (Modal) */}
       {selectedMartyr && (
         <div
-          className={`fixed inset-0 z-50 flex items-center justify-center p-4 pt-14 sm:pt-4 transition-all duration-300 ease-out ${
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
             isModalVisible
               ? "bg-black/80 backdrop-blur-md opacity-100"
               : "bg-black/0 backdrop-blur-none opacity-0"
@@ -337,7 +574,7 @@ export default function ShohadaPage() {
           onClick={closeMartyrModal}
         >
           <div
-            className={`relative flex max-h-[84vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`relative flex max-h-[82vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isModalVisible
                 ? "opacity-100 translate-y-0 scale-100"
                 : "opacity-0 translate-y-6 scale-95"
@@ -364,9 +601,17 @@ export default function ShohadaPage() {
                 <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
                   {selectedMartyr.title || "شهید والامقام"}
                 </span>
-                <h3 className="mt-1 text-base font-black text-white sm:text-lg">
-                  {selectedMartyr.name}
-                </h3>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-black text-white sm:text-lg">
+                    {selectedMartyr.name}
+                  </h3>
+                  {selectedMartyr.id === 4 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-400/25 to-yellow-500/25 px-2.5 py-0.5 text-[11px] font-black text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.35)]">
+                      <span>✦</span>
+                      <span>شهید جاویدالاثر</span>
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1 text-[11px] text-purple-200/80">
                   ولادت: {selectedMartyr.birthYear} • شهادت: {selectedMartyr.martyrdomDate} ({selectedMartyr.martyrdomPlace})
                 </p>
@@ -382,7 +627,7 @@ export default function ShohadaPage() {
               </button>
             </div>
 
-            {/* دکمه‌های ۳ تب: زندگینامه / وصیت‌نامه / تصاویر مراسم */}
+            {/* دکمه‌های ۳ تب */}
             <div className="grid grid-cols-3 gap-2 border-b border-white/10 bg-black/30 p-3">
               <button
                 type="button"
@@ -419,7 +664,7 @@ export default function ShohadaPage() {
               </button>
             </div>
 
-            {/* محتوای تب فعال با انیمیشن Fade نرم */}
+            {/* محتوای تب فعال */}
             <div className="flex-1 overflow-y-auto p-6 text-right">
               {activeTab === "bio" && (
                 <div key="bio" className="space-y-3 animate-tab-content">
@@ -433,10 +678,52 @@ export default function ShohadaPage() {
               )}
 
               {activeTab === "will" && (
-                <div key="will" className="space-y-3 animate-tab-content">
+                <div key="will" className="space-y-4 animate-tab-content">
                   <h4 className="text-sm font-black text-amber-300">
-                    فرازی از وصیت‌نامه {selectedMartyr.name}
+                    وصیت‌نامه {selectedMartyr.name}
                   </h4>
+
+                  {/* پخش‌کننده صوت وصیت‌نامه همراه با نوار زمان */}
+                  {hasWillAudio && (
+                    <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-3.5 shadow-lg">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={toggleWillAudio}
+                          aria-label={isWillPlaying ? "توقف صوت وصیت‌نامه" : "پخش صوت وصیت‌نامه"}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-md transition hover:scale-105 active:scale-95"
+                        >
+                          {isWillPlaying ? (
+                            <span className="text-base font-black">⏸</span>
+                          ) : (
+                            <span className="text-base font-black">▶</span>
+                          )}
+                        </button>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-amber-200">
+                            <span>🎙️ صوت کامل وصیت‌نامه</span>
+                            <span dir="ltr" className="font-mono text-[11px] text-amber-100/90">
+                              {formatAudioTime(willCurrentTime)} / {formatAudioTime(willDuration)}
+                            </span>
+                          </div>
+
+                          <input
+                            type="range"
+                            min={0}
+                            max={willDuration || 0}
+                            step={0.1}
+                            value={willCurrentTime}
+                            onChange={handleWillSeek}
+                            dir="ltr"
+                            aria-label="نوار زمان صوت وصیت‌نامه"
+                            className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-white/20 accent-amber-400"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="rounded-2xl border border-amber-400/25 bg-amber-950/20 p-4">
                     <p className="whitespace-pre-line text-sm leading-8 text-amber-50">
                       {selectedMartyr.will}
@@ -518,10 +805,10 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه عکس مراسم با انیمیشن Fade نرم */}
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه عکس مراسم */}
       {zoomedPhoto && (
         <div
-          className={`fixed inset-0 z-[60] flex items-center justify-center p-4 transition-all duration-300 ease-out ${
+          className={`fixed inset-0 z-[60] flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
             isZoomVisible
               ? "bg-black/90 backdrop-blur-lg opacity-100"
               : "bg-black/0 backdrop-blur-none opacity-0"
@@ -529,14 +816,14 @@ export default function ShohadaPage() {
           onClick={closeZoomedPhoto}
         >
           <div
-            className={`relative max-h-[90vh] max-w-2xl transition-all duration-300 ease-out ${
+            className={`relative max-h-[85vh] max-w-2xl transition-all duration-300 ease-out ${
               isZoomVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}
           >
             <img
               src={zoomedPhoto}
               alt="تصویر بزرگ‌نمایی‌شده مراسم"
-              className="max-h-[85vh] w-auto rounded-2xl border border-amber-400/40 object-contain shadow-2xl"
+              className="max-h-[78vh] w-auto rounded-2xl border border-amber-400/40 object-contain shadow-2xl"
             />
             <button
               type="button"

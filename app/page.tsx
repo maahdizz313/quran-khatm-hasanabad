@@ -160,7 +160,13 @@ function RealisticGem({ type, size, uid }: { type: string; size: number; uid: nu
 }
 
 export default function HomePage() {
-  const [verse, setVerse] = useState<ApiVerse | null>(null);
+  const [verseHistory, setVerseHistory] = useState<ApiVerse[]>([]);
+  const [currentIndex, setCurrentIndex] = useState<number>(-1);
+
+  const verse = currentIndex >= 0 ? verseHistory[currentIndex] ?? null : null;
+  const canGoBack = currentIndex > 0;
+  const isViewingPrevious = currentIndex >= 0 && currentIndex < verseHistory.length - 1;
+
   const [fooladvandText, setFooladvandText] = useState<string | null>(null);
   const [loadingFooladvand, setLoadingFooladvand] = useState(false);
 
@@ -307,8 +313,25 @@ export default function HomePage() {
     }
   };
 
+  const handlePreviousVerse = () => {
+    if (currentIndex <= 0) return;
+    setError("");
+    setShowTranslation(false);
+    setCurrentIndex((prev) => prev - 1);
+    scrollToVerseTop();
+  };
+
   const getNextVerse = useCallback(async () => {
     if (requestInProgress.current) return;
+
+    if (currentIndex < verseHistory.length - 1) {
+      setError("");
+      setShowTranslation(false);
+      setCurrentIndex((prev) => prev + 1);
+      scrollToVerseTop();
+      return;
+    }
+
     requestInProgress.current = true;
     setLoadingVerse(true);
     setError("");
@@ -325,7 +348,12 @@ export default function HomePage() {
       if (!response.ok || !result.success || !result.verse) {
         throw new Error(result.message || "دریافت آیه بعدی ناموفق بود.");
       }
-      setVerse(result.verse as ApiVerse);
+      const nextVerse = result.verse as ApiVerse;
+      setVerseHistory((prev) => {
+        const updated = [...prev, nextVerse];
+        setCurrentIndex(updated.length - 1);
+        return updated;
+      });
       setTimeout(() => void loadStats(), 300);
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در دریافت آیه");
@@ -333,7 +361,7 @@ export default function HomePage() {
       requestInProgress.current = false;
       setLoadingVerse(false);
     }
-  }, [loadStats]);
+  }, [currentIndex, verseHistory.length, loadStats]);
 
   const handleStartKhatm = () => {
     setShowWelcome(false);
@@ -623,10 +651,17 @@ export default function HomePage() {
               <QuranIllustration className="h-14 w-14" />
             </div>
           </div>
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-300 text-xs font-bold mb-3 shadow-sm">
+
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-200 text-xs font-bold mb-3 shadow-sm">
             <span>✨</span>
-            <span>پایگاه بسیج شهیدان حسن‌آباد خالصه</span>
+            <span>
+              پایگاه بسیج شهیدان{" "}
+              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+                حسن‌آباد خالصه
+              </span>
+            </span>
           </div>
+
           <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl drop-shadow-md">
             آیه به آیه تا آسمان
           </h1>
@@ -682,9 +717,11 @@ export default function HomePage() {
                   </div>
 
                   <div className="relative z-10">
-                    <div className="mb-6 text-center">
+                    <div className="mb-6 flex flex-col items-center gap-1.5 text-center">
                       <span className="text-xs font-extrabold tracking-wide text-pink-400">
-                        ✦ آیه اختصاص‌یافته به شما ✦
+                        {isViewingPrevious
+                          ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
+                          : "✦ آیه اختصاص‌یافته به شما ✦"}
                       </span>
                     </div>
 
@@ -796,7 +833,8 @@ export default function HomePage() {
 
                     {error && <p className="mt-6 rounded-2xl bg-red-950/60 border border-red-500/40 p-3.5 text-center text-xs font-medium text-red-200">{error}</p>}
 
-                    <div className="mt-8 flex justify-center">
+                    {/* دکمه اصلی دریافت آیه بعدی + دکمه کوچک بازگشت به آیه قبلی */}
+                    <div className="mt-8 flex flex-col items-center gap-3">
                       <button
                         type="button"
                         onClick={() => void getNextVerse()}
@@ -814,15 +852,28 @@ export default function HomePage() {
                                 </svg>
                                 در حال دریافت...
                               </>
+                            ) : isViewingPrevious ? (
+                              <>بازگشت به ادامه تلاوت <span>←</span></>
                             ) : (
                               <>دریافت آیه بعدی <span>✨</span></>
                             )}
                           </span>
                         </div>
                       </button>
+
+                      {canGoBack && !loadingVerse && (
+                        <button
+                          type="button"
+                          onClick={handlePreviousVerse}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
+                        >
+                          <span>→</span>
+                          <span>بازگشت به آیه قبلی</span>
+                        </button>
+                      )}
                     </div>
 
-                    <p className="mt-5 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
+                    <p className="mt-4 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
                   </div>
                 </div>
               </section>
@@ -833,7 +884,13 @@ export default function HomePage() {
                     <div className="inline-flex items-center gap-2 text-sm font-black text-emerald-300 sm:text-base">
                       <span>💚</span><span>بخش پرداخت صدقه</span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-6 text-purple-100/85">صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان حسن‌آباد خالصه می‌شود.</p>
+                    <p className="mt-1.5 text-xs leading-6 text-purple-100/85">
+                      صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان{" "}
+                      <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
+                        حسن‌آباد خالصه
+                      </span>{" "}
+                      می‌شود.
+                    </p>
                   </div>
 
                   <button
@@ -955,7 +1012,11 @@ export default function HomePage() {
                   به نیابت از ستارگان آسمان محل
                 </span>
                 <span className="text-white">
-                  یادمان ۱۴ شهید حسن‌آباد خالصه (زندگینامه و وصیت‌نامه)
+                  یادمان ۱۴ شهید{" "}
+                  <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+                    حسن‌آباد خالصه
+                  </span>{" "}
+                  (زندگینامه و وصیت‌نامه)
                 </span>
               </div>
               <span className="mr-auto text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
@@ -975,7 +1036,12 @@ export default function HomePage() {
               </div>
             </a>
           </div>
-          <p className="font-extrabold text-purple-300 text-sm mb-2">پایگاه بسیج شهیدان • حسن‌آباد خالصه</p>
+          <p className="font-extrabold text-purple-300 text-sm mb-2">
+            پایگاه بسیج شهیدان •{" "}
+            <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+              حسن‌آباد خالصه
+            </span>
+          </p>
           <p className="text-xs text-purple-400/60">
             متن عربی قرآن از پایگاه <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="font-bold text-pink-400 underline underline-offset-4 hover:text-pink-300">Tanzil</a> دریافت شده است.
           </p>
