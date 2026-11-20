@@ -160,7 +160,6 @@ export default function ShohadaPage() {
     };
   }, []);
 
-  // آماده‌سازی صوت وصیت‌نامه هنگام انتخاب شهید
   useEffect(() => {
     if (willAudioRef.current) {
       willAudioRef.current.pause();
@@ -234,7 +233,6 @@ export default function ShohadaPage() {
       audio.pause();
       setIsWillPlaying(false);
     } else {
-      // قطع موسیقی پس‌زمینه هنگام پخش صوت وصیت‌نامه
       if (bgAudioRef.current && !bgAudioRef.current.paused) {
         bgAudioRef.current.pause();
         setIsMusicPlaying(false);
@@ -318,8 +316,6 @@ export default function ShohadaPage() {
 
   const sarbandTilt = Math.sin(scrollY * 0.015) * 4;
   const sarbandShiftY = Math.min(scrollY * 0.14, 32);
-  const doveSwayX = Math.sin(scrollProgress * Math.PI * 4) * 14;
-  const doveWingAngle = Math.sin(scrollY * 0.06) * 18;
 
   return (
     <div
@@ -448,44 +444,21 @@ export default function ShohadaPage() {
             </span>
           </p>
           <p className="mt-2 text-xs text-purple-200/75">
-            برای مشاهده زندگینامه، وصیت‌نامه و تصاویر مراسم تشییع، روی نام هر شهید کلیک کنید
+            برای مشاهده زندگینامه، وصیت‌نامه و تصاویر، روی نام هر شهید کلیک کنید
           </p>
         </header>
 
-        {/* بخش شبکه شهدا همراه با مسیر نورانی و کبوتر اسکرول‌محور */}
+        {/* بخش شبکه شهدا همراه با خط سیر نورانی فقط در موبایل */}
         <div className="relative">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[2px] z-20"
+            className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[2px] z-20 sm:hidden"
           >
             <div className="h-full w-full bg-gradient-to-b from-transparent via-amber-400/20 to-transparent" />
             <div
               style={{ height: `${Math.max(8, scrollProgress * 100)}%` }}
-              className="absolute top-0 left-0 w-full bg-gradient-to-b from-amber-300/30 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(251,191,36,0.8)] transition-[height] duration-100 ease-out"
+              className="absolute top-0 left-0 w-full bg-gradient-to-b from-amber-300/30 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(251,191,36,0.85)] transition-[height] duration-100 ease-out"
             />
-            <div
-              style={{
-                top: `${Math.min(96, Math.max(2, scrollProgress * 96))}%`,
-                transform: `translate3d(calc(-50% + ${doveSwayX}px), -50%, 0)`,
-                willChange: "transform, top",
-              }}
-              className="absolute left-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/40 bg-[#140a2a]/90 shadow-[0_0_20px_rgba(251,191,36,0.55)] backdrop-blur-sm"
-            >
-              <svg viewBox="0 0 48 48" fill="none" className="h-6 w-6 text-amber-100">
-                <path
-                  d="M12 28C16 26 22 25 29 22C32 20.5 35 18 37 16C36 20 35 23 32 26C28 30 21 32 14 31L9 34L12 28Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M23 23C19 16 14 11 9 10C12 16 15 21 19 24"
-                  fill="#FDE68A"
-                  style={{
-                    transformOrigin: "22px 23px",
-                    transform: `rotate(${doveWingAngle}deg)`,
-                  }}
-                />
-              </svg>
-            </div>
           </div>
 
           <section className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 sm:gap-6">
@@ -581,9 +554,9 @@ export default function ShohadaPage() {
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* هدر پنجره شهید */}
-            <div className="flex items-center gap-4 border-b border-white/10 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-5">
-              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-2xl border border-amber-300/40 bg-slate-900 shadow-md">
+            {/* هدر پنجره شهید: عملیات کنار پاسدار/بسیجی شهید + ۳ خط مجزا کنار عکس */}
+            <div className="flex items-start gap-4 border-b border-white/10 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-5">
+              <div className="h-24 w-[74px] shrink-0 overflow-hidden rounded-2xl border border-amber-300/40 bg-slate-900 shadow-md">
                 {!imgErrors[selectedMartyr.id] ? (
                   <img
                     src={selectedMartyr.image}
@@ -597,11 +570,21 @@ export default function ShohadaPage() {
                 )}
               </div>
 
-              <div className="flex-1 text-right">
-                <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-                  {selectedMartyr.title || "شهید والامقام"}
-                </span>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
+              <div className="flex-1 text-right min-w-0">
+                {/* ردیف بالا: عنوان شهید (پاسدار / بسیجی شهید) و عملیات کنار آن */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    {selectedMartyr.title || "شهید والامقام"}
+                  </span>
+                  {selectedMartyr.operation && (
+                    <span className="inline-block rounded-full border border-purple-400/30 bg-purple-900/50 px-2.5 py-0.5 text-[10px] font-bold text-purple-200">
+                      {selectedMartyr.operation}
+                    </span>
+                  )}
+                </div>
+
+                {/* نام شهید و نشان جاویدالاثر */}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-black text-white sm:text-lg">
                     {selectedMartyr.name}
                   </h3>
@@ -612,9 +595,22 @@ export default function ShohadaPage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] text-purple-200/80">
-                  ولادت: {selectedMartyr.birthYear} • شهادت: {selectedMartyr.martyrdomDate} ({selectedMartyr.martyrdomPlace})
-                </p>
+
+                {/* ۳ خط مجزا کنار عکس: خط اول ولادت، خط دوم شهادت، خط سوم محل شهادت */}
+                <div className="mt-2 space-y-1 text-[11px] leading-relaxed text-purple-200/90">
+                  <p>
+                    <span className="font-bold text-amber-300/90">ولادت:</span>{" "}
+                    {selectedMartyr.birthYear}
+                  </p>
+                  <p>
+                    <span className="font-bold text-amber-300/90">شهادت:</span>{" "}
+                    {selectedMartyr.martyrdomDate}
+                  </p>
+                  <p>
+                    <span className="font-bold text-amber-300/90">محل شهادت:</span>{" "}
+                    {selectedMartyr.martyrdomPlace}
+                  </p>
+                </div>
               </div>
 
               <button
@@ -660,7 +656,7 @@ export default function ShohadaPage() {
                     : "bg-white/5 text-purple-200 hover:bg-white/10"
                 }`}
               >
-                🖼️ تصاویر مراسم
+                🖼️ تصاویر
               </button>
             </div>
 
@@ -683,7 +679,6 @@ export default function ShohadaPage() {
                     وصیت‌نامه {selectedMartyr.name}
                   </h4>
 
-                  {/* پخش‌کننده صوت وصیت‌نامه همراه با نوار زمان */}
                   {hasWillAudio && (
                     <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-3.5 shadow-lg">
                       <div className="flex items-center gap-3">
@@ -735,12 +730,12 @@ export default function ShohadaPage() {
               {activeTab === "gallery" && (
                 <div key="gallery" className="space-y-4 animate-tab-content">
                   <h4 className="text-sm font-black text-amber-300">
-                    آلبوم تصاویر تشییع و ختم {selectedMartyr.name}
+                    آلبوم تصاویر {selectedMartyr.name}
                   </h4>
 
                   {loadingGallery ? (
                     <div className="py-8 text-center text-xs text-purple-200/80 animate-pulse">
-                      در حال بارگذاری تصاویر مراسم...
+                      در حال بارگذاری تصاویر...
                     </div>
                   ) : dynamicGallery.length > 0 ? (
                     <div className="grid grid-cols-2 gap-3">
@@ -753,7 +748,7 @@ export default function ShohadaPage() {
                         >
                           <img
                             src={photoSrc}
-                            alt={`مراسم ${selectedMartyr.name} - تصویر ${idx + 1}`}
+                            alt={`${selectedMartyr.name} - تصویر ${idx + 1}`}
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                           <span className="absolute bottom-2 left-2 rounded-lg bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white opacity-90">
@@ -765,7 +760,7 @@ export default function ShohadaPage() {
                   ) : (
                     <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs leading-6 text-purple-200/80">
                       <span className="block text-2xl mb-2">📷</span>
-                      هنوز تصویری از مراسم تشییع یا ختم برای این شهید بارگذاری نشده است.
+                      هنوز تصویری برای این شهید بارگذاری نشده است.
                     </div>
                   )}
                 </div>
@@ -805,7 +800,7 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه عکس مراسم */}
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر */}
       {zoomedPhoto && (
         <div
           className={`fixed inset-0 z-[60] flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
@@ -822,7 +817,7 @@ export default function ShohadaPage() {
           >
             <img
               src={zoomedPhoto}
-              alt="تصویر بزرگ‌نمایی‌شده مراسم"
+              alt="تصویر بزرگ‌نمایی‌شده"
               className="max-h-[78vh] w-auto rounded-2xl border border-amber-400/40 object-contain shadow-2xl"
             />
             <button

@@ -81,15 +81,15 @@ const STARS = Array.from({ length: 85 }).map((_, i) => {
   };
 });
 
-const FLOATING_GEMS = [
-  { id: 1, top: "4%", left: "8%", size: 28, type: "ruby", speedY: -0.18, speedX: 0.05, rotateDir: 1, baseRot: 18 },
-  { id: 2, top: "6%", right: "10%", size: 32, type: "diamond", speedY: -0.22, speedX: -0.06, rotateDir: -1, baseRot: -22 },
-  { id: 3, top: "22%", left: "4%", size: 22, type: "amethyst", speedY: -0.14, speedX: 0.04, rotateDir: 1, baseRot: 42 },
-  { id: 4, top: "25%", right: "6%", size: 24, type: "ruby", speedY: -0.2, speedX: -0.05, rotateDir: -1, baseRot: 12 },
-  { id: 5, top: "62%", left: "6%", size: 24, type: "ruby", speedY: -0.2, speedX: 0.05, rotateDir: -1, baseRot: -16 },
-  { id: 6, top: "66%", right: "8%", size: 30, type: "diamond", speedY: -0.24, speedX: -0.07, rotateDir: 1, baseRot: 34 },
-  { id: 7, top: "84%", left: "12%", size: 26, type: "amethyst", speedY: -0.16, speedX: 0.04, rotateDir: 1, baseRot: -24 },
-  { id: 8, top: "86%", right: "12%", size: 22, type: "ruby", speedY: -0.19, speedX: -0.05, rotateDir: -1, baseRot: 20 },
+const FLOATING_GOLD_STARS = [
+  { id: 1, top: "6%", left: "8%", size: 22, speedY: -0.14, speedX: 0.03, rotateDir: 1, baseRot: 12 },
+  { id: 2, top: "8%", right: "10%", size: 26, speedY: -0.18, speedX: -0.04, rotateDir: -1, baseRot: -18 },
+  { id: 3, top: "28%", left: "5%", size: 18, speedY: -0.12, speedX: 0.03, rotateDir: 1, baseRot: 28 },
+  { id: 4, top: "32%", right: "6%", size: 20, speedY: -0.15, speedX: -0.03, rotateDir: -1, baseRot: 10 },
+  { id: 5, top: "66%", left: "7%", size: 20, speedY: -0.15, speedX: 0.03, rotateDir: -1, baseRot: -14 },
+  { id: 6, top: "70%", right: "8%", size: 24, speedY: -0.18, speedX: -0.04, rotateDir: 1, baseRot: 22 },
+  { id: 7, top: "88%", left: "12%", size: 18, speedY: -0.13, speedX: 0.03, rotateDir: 1, baseRot: -20 },
+  { id: 8, top: "90%", right: "12%", size: 18, speedY: -0.14, speedX: -0.03, rotateDir: -1, baseRot: 16 },
 ];
 
 const QUICK_AMOUNTS = [10000, 20000, 50000, 100000];
@@ -119,42 +119,74 @@ function QuranIllustration({ className = "h-20 w-20" }: { className?: string }) 
   );
 }
 
-function RealisticGem({ type, size, uid }: { type: string; size: number; uid: number }) {
-  if (type === "ruby") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <defs>
-          <linearGradient id={`rubyBase-${uid}`} x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#FF4D8D" /><stop offset="45%" stopColor="#BE123C" /><stop offset="100%" stopColor="#4C0519" /></linearGradient>
-          <linearGradient id={`rubyTop-${uid}`} x1="18" y1="8" x2="44" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" /><stop offset="100%" stopColor="#FDA4AF" stopOpacity="0.15" /></linearGradient>
-        </defs>
-        <polygon points="32,4 54,18 58,42 32,60 6,42 10,18" fill={`url(#rubyBase-${uid})`} />
-        <polygon points="32,4 10,18 22,20 32,14" fill={`url(#rubyTop-${uid})`} />
-        <polygon points="15,17 21,15 18,22" fill="#FFFFFF" opacity="0.9" />
-      </svg>
-    );
-  }
-  if (type === "amethyst") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <defs>
-          <linearGradient id={`ameBase-${uid}`} x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#F0ABFC" /><stop offset="45%" stopColor="#7E22CE" /><stop offset="100%" stopColor="#2E1065" /></linearGradient>
-          <linearGradient id={`ameHighlight-${uid}`} x1="12" y1="8" x2="36" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" /><stop offset="100%" stopColor="#E9D5FF" stopOpacity="0.1" /></linearGradient>
-        </defs>
-        <polygon points="32,3 52,24 44,58 20,58 12,24" fill={`url(#ameBase-${uid})`} />
-        <polygon points="32,3 12,24 26,24" fill={`url(#ameHighlight-${uid})`} />
-        <polygon points="18,21 24,16 22,24" fill="#FFFFFF" opacity="0.88" />
-      </svg>
-    );
-  }
+function TulipIllustration({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id={`diaBody-${uid}`} x1="8" y1="10" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#F0F9FF" /><stop offset="35%" stopColor="#38BDF8" /><stop offset="75%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E1B4B" /></linearGradient>
-        <linearGradient id={`diaCrown-${uid}`} x1="16" y1="10" x2="48" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" /><stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.45" /></linearGradient>
+        <linearGradient id="tulipPetalCenter" x1="32" y1="8" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDA4AF" />
+          <stop offset="45%" stopColor="#F43F5E" />
+          <stop offset="100%" stopColor="#9F1239" />
+        </linearGradient>
+        <linearGradient id="tulipPetalSide" x1="16" y1="14" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FB7185" />
+          <stop offset="100%" stopColor="#881337" />
+        </linearGradient>
+        <linearGradient id="tulipStem" x1="32" y1="36" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="100%" stopColor="#065F46" />
+        </linearGradient>
       </defs>
-      <polygon points="18,10 46,10 60,24 32,56 4,24" fill={`url(#diaBody-${uid})`} />
-      <polygon points="18,10 46,10 41,24 23,24" fill={`url(#diaCrown-${uid})`} />
-      <polygon points="20,13 28,13 24,19" fill="#FFFFFF" opacity="0.95" />
+      <path d="M32 52C24 49 18 42 18 35C24 38 29 44 32 50Z" fill="#10B981" />
+      <path d="M32 50C40 47 46 40 46 33C40 36 35 42 32 48Z" fill="#059669" />
+      <path d="M32 36V56" stroke="url(#tulipStem)" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M32 8C26 16 24 26 27 36H37C40 26 38 16 32 8Z" fill="url(#tulipPetalCenter)" />
+      <path d="M21 15C19 24 22 34 29 37C28 28 25 20 21 15Z" fill="url(#tulipPetalSide)" />
+      <path d="M43 15C45 24 42 34 35 37C36 28 39 20 43 15Z" fill="url(#tulipPetalSide)" />
+      <path d="M32 2L33.2 5.2L36.5 6.5L33.2 7.8L32 11L30.8 7.8L27.5 6.5L30.8 5.2L32 2Z" fill="#FDE047" />
+    </svg>
+  );
+}
+
+function SadaghahIllustration({ className = "h-10 w-10" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="heartSadaghah" x1="16" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6EE7B7" />
+          <stop offset="50%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#047857" />
+        </linearGradient>
+        <linearGradient id="coinGold" x1="24" y1="6" x2="40" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M32 52C32 52 13 40.5 13 27.5C13 21.5 17.8 17 23.5 17C27.2 17 30.4 18.9 32 21.8C33.6 18.9 36.8 17 40.5 17C46.2 17 51 21.5 51 27.5C51 40.5 32 52 32 52Z"
+        fill="url(#heartSadaghah)"
+      />
+      <circle cx="32" cy="11" r="5.5" fill="url(#coinGold)" />
+      <path d="M32 8.2V13.8M29.2 11H34.8" stroke="#78350F" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function GoldenFourPointStar({ size, uid }: { size: number; uid: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id={`goldStarGrad-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="55%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#D97706" stopOpacity="0.85" />
+        </radialGradient>
+      </defs>
+      <path
+        d="M16 2L19.6 12.4L30 16L19.6 19.6L16 30L12.4 19.6L2 16L12.4 12.4L16 2Z"
+        fill={`url(#goldStarGrad-${uid})`}
+      />
     </svg>
   );
 }
@@ -194,6 +226,7 @@ export default function HomePage() {
 
   const requestInProgress = useRef(false);
   const sadaghahInputRef = useRef<HTMLInputElement>(null);
+  const sadaghahSectionRef = useRef<HTMLElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const translationAudioRef = useRef<HTMLAudioElement | null>(null);
   const verseCardRef = useRef<HTMLElement | null>(null);
@@ -275,9 +308,7 @@ export default function HomePage() {
           setFooladvandText(String(data.data.text));
         }
       })
-      .catch(() => {
-        // fallback to database translation
-      })
+      .catch(() => {})
       .finally(() => {
         if (!cancelled) {
           setLoadingFooladvand(false);
@@ -296,9 +327,7 @@ export default function HomePage() {
       if (response.ok && result.success) {
         setStats(result.stats);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -370,6 +399,14 @@ export default function HomePage() {
     }
   };
 
+  const handleQuickSadaghahClick = () => {
+    setShowSadaghah(true);
+    setSadaghahError("");
+    setTimeout(() => {
+      sadaghahSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  };
+
   const handleAddToHomeScreen = async () => {
     if (deferredPrompt) {
       await deferredPrompt.prompt();
@@ -388,9 +425,7 @@ export default function HomePage() {
       await navigator.clipboard.writeText(window.location.origin);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
-    } catch {
-      // ignore
-    }
+    } catch {}
   };
 
   const handleConfirmExit = () => {
@@ -409,9 +444,7 @@ export default function HomePage() {
     try {
       window.open("", "_self");
       window.close();
-    } catch {
-      // ignore
-    }
+    } catch {}
 
     setIsExited(true);
   };
@@ -646,10 +679,41 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
-            <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
-              <QuranIllustration className="h-14 w-14" />
+          {/* ردیف ۳ تایی متقارن: سمت راست یادمان شهدا | وسط استیکر قرآن | سمت چپ پرداخت صدقه */}
+          <div className="mx-auto mb-5 flex max-w-sm items-center justify-center gap-3.5 sm:gap-5">
+            {/* سمت راست: دکمه یادمان شهدا با لاله و هم‌کادر استیکر */}
+            <Link
+              href="/shohada"
+              className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(245,158,11,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(245,158,11,0.5)] active:scale-95"
+            >
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
+                <TulipIllustration className="h-11 w-11 sm:h-12 sm:w-12 transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[11px] sm:text-xs font-black text-amber-200 group-hover:text-white transition-colors">
+                  یادمان شهدا
+                </span>
+              </div>
+            </Link>
+
+            {/* وسط: استیکر اصلی قرآن کریم */}
+            <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
+              <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
+                <QuranIllustration className="h-16 w-16 sm:h-20 sm:w-20" />
+              </div>
             </div>
+
+            {/* سمت چپ: دکمه پرداخت صدقه هم‌کادر استیکر */}
+            <button
+              type="button"
+              onClick={handleQuickSadaghahClick}
+              className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-emerald-600 via-teal-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(16,185,129,0.28)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(16,185,129,0.5)] active:scale-95"
+            >
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
+                <SadaghahIllustration className="h-11 w-11 sm:h-12 sm:w-12 transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[11px] sm:text-xs font-black text-emerald-200 group-hover:text-white transition-colors">
+                  پرداخت صدقه
+                </span>
+              </div>
+            </button>
           </div>
 
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-200 text-xs font-bold mb-3 shadow-sm">
@@ -675,8 +739,8 @@ export default function HomePage() {
             <section className="relative group">
               <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-45 blur-lg transition duration-500 group-hover:opacity-75" />
               <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-7 text-center shadow-2xl sm:p-10">
-                <div aria-hidden="true" className="pointer-events-none absolute top-4 left-5 opacity-90"><RealisticGem type="diamond" size={28} uid={101} /></div>
-                <div aria-hidden="true" className="pointer-events-none absolute top-5 right-5 opacity-90"><RealisticGem type="ruby" size={26} uid={102} /></div>
+                <div aria-hidden="true" className="pointer-events-none absolute top-4 left-5 opacity-90"><GoldenFourPointStar size={24} uid={101} /></div>
+                <div aria-hidden="true" className="pointer-events-none absolute top-5 right-5 opacity-90"><GoldenFourPointStar size={24} uid={102} /></div>
                 <div className="mx-auto mb-5 flex h-28 w-28 items-center justify-center rounded-3xl border border-purple-400/30 bg-gradient-to-br from-purple-700/35 via-indigo-900/50 to-pink-600/25 shadow-inner">
                   <QuranIllustration />
                 </div>
@@ -699,275 +763,286 @@ export default function HomePage() {
               </div>
             </section>
           ) : (
-            <>
-              <section ref={verseCardRef} className="relative group scroll-mt-6">
-                <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-35 blur-lg transition duration-500 group-hover:opacity-70" />
-                <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-6 shadow-2xl sm:p-10">
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-                    {FLOATING_GEMS.map((gem) => {
-                      const translateY = scrollY * gem.speedY;
-                      const translateX = Math.sin(scrollY * 0.008 + gem.id) * 12 + scrollY * gem.speedX;
-                      const rotate = gem.baseRot + scrollY * 0.15 * gem.rotateDir;
-                      return (
-                        <div key={gem.id} style={{ top: gem.top, left: gem.left, right: gem.right, transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotate}deg)`, willChange: "transform" }} className="absolute opacity-90">
-                          <RealisticGem type={gem.type} size={gem.size} uid={gem.id} />
-                        </div>
-                      );
-                    })}
+            <section ref={verseCardRef} className="relative group scroll-mt-6">
+              <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-35 blur-lg transition duration-500 group-hover:opacity-70" />
+              <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-6 shadow-2xl sm:p-10">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {FLOATING_GOLD_STARS.map((star) => {
+                    const translateY = scrollY * star.speedY;
+                    const translateX = Math.sin(scrollY * 0.006 + star.id) * 8 + scrollY * star.speedX;
+                    const rotate = star.baseRot + scrollY * 0.08 * star.rotateDir;
+                    return (
+                      <div
+                        key={star.id}
+                        style={{
+                          top: star.top,
+                          left: star.left,
+                          right: star.right,
+                          transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotate}deg)`,
+                          willChange: "transform",
+                        }}
+                        className="absolute opacity-75"
+                      >
+                        <GoldenFourPointStar size={star.size} uid={star.id} />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="relative z-10">
+                  <div className="mb-6 flex flex-col items-center gap-1.5 text-center">
+                    <span className="text-xs font-extrabold tracking-wide text-pink-400">
+                      {isViewingPrevious
+                        ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
+                        : "✦ آیه اختصاص‌یافته به شما ✦"}
+                    </span>
                   </div>
 
-                  <div className="relative z-10">
-                    <div className="mb-6 flex flex-col items-center gap-1.5 text-center">
-                      <span className="text-xs font-extrabold tracking-wide text-pink-400">
-                        {isViewingPrevious
-                          ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
-                          : "✦ آیه اختصاص‌یافته به شما ✦"}
-                      </span>
-                    </div>
-
-                    {loadingVerse ? (
-                      <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <div className="relative flex h-32 w-32 items-center justify-center">
-                          <div className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-pink-400/70 border-t-amber-300 border-r-purple-400" />
-                          <div className="animate-[spin_5s_linear_infinite]"><QuranIllustration className="h-20 w-20" /></div>
-                        </div>
-                        <p className="mt-5 text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی از کلام وحی...</p>
+                  {loadingVerse ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <div className="relative flex h-32 w-32 items-center justify-center">
+                        <div className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-pink-400/70 border-t-amber-300 border-r-purple-400" />
+                        <div className="animate-[spin_5s_linear_infinite]"><QuranIllustration className="h-20 w-20" /></div>
                       </div>
-                    ) : verse ? (
-                      <div>
-                        <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-                          <span className="rounded-2xl border border-purple-500/30 bg-purple-900/60 px-4 py-2 text-purple-200 shadow-sm">سوره مبارکه {currentSurahName}</span>
-                          <span className="rounded-2xl border border-pink-500/30 bg-pink-950/50 px-4 py-2 text-pink-300 shadow-sm">آیه {PERSIAN_DIGITS(verse.ayah_number)}</span>
-                        </div>
+                      <p className="mt-5 text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی از کلام وحی...</p>
+                    </div>
+                  ) : verse ? (
+                    <div>
+                      <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+                        <span className="rounded-2xl border border-purple-500/30 bg-purple-900/60 px-4 py-2 text-purple-200 shadow-sm">سوره مبارکه {currentSurahName}</span>
+                        <span className="rounded-2xl border border-pink-500/30 bg-pink-950/50 px-4 py-2 text-pink-300 shadow-sm">آیه {PERSIAN_DIGITS(verse.ayah_number)}</span>
+                      </div>
 
-                        <div className="relative mx-auto my-4 rounded-3xl border border-white/15 bg-black/55 px-6 py-8 shadow-inner sm:px-8 sm:py-10">
-                          <p lang="ar" dir="rtl" className="text-center text-[1.9rem] leading-[2.7] text-white sm:text-[2.65rem] sm:leading-[2.55]" style={{ fontFamily: ARABIC_FONT }}>
-                            {verse.arabic_text}
-                            <span className="mr-3 inline-block text-xl text-pink-400 sm:text-2xl">﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾</span>
-                          </p>
-                        </div>
+                      <div className="relative mx-auto my-4 rounded-3xl border border-white/15 bg-black/55 px-6 py-8 shadow-inner sm:px-8 sm:py-10">
+                        <p lang="ar" dir="rtl" className="text-center text-[1.9rem] leading-[2.7] text-white sm:text-[2.65rem] sm:leading-[2.55]" style={{ fontFamily: ARABIC_FONT }}>
+                          {verse.arabic_text}
+                          <span className="mr-3 inline-block text-xl text-pink-400 sm:text-2xl">﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾</span>
+                        </p>
+                      </div>
 
-                        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-                          <button
-                            type="button"
-                            onClick={toggleAudio}
-                            className={`relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border px-6 py-2.5 text-xs font-bold shadow-md transition-all duration-300 active:scale-[0.98] ${
-                              isPlaying
-                                ? "border-emerald-400/60 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800/90"
-                                : "border-sky-400/30 bg-sky-950/80 text-sky-200 hover:border-sky-400/50 hover:bg-sky-900/90 hover:text-white"
-                            }`}
-                          >
-                            {isPlaying && (
-                              <span className="absolute -inset-0.5 rounded-2xl bg-emerald-500 opacity-40 blur-md animate-pulse pointer-events-none"></span>
-                            )}
-                            <span className="relative z-10">{isPlaying ? "توقف تلاوت" : "پخش تلاوت صوتی"}</span>
-                            <span className="relative z-10 text-base">{isPlaying ? "⏸️" : "🎧"}</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setShowTranslation((prev) => !prev)}
-                            aria-expanded={showTranslation}
-                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-purple-400/30 bg-purple-950/80 px-6 py-2.5 text-xs font-bold text-purple-200 shadow-md transition-all duration-300 hover:border-pink-400/50 hover:bg-purple-900/90 hover:text-white active:scale-[0.98]"
-                          >
-                            <span>{showTranslation ? "بستن ترجمه" : "مشاهده ترجمه آیه"}</span>
-                            <span style={{ transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block text-pink-400">▼</span>
-                          </button>
-                        </div>
-
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateRows: showTranslation ? "1fr" : "0fr",
-                            opacity: showTranslation ? 1 : 0,
-                            marginTop: showTranslation ? "1.25rem" : "0px",
-                            transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
-                            transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
-                          }}
-                          className={showTranslation ? "" : "pointer-events-none"}
+                      <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={toggleAudio}
+                          className={`relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border px-6 py-2.5 text-xs font-bold shadow-md transition-all duration-300 active:scale-[0.98] ${
+                            isPlaying
+                              ? "border-emerald-400/60 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800/90"
+                              : "border-sky-400/30 bg-sky-950/80 text-sky-200 hover:border-sky-400/50 hover:bg-sky-900/90 hover:text-white"
+                          }`}
                         >
-                          <div className="overflow-hidden">
-                            <div className="rounded-3xl border border-purple-500/25 bg-purple-950/65 p-5 shadow-inner">
-                              <p className="text-center text-base font-medium leading-[2.2] text-purple-100 sm:text-lg sm:leading-[2.3]">
-                                {loadingFooladvand && !displayedTranslation
-                                  ? "در حال دریافت ترجمه استاد فولادوند..."
-                                  : displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
-                              </p>
+                          {isPlaying && (
+                            <span className="absolute -inset-0.5 rounded-2xl bg-emerald-500 opacity-40 blur-md animate-pulse pointer-events-none"></span>
+                          )}
+                          <span className="relative z-10">{isPlaying ? "توقف تلاوت" : "پخش تلاوت صوتی"}</span>
+                          <span className="relative z-10 text-base">{isPlaying ? "⏸️" : "🎧"}</span>
+                        </button>
 
-                              <div className="mt-4 flex flex-col items-center gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={toggleTranslationAudio}
-                                  className={`relative inline-flex items-center justify-center gap-2 rounded-2xl border px-5 py-2 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
-                                    isPlayingTranslation
-                                      ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
-                                      : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
-                                  }`}
-                                >
-                                  {isPlayingTranslation && (
-                                    <span className="absolute -inset-0.5 rounded-2xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
-                                  )}
-                                  <span className="relative z-10">
-                                    {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
-                                  </span>
-                                  <span className="relative z-10 text-sm">
-                                    {isPlayingTranslation ? "⏸️" : "🔊"}
-                                  </span>
-                                </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowTranslation((prev) => !prev)}
+                          aria-expanded={showTranslation}
+                          className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-purple-400/30 bg-purple-950/80 px-6 py-2.5 text-xs font-bold text-purple-200 shadow-md transition-all duration-300 hover:border-pink-400/50 hover:bg-purple-900/90 hover:text-white active:scale-[0.98]"
+                        >
+                          <span>{showTranslation ? "بستن ترجمه" : "مشاهده ترجمه آیه"}</span>
+                          <span style={{ transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block text-pink-400">▼</span>
+                        </button>
+                      </div>
 
-                                {displayedTranslation && (
-                                  <p className="text-center text-xs font-semibold text-pink-300/85">
-                                    {fooladvandText
-                                      ? "ترجمه استاد محمدمهدی فولادوند"
-                                      : "ترجمه قرآن کریم"}
-                                  </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateRows: showTranslation ? "1fr" : "0fr",
+                          opacity: showTranslation ? 1 : 0,
+                          marginTop: showTranslation ? "1.25rem" : "0px",
+                          transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
+                          transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
+                        }}
+                        className={showTranslation ? "" : "pointer-events-none"}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="rounded-3xl border border-purple-500/25 bg-purple-950/65 p-5 shadow-inner">
+                            <p className="text-center text-base font-medium leading-[2.2] text-purple-100 sm:text-lg sm:leading-[2.3]">
+                              {loadingFooladvand && !displayedTranslation
+                                ? "در حال دریافت ترجمه استاد فولادوند..."
+                                : displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
+                            </p>
+
+                            <div className="mt-4 flex flex-col items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={toggleTranslationAudio}
+                                className={`relative inline-flex items-center justify-center gap-2 rounded-2xl border px-5 py-2 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
+                                  isPlayingTranslation
+                                    ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
+                                    : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
+                                }`}
+                              >
+                                {isPlayingTranslation && (
+                                  <span className="absolute -inset-0.5 rounded-2xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
                                 )}
-                              </div>
+                                <span className="relative z-10">
+                                  {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
+                                </span>
+                                <span className="relative z-10 text-sm">
+                                  {isPlayingTranslation ? "⏸️" : "🔊"}
+                                </span>
+                              </button>
+
+                              {displayedTranslation && (
+                                <p className="text-center text-xs font-semibold text-pink-300/85">
+                                  {fooladvandText
+                                    ? "ترجمه استاد محمدمهدی فولادوند"
+                                    : "ترجمه قرآن کریم"}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>
                       </div>
-                    ) : (
-                      <div className="py-12 text-center text-sm text-purple-300">آیه‌ای یافت نشد.</div>
-                    )}
+                    </div>
+                  ) : (
+                    <div className="py-12 text-center text-sm text-purple-300">آیه‌ای یافت نشد.</div>
+                  )}
 
-                    {error && <p className="mt-6 rounded-2xl bg-red-950/60 border border-red-500/40 p-3.5 text-center text-xs font-medium text-red-200">{error}</p>}
+                  {error && <p className="mt-6 rounded-2xl bg-red-950/60 border border-red-500/40 p-3.5 text-center text-xs font-medium text-red-200">{error}</p>}
 
-                    {/* دکمه اصلی دریافت آیه بعدی + دکمه کوچک بازگشت به آیه قبلی */}
-                    <div className="mt-8 flex flex-col items-center gap-3">
+                  <div className="mt-8 flex flex-col items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void getNextVerse()}
+                      disabled={loadingVerse}
+                      className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
+                    >
+                      <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
+                      <div className="relative flex min-h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-8 py-4 text-base font-black text-white shadow-xl border border-white/10">
+                        <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
+                          {loadingVerse ? (
+                            <>
+                              <svg className="h-5 w-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              در حال دریافت...
+                            </>
+                          ) : isViewingPrevious ? (
+                            <>بازگشت به ادامه تلاوت <span>←</span></>
+                          ) : (
+                            <>دریافت آیه بعدی <span>✨</span></>
+                          )}
+                        </span>
+                      </div>
+                    </button>
+
+                    {canGoBack && !loadingVerse && (
                       <button
                         type="button"
-                        onClick={() => void getNextVerse()}
-                        disabled={loadingVerse}
-                        className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
+                        onClick={handlePreviousVerse}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
                       >
-                        <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
-                        <div className="relative flex min-h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-8 py-4 text-base font-black text-white shadow-xl border border-white/10">
-                          <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
-                            {loadingVerse ? (
-                              <>
-                                <svg className="h-5 w-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                در حال دریافت...
-                              </>
-                            ) : isViewingPrevious ? (
-                              <>بازگشت به ادامه تلاوت <span>←</span></>
-                            ) : (
-                              <>دریافت آیه بعدی <span>✨</span></>
-                            )}
-                          </span>
-                        </div>
+                        <span>→</span>
+                        <span>بازگشت به آیه قبلی</span>
                       </button>
-
-                      {canGoBack && !loadingVerse && (
-                        <button
-                          type="button"
-                          onClick={handlePreviousVerse}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
-                        >
-                          <span>→</span>
-                          <span>بازگشت به آیه قبلی</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <p className="mt-4 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
-                  </div>
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-[28px] border border-emerald-500/25 bg-gradient-to-br from-[#102422]/90 via-[#130a24]/95 to-[#140a2a]/95 p-5 shadow-xl sm:p-6">
-                <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-                  <div className="text-center sm:text-right">
-                    <div className="inline-flex items-center gap-2 text-sm font-black text-emerald-300 sm:text-base">
-                      <span>💚</span><span>بخش پرداخت صدقه</span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-6 text-purple-100/85">
-                      صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان{" "}
-                      <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
-                        حسن‌آباد خالصه
-                      </span>{" "}
-                      می‌شود.
-                    </p>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => { setShowSadaghah((prev) => !prev); setSadaghahError(""); }}
-                    aria-expanded={showSadaghah}
-                    className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/20 px-5 py-2.5 text-xs font-black text-emerald-200 shadow-md transition-all duration-300 hover:scale-[1.03] hover:bg-emerald-500/30 hover:text-white active:scale-[0.98]"
-                  >
-                    <span>{showSadaghah ? "بستن کادر صدقه" : "پرداخت صدقه"}</span>
-                    <span style={{ transform: showSadaghah ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block">▼</span>
-                  </button>
+                  <p className="mt-4 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
                 </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateRows: showSadaghah ? "1fr" : "0fr",
-                    opacity: showSadaghah ? 1 : 0,
-                    marginTop: showSadaghah ? "1.25rem" : "0px",
-                    transform: showSadaghah ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.98)",
-                    transition: "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
-                  }}
-                  className={showSadaghah ? "" : "pointer-events-none"}
-                >
-                  <div className="overflow-hidden">
-                    <form onSubmit={handleSadaghahSubmit} className="border-t border-white/10 pt-5 space-y-4">
-                      <div className="space-y-2">
-                        <span className="block text-xs font-bold text-purple-200">انتخاب مبلغ صدقه:</span>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {QUICK_AMOUNTS.map((amt) => (
-                            <button
-                              key={amt} type="button"
-                              onClick={() => { setIsCustomAmount(false); setSadaghahAmount(String(amt)); setSadaghahError(""); }}
-                              className={`rounded-xl border py-2.5 text-xs font-bold transition-all duration-200 ${!isCustomAmount && Number(sadaghahAmount) === amt ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm scale-[1.02]" : "border-white/10 bg-white/5 text-purple-200 hover:border-emerald-400/40"}`}
-                            >
-                              {PERSIAN_DIGITS(amt / 1000)} هزار تومان
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => { setIsCustomAmount(true); setSadaghahAmount(""); setSadaghahError(""); setTimeout(() => sadaghahInputRef.current?.focus(), 80); }}
-                          className={`w-full rounded-xl border py-2.5 text-xs font-extrabold transition-all duration-200 ${isCustomAmount ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm" : "border-white/15 bg-white/5 text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/10"}`}
-                        >
-                          ✏️ وارد کردن مبلغ دلخواه
-                        </button>
-                      </div>
-
-                      <div>
-                        <label htmlFor="sadaghah-input" className="mb-2 block text-xs font-bold text-purple-200">
-                          {isCustomAmount ? "مبلغ دلخواه خود را وارد کنید (تومان):" : "مبلغ انتخاب‌شده (قابل ویرایش):"}
-                        </label>
-                        <div className="relative">
-                          <input
-                            ref={sadaghahInputRef} id="sadaghah-input" type="text" inputMode="numeric" value={sadaghahAmount}
-                            onChange={(e) => { const cleanVal = e.target.value.replace(/[^\d]/g, ""); setSadaghahAmount(cleanVal); setIsCustomAmount(true); }}
-                            placeholder="مثلاً 35000"
-                            className="w-full rounded-2xl border border-emerald-500/35 bg-black/50 px-4 py-3.5 text-center text-lg font-black tracking-wider text-white placeholder-purple-400/40 transition-colors focus:border-emerald-400 focus:outline-none"
-                          />
-                          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-300/80">تومان</span>
-                        </div>
-                        {sadaghahAmount && Number(sadaghahAmount) > 0 && (
-                          <p className="mt-1.5 text-center text-xs font-semibold text-emerald-300">معادل: {PERSIAN_DIGITS(Number(sadaghahAmount).toLocaleString("en-US"))} تومان</p>
-                        )}
-                      </div>
-
-                      {sadaghahError && <p className="rounded-xl bg-red-950/60 border border-red-500/40 p-2.5 text-center text-xs text-red-200">{sadaghahError}</p>}
-
-                      <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3.5 text-sm font-black text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98]">
-                        <span>اتصال به درگاه پرداخت</span><span>💳</span>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              </section>
-            </>
+              </div>
+            </section>
           )}
+
+          {/* بخش پرداخت صدقه */}
+          <section
+            ref={sadaghahSectionRef}
+            className="overflow-hidden rounded-[28px] border border-emerald-500/25 bg-gradient-to-br from-[#102422]/90 via-[#130a24]/95 to-[#140a2a]/95 p-5 shadow-xl sm:p-6 scroll-mt-8"
+          >
+            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+              <div className="text-center sm:text-right">
+                <div className="inline-flex items-center gap-2 text-sm font-black text-emerald-300 sm:text-base">
+                  <span>💚</span><span>بخش پرداخت صدقه</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-6 text-purple-100/85">
+                  صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان{" "}
+                  <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
+                    حسن‌آباد خالصه
+                  </span>{" "}
+                  می‌شود.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => { setShowSadaghah((prev) => !prev); setSadaghahError(""); }}
+                aria-expanded={showSadaghah}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/20 px-5 py-2.5 text-xs font-black text-emerald-200 shadow-md transition-all duration-300 hover:scale-[1.03] hover:bg-emerald-500/30 hover:text-white active:scale-[0.98]"
+              >
+                <span>{showSadaghah ? "بستن کادر صدقه" : "پرداخت صدقه"}</span>
+                <span style={{ transform: showSadaghah ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block">▼</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateRows: showSadaghah ? "1fr" : "0fr",
+                opacity: showSadaghah ? 1 : 0,
+                marginTop: showSadaghah ? "1.25rem" : "0px",
+                transform: showSadaghah ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.98)",
+                transition: "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+              className={showSadaghah ? "" : "pointer-events-none"}
+            >
+              <div className="overflow-hidden">
+                <form onSubmit={handleSadaghahSubmit} className="border-t border-white/10 pt-5 space-y-4">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-bold text-purple-200">انتخاب مبلغ صدقه:</span>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {QUICK_AMOUNTS.map((amt) => (
+                        <button
+                          key={amt} type="button"
+                          onClick={() => { setIsCustomAmount(false); setSadaghahAmount(String(amt)); setSadaghahError(""); }}
+                          className={`rounded-xl border py-2.5 text-xs font-bold transition-all duration-200 ${!isCustomAmount && Number(sadaghahAmount) === amt ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm scale-[1.02]" : "border-white/10 bg-white/5 text-purple-200 hover:border-emerald-400/40"}`}
+                        >
+                          {PERSIAN_DIGITS(amt / 1000)} هزار تومان
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setIsCustomAmount(true); setSadaghahAmount(""); setSadaghahError(""); setTimeout(() => sadaghahInputRef.current?.focus(), 80); }}
+                      className={`w-full rounded-xl border py-2.5 text-xs font-extrabold transition-all duration-200 ${isCustomAmount ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm" : "border-white/15 bg-white/5 text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/10"}`}
+                    >
+                      ✏️ وارد کردن مبلغ دلخواه
+                    </button>
+                  </div>
+
+                  <div>
+                    <label htmlFor="sadaghah-input" className="mb-2 block text-xs font-bold text-purple-200">
+                      {isCustomAmount ? "مبلغ دلخواه خود را وارد کنید (تومان):" : "مبلغ انتخاب‌شده (قابل ویرایش):"}
+                    </label>
+                    <div className="relative">
+                      <input
+                        ref={sadaghahInputRef} id="sadaghah-input" type="text" inputMode="numeric" value={sadaghahAmount}
+                        onChange={(e) => { const cleanVal = e.target.value.replace(/[^\d]/g, ""); setSadaghahAmount(cleanVal); setIsCustomAmount(true); }}
+                        placeholder="مثلاً 35000"
+                        className="w-full rounded-2xl border border-emerald-500/35 bg-black/50 px-4 py-3.5 text-center text-lg font-black tracking-wider text-white placeholder-purple-400/40 transition-colors focus:border-emerald-400 focus:outline-none"
+                      />
+                      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-300/80">تومان</span>
+                    </div>
+                    {sadaghahAmount && Number(sadaghahAmount) > 0 && (
+                      <p className="mt-1.5 text-center text-xs font-semibold text-emerald-300">معادل: {PERSIAN_DIGITS(Number(sadaghahAmount).toLocaleString("en-US"))} تومان</p>
+                    )}
+                  </div>
+
+                  {sadaghahError && <p className="rounded-xl bg-red-950/60 border border-red-500/40 p-2.5 text-center text-xs text-red-200">{sadaghahError}</p>}
+
+                  <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3.5 text-sm font-black text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98]">
+                    <span>اتصال به درگاه پرداخت</span><span>💳</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
 
           <section className="space-y-4">
             <div className="text-center">
@@ -999,52 +1074,83 @@ export default function HomePage() {
           </section>
         </main>
 
-        <footer className="mt-12 mb-8 text-center px-4">
-          {/* دکمه ورود به یادمان ۱۴ شهید حسن‌آباد خالصه */}
-          <div className="flex justify-center mb-4">
+        {/* فوتر یکدست با دو کادر هم‌اندازه یادمان شهدا و کانال ایتا */}
+        <footer className="mt-12 mb-8 px-4">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 mb-7">
+            {/* کادر یادمان ۱۴ شهید حسن‌آباد خالصه */}
             <Link
               href="/shohada"
-              className="group relative inline-flex w-full max-w-md items-center justify-center gap-3 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-900/50 to-amber-500/20 px-6 py-4 text-sm sm:text-base font-black text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.22)] backdrop-blur-md transition-all duration-300 hover:scale-[1.03] hover:border-amber-300/80 hover:shadow-[0_0_32px_rgba(245,158,11,0.4)]"
+              className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-950/60 to-amber-500/15 px-4 py-3.5 shadow-[0_0_22px_rgba(245,158,11,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.38)]"
             >
-              <span className="text-2xl">🌷</span>
-              <div className="flex flex-col text-right">
-                <span className="text-[11px] font-bold text-amber-300">
-                  به نیابت از ستارگان آسمان محل
-                </span>
-                <span className="text-white">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-[#120724]/90 shadow-lg transition-transform duration-300 group-hover:scale-105">
+                <TulipIllustration className="h-10 w-10" />
+              </div>
+
+              <div className="flex flex-1 flex-col text-right">
+                <span className="text-sm sm:text-base font-black text-white leading-snug">
                   یادمان ۱۴ شهید{" "}
                   <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
                     حسن‌آباد خالصه
-                  </span>{" "}
-                  (زندگینامه و وصیت‌نامه)
+                  </span>
+                </span>
+                <span className="mt-1 text-xs font-bold text-amber-200/85">
+                  زندگینامه، وصیت‌نامه و تصاویر مراسم
                 </span>
               </div>
-              <span className="mr-auto text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
+
+              <span className="shrink-0 text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
                 ←
               </span>
             </Link>
-          </div>
 
-          <div className="flex justify-center mb-6">
-            <a href="https://eitaa.com/hasanabadchekhabar" target="_blank" rel="noreferrer" className="group relative inline-flex items-center gap-4 rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-[#E36E08]/10 to-purple-900/40 px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-lg font-black text-orange-100 shadow-[0_0_20px_rgba(227,110,8,0.2)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(227,110,8,0.4)] hover:bg-[#E36E08]/30">
-              <div className="relative z-10 flex items-center gap-4">
-                <img src="/eitaa.webp" alt="لوگوی ایتا" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />
-                <div className="flex flex-col text-right">
-                  <span className="text-orange-300 text-xs sm:text-sm font-bold mb-1">عضویت در کانال رسمی پایگاه</span>
-                  <span className="text-white drop-shadow-md tracking-wide">کانال ایتا: حسن آباد چه خبر؟</span>
-                </div>
+            {/* کادر کانال ایتا (هم‌اندازه و هم‌تراز با کادر شهدا) */}
+            <a
+              href="https://eitaa.com/hasanabadchekhabar"
+              target="_blank"
+              rel="noreferrer"
+              className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-purple-950/60 to-[#E36E08]/15 px-4 py-3.5 shadow-[0_0_22px_rgba(227,110,8,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-[#E36E08]/85 hover:shadow-[0_0_28px_rgba(227,110,8,0.38)]"
+            >
+              <img
+                src="/eitaa.webp"
+                alt="لوگوی ایتا"
+                className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-105"
+              />
+
+              <div className="flex flex-1 flex-col text-right">
+                <span className="text-sm sm:text-base font-black text-white leading-snug">
+                  کانال ایتا: حسن آباد چه خبر؟
+                </span>
+                <span className="mt-1 text-xs font-bold text-orange-300/90">
+                  عضویت در کانال رسمی پایگاه
+                </span>
               </div>
+
+              <span className="shrink-0 text-orange-300 transition-transform duration-300 group-hover:-translate-x-1">
+                ←
+              </span>
             </a>
           </div>
-          <p className="font-extrabold text-purple-300 text-sm mb-2">
-            پایگاه بسیج شهیدان •{" "}
-            <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
-              حسن‌آباد خالصه
-            </span>
-          </p>
-          <p className="text-xs text-purple-400/60">
-            متن عربی قرآن از پایگاه <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="font-bold text-pink-400 underline underline-offset-4 hover:text-pink-300">Tanzil</a> دریافت شده است.
-          </p>
+
+          <div className="text-center">
+            <p className="font-extrabold text-purple-300 text-sm mb-2">
+              پایگاه بسیج شهیدان •{" "}
+              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+                حسن‌آباد خالصه
+              </span>
+            </p>
+            <p className="text-xs text-purple-400/60">
+              متن عربی قرآن از پایگاه{" "}
+              <a
+                href="https://tanzil.net"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold text-pink-400 underline underline-offset-4 hover:text-pink-300"
+              >
+                Tanzil
+              </a>{" "}
+              دریافت شده است.
+            </p>
+          </div>
         </footer>
       </div>
 
