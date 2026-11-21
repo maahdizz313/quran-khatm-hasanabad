@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Vazirmatn } from "next/font/google";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
 
@@ -9,6 +10,9 @@ const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
+
+const PERSIAN_DIGITS = (value: number | string) =>
+  String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 
 const STARS = Array.from({ length: 45 }).map((_, i) => {
   const centerBias = Math.sin(i * 11.7) * Math.cos(i * 19.3);
@@ -32,6 +36,10 @@ function formatAudioTime(seconds: number) {
 }
 
 export default function ShohadaPage() {
+  const router = useRouter();
+  const [isPageEntered, setIsPageEntered] = useState(false);
+  const [isLeavingPage, setIsLeavingPage] = useState(false);
+
   const [selectedMartyr, setSelectedMartyr] = useState<Martyr | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
 
@@ -40,8 +48,10 @@ export default function ShohadaPage() {
   const [dynamicGallery, setDynamicGallery] = useState<string[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(false);
 
-  const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+  // ذخیره شماره عکس انتخاب‌شده در گالری برای جابه‌جایی بین عکس‌ها
+  const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   const [salawatSent, setSalawatSent] = useState<Record<number, boolean>>({});
 
@@ -65,6 +75,68 @@ export default function ShohadaPage() {
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const zoomedPhoto =
+    zoomedIndex !== null && dynamicGallery[zoomedIndex]
+      ? dynamicGallery[zoomedIndex]
+      : null;
+
+  const handleNextPhoto = useCallback(() => {
+    if (dynamicGallery.length <= 1) return;
+    setZoomedIndex((prev) =>
+      prev === null ? 0 : (prev + 1) % dynamicGallery.length
+    );
+  }, [dynamicGallery.length]);
+
+  const handlePrevPhoto = useCallback(() => {
+    if (dynamicGallery.length <= 1) return;
+    setZoomedIndex((prev) =>
+      prev === null
+        ? 0
+        : (prev - 1 + dynamicGallery.length) % dynamicGallery.length
+    );
+  }, [dynamicGallery.length]);
+
+  const closeZoomedPhoto = useCallback(() => {
+    setIsZoomVisible(false);
+    zoomTimeoutRef.current = setTimeout(() => {
+      setZoomedIndex(null);
+    }, 280);
+  }, []);
+
+  // پشتیبانی از کلیدهای کیبورد (چپ، راست، Escape) هنگام بزرگ‌نمایی عکس
+  useEffect(() => {
+    if (zoomedIndex === null) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        handleNextPhoto();
+      } else if (e.key === "ArrowRight") {
+        handlePrevPhoto();
+      } else if (e.key === "Escape") {
+        closeZoomedPhoto();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [zoomedIndex, handleNextPhoto, handlePrevPhoto, closeZoomedPhoto]);
+
+  useEffect(() => {
+    const timer = requestAnimationFrame(() => {
+      setIsPageEntered(true);
+    });
+    return () => cancelAnimationFrame(timer);
+  }, []);
+
+  const handleBackToQuran = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isLeavingPage) return;
+    setIsLeavingPage(true);
+    setTimeout(() => {
+      router.push("/");
+    }, 360);
+  };
 
   useEffect(() => {
     let ticking = false;
@@ -260,7 +332,7 @@ export default function ShohadaPage() {
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
     setSelectedMartyr(martyr);
     setActiveTab("bio");
-    setZoomedPhoto(null);
+    setZoomedIndex(null);
     setIsZoomVisible(false);
     setDynamicGallery([]);
     setLoadingGallery(true);
@@ -297,9 +369,9 @@ export default function ShohadaPage() {
     }, 320);
   };
 
-  const openZoomedPhoto = (src: string) => {
+  const openZoomedPhoto = (index: number) => {
     if (zoomTimeoutRef.current) clearTimeout(zoomTimeoutRef.current);
-    setZoomedPhoto(src);
+    setZoomedIndex(index);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         setIsZoomVisible(true);
@@ -307,11 +379,22 @@ export default function ShohadaPage() {
     });
   };
 
-  const closeZoomedPhoto = () => {
-    setIsZoomVisible(false);
-    zoomTimeoutRef.current = setTimeout(() => {
-      setZoomedPhoto(null);
-    }, 280);
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diffX = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diffX) > 45) {
+      // در حالت RTL کشیدن به راست تصویر بعدی و به چپ تصویر قبلی
+      if (diffX < 0) {
+        handleNextPhoto();
+      } else {
+        handlePrevPhoto();
+      }
+    }
+    touchStartX.current = null;
   };
 
   const sarbandTilt = Math.sin(scrollY * 0.015) * 4;
@@ -321,7 +404,11 @@ export default function ShohadaPage() {
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-24 ${vazirmatn.className}`}
+      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-24 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isPageEntered && !isLeavingPage
+          ? "opacity-100 translate-y-0 scale-100"
+          : "opacity-0 translate-y-3 scale-[0.985]"
+      } ${vazirmatn.className}`}
     >
       <style jsx global>{`
         @keyframes fadeSlideIn {
@@ -399,6 +486,7 @@ export default function ShohadaPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/"
+            onClick={handleBackToQuran}
             className="inline-flex items-center gap-2 rounded-2xl border border-purple-400/35 bg-purple-950/75 px-4 py-2.5 text-xs font-black text-purple-100 shadow-lg backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-pink-400/60 hover:text-white"
           >
             <span>→</span>
@@ -554,7 +642,7 @@ export default function ShohadaPage() {
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* هدر پنجره شهید: عملیات کنار پاسدار/بسیجی شهید + ۳ خط مجزا کنار عکس */}
+            {/* هدر پنجره شهید */}
             <div className="flex items-start gap-4 border-b border-white/10 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-5">
               <div className="h-24 w-[74px] shrink-0 overflow-hidden rounded-2xl border border-amber-300/40 bg-slate-900 shadow-md">
                 {!imgErrors[selectedMartyr.id] ? (
@@ -571,7 +659,6 @@ export default function ShohadaPage() {
               </div>
 
               <div className="flex-1 text-right min-w-0">
-                {/* ردیف بالا: عنوان شهید (پاسدار / بسیجی شهید) و عملیات کنار آن */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
                     {selectedMartyr.title || "شهید والامقام"}
@@ -583,7 +670,6 @@ export default function ShohadaPage() {
                   )}
                 </div>
 
-                {/* نام شهید و نشان جاویدالاثر */}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-black text-white sm:text-lg">
                     {selectedMartyr.name}
@@ -596,7 +682,6 @@ export default function ShohadaPage() {
                   )}
                 </div>
 
-                {/* ۳ خط مجزا کنار عکس: خط اول ولادت، خط دوم شهادت، خط سوم محل شهادت */}
                 <div className="mt-2 space-y-1 text-[11px] leading-relaxed text-purple-200/90">
                   <p>
                     <span className="font-bold text-amber-300/90">ولادت:</span>{" "}
@@ -719,19 +804,35 @@ export default function ShohadaPage() {
                     </div>
                   )}
 
-                  <div className="rounded-2xl border border-amber-400/25 bg-amber-950/20 p-4">
-                    <p className="whitespace-pre-line text-sm leading-8 text-amber-50">
-                      {selectedMartyr.will}
-                    </p>
-                  </div>
+                  {selectedMartyr.will?.trim() ? (
+                    <div className="rounded-2xl border border-amber-400/25 bg-amber-950/20 p-4">
+                      <p className="whitespace-pre-line text-sm leading-8 text-amber-50">
+                        {selectedMartyr.will}
+                      </p>
+                    </div>
+                  ) : (
+                    !hasWillAudio && (
+                      <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs leading-6 text-purple-200/80">
+                        <span className="block text-2xl mb-2">📜</span>
+                        در حال تکمیل
+                      </div>
+                    )
+                  )}
                 </div>
               )}
 
               {activeTab === "gallery" && (
                 <div key="gallery" className="space-y-4 animate-tab-content">
-                  <h4 className="text-sm font-black text-amber-300">
-                    آلبوم تصاویر {selectedMartyr.name}
-                  </h4>
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-black text-amber-300">
+                      آلبوم تصاویر {selectedMartyr.name}
+                    </h4>
+                    {dynamicGallery.length > 0 && (
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                        {PERSIAN_DIGITS(dynamicGallery.length)} تصویر
+                      </span>
+                    )}
+                  </div>
 
                   {loadingGallery ? (
                     <div className="py-8 text-center text-xs text-purple-200/80 animate-pulse">
@@ -743,7 +844,7 @@ export default function ShohadaPage() {
                         <button
                           key={photoSrc}
                           type="button"
-                          onClick={() => openZoomedPhoto(photoSrc)}
+                          onClick={() => openZoomedPhoto(idx)}
                           className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/15 bg-black/40 shadow-md"
                         >
                           <img
@@ -800,30 +901,70 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر */}
-      {zoomedPhoto && (
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر همراه با فلش‌های جابه‌جایی */}
+      {zoomedPhoto && zoomedIndex !== null && (
         <div
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
           className={`fixed inset-0 z-[60] flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
             isZoomVisible
-              ? "bg-black/90 backdrop-blur-lg opacity-100"
+              ? "bg-black/92 backdrop-blur-lg opacity-100"
               : "bg-black/0 backdrop-blur-none opacity-0"
           }`}
           onClick={closeZoomedPhoto}
         >
           <div
-            className={`relative max-h-[85vh] max-w-2xl transition-all duration-300 ease-out ${
+            onClick={(e) => e.stopPropagation()}
+            className={`relative flex w-full max-w-2xl flex-col items-center transition-all duration-300 ease-out ${
               isZoomVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}
           >
-            <img
-              src={zoomedPhoto}
-              alt="تصویر بزرگ‌نمایی‌شده"
-              className="max-h-[78vh] w-auto rounded-2xl border border-amber-400/40 object-contain shadow-2xl"
-            />
+            {/* شمارنده تصویر در بالا */}
+            {dynamicGallery.length > 1 && (
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-black/70 px-4 py-1 text-xs font-black text-amber-200 shadow-md">
+                <span>
+                  تصویر {PERSIAN_DIGITS(zoomedIndex + 1)} از{" "}
+                  {PERSIAN_DIGITS(dynamicGallery.length)}
+                </span>
+              </div>
+            )}
+
+            {/* کادر تصویر و فلش‌های کناری */}
+            <div className="relative flex w-full items-center justify-center">
+              {dynamicGallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handlePrevPhoto}
+                  aria-label="تصویر قبلی"
+                  className="absolute right-2 sm:right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-amber-400/45 bg-black/75 text-lg font-black text-amber-200 shadow-lg backdrop-blur-md transition hover:scale-110 hover:bg-amber-500 hover:text-slate-950 active:scale-95"
+                >
+                  →
+                </button>
+              )}
+
+              <img
+                src={zoomedPhoto}
+                alt={`تصویر ${zoomedIndex + 1}`}
+                className="max-h-[72vh] w-auto max-w-full rounded-2xl border border-amber-400/40 object-contain shadow-2xl select-none"
+              />
+
+              {dynamicGallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleNextPhoto}
+                  aria-label="تصویر بعدی"
+                  className="absolute left-2 sm:left-3 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-amber-400/45 bg-black/75 text-lg font-black text-amber-200 shadow-lg backdrop-blur-md transition hover:scale-110 hover:bg-amber-500 hover:text-slate-950 active:scale-95"
+                >
+                  ←
+                </button>
+              )}
+            </div>
+
+            {/* دکمه بستن تصویر در پایین */}
             <button
               type="button"
               onClick={closeZoomedPhoto}
-              className="mt-3 w-full rounded-xl bg-white/15 py-2.5 text-xs font-black text-white hover:bg-white/25 transition"
+              className="mt-3.5 w-full max-w-xs rounded-xl bg-rose-600/85 py-2.5 text-xs font-black text-white hover:bg-rose-600 transition"
             >
               بستن تصویر ✕
             </button>
