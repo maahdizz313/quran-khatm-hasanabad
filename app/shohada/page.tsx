@@ -387,7 +387,6 @@ export default function ShohadaPage() {
     if (touchStartX.current === null) return;
     const diffX = touchStartX.current - e.changedTouches[0].clientX;
     if (Math.abs(diffX) > 45) {
-      // در حالت RTL کشیدن به راست تصویر بعدی و به چپ تصویر قبلی
       if (diffX < 0) {
         handleNextPhoto();
       } else {
@@ -404,11 +403,7 @@ export default function ShohadaPage() {
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-24 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isPageEntered && !isLeavingPage
-          ? "opacity-100 translate-y-0 scale-100"
-          : "opacity-0 translate-y-3 scale-[0.985]"
-      } ${vazirmatn.className}`}
+      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 ${vazirmatn.className}`}
     >
       <style jsx global>{`
         @keyframes fadeSlideIn {
@@ -426,7 +421,180 @@ export default function ShohadaPage() {
         }
       `}</style>
 
-      {/* دکمه شناور پایین سمت چپ */}
+      {/* بخش محتوای صفحه (دارای انیمیشن ورود/خروج؛ پنجره‌های fixed بیرون از این کانتینر قرار دارند) */}
+      <div
+        className={`relative min-h-screen pb-24 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isPageEntered && !isLeavingPage
+            ? "opacity-100 translate-y-0 scale-100"
+            : "opacity-0 translate-y-3 scale-[0.985]"
+        }`}
+      >
+        {/* پس‌زمینه پرستاره */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          {STARS.map((star) => (
+            <div
+              key={star.id}
+              className="absolute rounded-full bg-white"
+              style={{
+                left: star.left,
+                top: star.top,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                opacity: star.opacity,
+                transform: `translate3d(0, ${-(scrollY * star.speed)}px, 0)`,
+                willChange: "transform",
+              }}
+            />
+          ))}
+        </div>
+
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[360px] bg-gradient-to-b from-amber-500/15 via-purple-600/15 to-transparent blur-[100px] pointer-events-none" />
+
+        <div className="relative z-10 mx-auto max-w-2xl px-4 pt-6 sm:px-6">
+          {/* نوار بازگشت به صفحه تلاوت قرآن */}
+          <div className="flex items-center justify-between">
+            <Link
+              href="/"
+              onClick={handleBackToQuran}
+              className="inline-flex items-center gap-2 rounded-2xl border border-purple-400/35 bg-purple-950/75 px-4 py-2.5 text-xs font-black text-purple-100 shadow-lg backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-pink-400/60 hover:text-white"
+            >
+              <span>→</span>
+              <span>بازگشت به تلاوت قرآن</span>
+            </Link>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-extrabold text-amber-200">
+              <span>🌷</span>
+              <span>۱۴ ستاره آسمان محل</span>
+            </span>
+          </div>
+
+          {/* هدر یادمان شهدا + سربند اسکرول‌محور */}
+          <header className="pt-7 pb-9 text-center">
+            <div
+              style={{
+                transform: `translate3d(0, ${sarbandShiftY}px, 0) rotate(${sarbandTilt}deg)`,
+                willChange: "transform",
+              }}
+              className="mx-auto mb-5 inline-flex items-center justify-center transition-transform duration-150 ease-out"
+            >
+              <div className="relative flex items-center gap-3 rounded-full border border-emerald-400/45 bg-gradient-to-r from-emerald-950/90 via-emerald-900/90 to-emerald-950/90 px-6 py-2 shadow-[0_8px_28px_rgba(16,185,129,0.25)] backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
+                <span
+                  lang="ar"
+                  dir="rtl"
+                  className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-lg sm:text-xl font-bold tracking-wide text-transparent"
+                  style={{ fontFamily: ARABIC_FONT }}
+                >
+                  يَا فَاطِمَةَ الزَّهْرَاء (س)
+                </span>
+                <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
+              </div>
+            </div>
+
+            <h1 className="text-2xl font-black text-white sm:text-4xl drop-shadow-md">
+              یادمان ۱۴ شهید والامقام
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-base font-extrabold text-purple-100">
+              پایگاه بسیج شهیدان{" "}
+              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]">
+                حسن‌آباد خالصه
+              </span>
+            </p>
+            <p className="mt-2 text-xs text-purple-200/75">
+              برای مشاهده زندگینامه، وصیت‌نامه و تصاویر، روی نام هر شهید کلیک کنید
+            </p>
+          </header>
+
+          {/* بخش شبکه شهدا همراه با خط سیر نورانی فقط در موبایل */}
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[2px] z-20 sm:hidden"
+            >
+              <div className="h-full w-full bg-gradient-to-b from-transparent via-amber-400/20 to-transparent" />
+              <div
+                style={{ height: `${Math.max(8, scrollProgress * 100)}%` }}
+                className="absolute top-0 left-0 w-full bg-gradient-to-b from-amber-300/30 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(251,191,36,0.85)] transition-[height] duration-100 ease-out"
+              />
+            </div>
+
+            <section className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 sm:gap-6">
+              {MARTYRS.map((martyr, index) => {
+                const hasImgError = imgErrors[martyr.id];
+                const isJavidAlAsar = martyr.id === 4;
+                const isVisible = visibleCards[martyr.id] ?? index < 4;
+
+                return (
+                  <button
+                    key={martyr.id}
+                    ref={(el) => {
+                      cardRefs.current[index] = el;
+                    }}
+                    data-martyr-id={martyr.id}
+                    type="button"
+                    onClick={() => openMartyrModal(martyr)}
+                    style={{
+                      transitionDelay: `${(index % 2) * 80}ms`,
+                    }}
+                    className={`group relative flex flex-col items-center overflow-hidden rounded-[28px] border border-amber-400/25 bg-[#140a2a]/90 p-3.5 text-center shadow-xl backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-amber-300/75 hover:shadow-[0_12px_30px_rgba(245,158,11,0.25)] active:scale-[0.97] ${
+                      isVisible
+                        ? "opacity-100 translate-y-0 scale-100"
+                        : "opacity-0 translate-y-8 scale-95"
+                    }`}
+                  >
+                    <div className="relative mb-3 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-purple-900/50 to-slate-950 shadow-inner">
+                      {!hasImgError ? (
+                        <img
+                          src={martyr.image}
+                          alt={martyr.name}
+                          onError={() =>
+                            setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
+                          }
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-amber-200/80">
+                          <span className="text-4xl">🌷</span>
+                          <span className="text-[11px] font-bold">تصویر شهید</span>
+                        </div>
+                      )}
+
+                      {isJavidAlAsar && (
+                        <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-500/90 via-yellow-500/90 to-amber-600/90 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.7)]">
+                          <span>✦</span>
+                          <span>شهید جاویدالاثر</span>
+                        </span>
+                      )}
+
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140a2a] via-[#140a2a]/60 to-transparent" />
+                    </div>
+
+                    <h2 className="line-clamp-1 text-xs sm:text-sm font-black text-white group-hover:text-amber-200 transition-colors">
+                      {martyr.name}
+                    </h2>
+
+                    {isJavidAlAsar ? (
+                      <span className="mt-1 inline-block bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-[11px] font-black text-transparent drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]">
+                        شهید جاویدالاثر • {martyr.martyrdomDate}
+                      </span>
+                    ) : (
+                      <span className="mt-1 text-[11px] font-medium text-purple-300/75">
+                        شهادت: {martyr.martyrdomDate}
+                      </span>
+                    )}
+
+                    <span className="mt-2.5 inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors">
+                      <span>زندگینامه، وصیت و تصاویر</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </section>
+          </div>
+        </div>
+      </div>
+
+      {/* دکمه شناور پخش نوا (ثابت نسبت به پنجره نمایش) */}
       <button
         type="button"
         onClick={(e) => {
@@ -460,171 +628,7 @@ export default function ShohadaPage() {
         <span className="text-base">{isMusicPlaying ? "🔊" : "▶️"}</span>
       </button>
 
-      {/* پس‌زمینه پرستاره */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        {STARS.map((star) => (
-          <div
-            key={star.id}
-            className="absolute rounded-full bg-white"
-            style={{
-              left: star.left,
-              top: star.top,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              opacity: star.opacity,
-              transform: `translate3d(0, ${-(scrollY * star.speed)}px, 0)`,
-              willChange: "transform",
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[360px] bg-gradient-to-b from-amber-500/15 via-purple-600/15 to-transparent blur-[100px] pointer-events-none" />
-
-      <div className="relative z-10 mx-auto max-w-2xl px-4 pt-6 sm:px-6">
-        {/* نوار بازگشت به صفحه تلاوت قرآن */}
-        <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            onClick={handleBackToQuran}
-            className="inline-flex items-center gap-2 rounded-2xl border border-purple-400/35 bg-purple-950/75 px-4 py-2.5 text-xs font-black text-purple-100 shadow-lg backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-pink-400/60 hover:text-white"
-          >
-            <span>→</span>
-            <span>بازگشت به تلاوت قرآن</span>
-          </Link>
-
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-extrabold text-amber-200">
-            <span>🌷</span>
-            <span>۱۴ ستاره آسمان محل</span>
-          </span>
-        </div>
-
-        {/* هدر یادمان شهدا + سربند اسکرول‌محور */}
-        <header className="pt-7 pb-9 text-center">
-          <div
-            style={{
-              transform: `translate3d(0, ${sarbandShiftY}px, 0) rotate(${sarbandTilt}deg)`,
-              willChange: "transform",
-            }}
-            className="mx-auto mb-5 inline-flex items-center justify-center transition-transform duration-150 ease-out"
-          >
-            <div className="relative flex items-center gap-3 rounded-full border border-emerald-400/45 bg-gradient-to-r from-emerald-950/90 via-emerald-900/90 to-emerald-950/90 px-6 py-2 shadow-[0_8px_28px_rgba(16,185,129,0.25)] backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
-              <span
-                lang="ar"
-                dir="rtl"
-                className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-lg sm:text-xl font-bold tracking-wide text-transparent"
-                style={{ fontFamily: ARABIC_FONT }}
-              >
-                يَا فَاطِمَةَ الزَّهْرَاء (س)
-              </span>
-              <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
-            </div>
-          </div>
-
-          <h1 className="text-2xl font-black text-white sm:text-4xl drop-shadow-md">
-            یادمان ۱۴ شهید والامقام
-          </h1>
-          <p className="mt-2.5 text-sm sm:text-base font-extrabold text-purple-100">
-            پایگاه بسیج شهیدان{" "}
-            <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_12px_rgba(251,191,36,0.45)]">
-              حسن‌آباد خالصه
-            </span>
-          </p>
-          <p className="mt-2 text-xs text-purple-200/75">
-            برای مشاهده زندگینامه، وصیت‌نامه و تصاویر، روی نام هر شهید کلیک کنید
-          </p>
-        </header>
-
-        {/* بخش شبکه شهدا همراه با خط سیر نورانی فقط در موبایل */}
-        <div className="relative">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[2px] z-20 sm:hidden"
-          >
-            <div className="h-full w-full bg-gradient-to-b from-transparent via-amber-400/20 to-transparent" />
-            <div
-              style={{ height: `${Math.max(8, scrollProgress * 100)}%` }}
-              className="absolute top-0 left-0 w-full bg-gradient-to-b from-amber-300/30 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(251,191,36,0.85)] transition-[height] duration-100 ease-out"
-            />
-          </div>
-
-          <section className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 sm:gap-6">
-            {MARTYRS.map((martyr, index) => {
-              const hasImgError = imgErrors[martyr.id];
-              const isJavidAlAsar = martyr.id === 4;
-              const isVisible = visibleCards[martyr.id] ?? index < 4;
-
-              return (
-                <button
-                  key={martyr.id}
-                  ref={(el) => {
-                    cardRefs.current[index] = el;
-                  }}
-                  data-martyr-id={martyr.id}
-                  type="button"
-                  onClick={() => openMartyrModal(martyr)}
-                  style={{
-                    transitionDelay: `${(index % 2) * 80}ms`,
-                  }}
-                  className={`group relative flex flex-col items-center overflow-hidden rounded-[28px] border border-amber-400/25 bg-[#140a2a]/90 p-3.5 text-center shadow-xl backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-amber-300/75 hover:shadow-[0_12px_30px_rgba(245,158,11,0.25)] active:scale-[0.97] ${
-                    isVisible
-                      ? "opacity-100 translate-y-0 scale-100"
-                      : "opacity-0 translate-y-8 scale-95"
-                  }`}
-                >
-                  <div className="relative mb-3 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-purple-900/50 to-slate-950 shadow-inner">
-                    {!hasImgError ? (
-                      <img
-                        src={martyr.image}
-                        alt={martyr.name}
-                        onError={() =>
-                          setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
-                        }
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-amber-200/80">
-                        <span className="text-4xl">🌷</span>
-                        <span className="text-[11px] font-bold">تصویر شهید</span>
-                      </div>
-                    )}
-
-                    {isJavidAlAsar && (
-                      <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-500/90 via-yellow-500/90 to-amber-600/90 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.7)]">
-                        <span>✦</span>
-                        <span>شهید جاویدالاثر</span>
-                      </span>
-                    )}
-
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140a2a] via-[#140a2a]/60 to-transparent" />
-                  </div>
-
-                  <h2 className="line-clamp-1 text-xs sm:text-sm font-black text-white group-hover:text-amber-200 transition-colors">
-                    {martyr.name}
-                  </h2>
-
-                  {isJavidAlAsar ? (
-                    <span className="mt-1 inline-block bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-[11px] font-black text-transparent drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]">
-                      شهید جاویدالاثر • {martyr.martyrdomDate}
-                    </span>
-                  ) : (
-                    <span className="mt-1 text-[11px] font-medium text-purple-300/75">
-                      شهادت: {martyr.martyrdomDate}
-                    </span>
-                  )}
-
-                  <span className="mt-2.5 inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors">
-                    <span>زندگینامه، وصیت و تصاویر</span>
-                  </span>
-                </button>
-              );
-            })}
-          </section>
-        </div>
-      </div>
-
-      {/* پنجره بازشونده (Modal) */}
+      {/* پنجره بازشونده شهید (ثابت در مرکز صفحه نمایش فعلی کاربر) */}
       {selectedMartyr && (
         <div
           className={`fixed inset-0 z-50 flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
@@ -901,7 +905,7 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر همراه با فلش‌های جابه‌جایی */}
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر (ثابت در مرکز صفحه نمایش فعلی کاربر) */}
       {zoomedPhoto && zoomedIndex !== null && (
         <div
           onTouchStart={handleTouchStart}
