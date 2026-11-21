@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Vazirmatn } from "next/font/google";
 
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
@@ -33,7 +34,9 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const TOTAL_VERSES = 6236;
-const PAYMENT_GATEWAY_URL = "https://zarinp.al/YOUR_GATEWAY_ID";
+const CHARITY_CARD_NUMBER = "5029087000546633";
+const CHARITY_CARD_FORMATTED = "۵۰۲۹ - ۰۸۷۰ - ۰۰۵۴ - ۶۶۳۳";
+const CHARITY_CARD_OWNER = "خیریه شهیدان";
 
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
@@ -91,8 +94,6 @@ const FLOATING_GOLD_STARS = [
   { id: 7, top: "88%", left: "12%", size: 18, speedY: -0.13, speedX: 0.03, rotateDir: 1, baseRot: -20 },
   { id: 8, top: "90%", right: "12%", size: 18, speedY: -0.14, speedX: -0.03, rotateDir: -1, baseRot: 16 },
 ];
-
-const QUICK_AMOUNTS = [10000, 20000, 50000, 100000];
 
 function QuranIllustration({ className = "h-20 w-20" }: { className?: string }) {
   return (
@@ -152,23 +153,48 @@ function SadaghahIllustration({ className = "h-10 w-10" }: { className?: string 
   return (
     <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="heartSadaghah" x1="16" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6EE7B7" />
-          <stop offset="50%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#047857" />
+        <linearGradient id="boxSideLeft" x1="10" y1="28" x2="26" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#059669" />
+          <stop offset="100%" stopColor="#064E3B" />
         </linearGradient>
-        <linearGradient id="coinGold" x1="24" y1="6" x2="40" y2="22" gradientUnits="userSpaceOnUse">
+        <linearGradient id="boxFrontRight" x1="26" y1="24" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="55%" stopColor="#047857" />
+          <stop offset="100%" stopColor="#065F46" />
+        </linearGradient>
+        <linearGradient id="roofLeft" x1="12" y1="16" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="100%" stopColor="#059669" />
+        </linearGradient>
+        <linearGradient id="coinGold" x1="34" y1="6" x2="46" y2="18" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FEF08A" />
           <stop offset="50%" stopColor="#F59E0B" />
           <stop offset="100%" stopColor="#B45309" />
         </linearGradient>
       </defs>
-      <path
-        d="M32 52C32 52 13 40.5 13 27.5C13 21.5 17.8 17 23.5 17C27.2 17 30.4 18.9 32 21.8C33.6 18.9 36.8 17 40.5 17C46.2 17 51 21.5 51 27.5C51 40.5 32 52 32 52Z"
-        fill="url(#heartSadaghah)"
-      />
-      <circle cx="32" cy="11" r="5.5" fill="url(#coinGold)" />
-      <path d="M32 8.2V13.8M29.2 11H34.8" stroke="#78350F" strokeWidth="1.6" strokeLinecap="round" />
+
+      <path d="M12 31L26 36V54L12 48V31Z" fill="url(#boxSideLeft)" />
+      <path d="M13 36L25 40.5M13 41L25 45.5M13 46L25 50.5" stroke="#022C22" strokeWidth="1" opacity="0.45" />
+
+      <path d="M26 36L40 20L53 33V50L26 54V36Z" fill="url(#boxFrontRight)" />
+
+      <path d="M31 32H48M29 37H50" stroke="#022C22" strokeWidth="1.1" opacity="0.4" />
+      <path d="M35 28V32M40 25V32M45 28V32M33 32V37M38 32V37M43 32V37M48 32V37" stroke="#022C22" strokeWidth="1.1" opacity="0.4" />
+
+      <path d="M9 30L25 16L40 20L26 36L9 30Z" fill="url(#roofLeft)" />
+      <path d="M14 26L28 31M18 22.5L32 27.5M22 19L36 24" stroke="#064E3B" strokeWidth="1.2" opacity="0.55" />
+      <path d="M17 23L32 18M21 28L36 22" stroke="#064E3B" strokeWidth="1" opacity="0.4" />
+
+      <path d="M40 20L55 33.5L53 35.5L40 23.5L26 37.5L24.5 36L40 20Z" fill="#6EE7B7" opacity="0.85" />
+
+      <rect x="35.5" y="25.5" width="9" height="2.4" rx="1.2" fill="#022C22" />
+      <rect x="35.5" y="27.5" width="9" height="1" rx="0.5" fill="#6EE7B7" opacity="0.7" />
+
+      <circle cx="40" cy="12" r="5.2" fill="url(#coinGold)" />
+      <circle cx="40" cy="12" r="3.6" stroke="#FEF9C3" strokeWidth="0.9" opacity="0.75" />
+      <path d="M40 9.8V14.2M37.8 12H42.2" stroke="#78350F" strokeWidth="1.3" strokeLinecap="round" />
+
+      <path d="M48 7L48.9 9.1L51 10L48.9 10.9L48 13L47.1 10.9L45 10L47.1 9.1L48 7Z" fill="#FDE047" />
     </svg>
   );
 }
@@ -192,6 +218,9 @@ function GoldenFourPointStar({ size, uid }: { size: number; uid: number }) {
 }
 
 export default function HomePage() {
+  const router = useRouter();
+  const [isNavigatingToShohada, setIsNavigatingToShohada] = useState(false);
+
   const [verseHistory, setVerseHistory] = useState<ApiVerse[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
@@ -212,9 +241,7 @@ export default function HomePage() {
   const [scrollY, setScrollY] = useState(0);
 
   const [showSadaghah, setShowSadaghah] = useState(false);
-  const [sadaghahAmount, setSadaghahAmount] = useState("20000");
-  const [isCustomAmount, setIsCustomAmount] = useState(false);
-  const [sadaghahError, setSadaghahError] = useState("");
+  const [copiedCard, setCopiedCard] = useState(false);
 
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -225,11 +252,32 @@ export default function HomePage() {
   const [isExited, setIsExited] = useState(false);
 
   const requestInProgress = useRef(false);
-  const sadaghahInputRef = useRef<HTMLInputElement>(null);
   const sadaghahSectionRef = useRef<HTMLElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const translationAudioRef = useRef<HTMLAudioElement | null>(null);
   const verseCardRef = useRef<HTMLElement | null>(null);
+
+  const handleGoToShohada = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isNavigatingToShohada) return;
+    setIsNavigatingToShohada(true);
+    setTimeout(() => {
+      router.push("/shohada");
+    }, 420);
+  };
+
+  useEffect(() => {
+    setIsNavigatingToShohada(false);
+
+    const resetOverlay = () => setIsNavigatingToShohada(false);
+    window.addEventListener("pageshow", resetOverlay);
+    document.addEventListener("visibilitychange", resetOverlay);
+
+    return () => {
+      window.removeEventListener("pageshow", resetOverlay);
+      document.removeEventListener("visibilitychange", resetOverlay);
+    };
+  }, []);
 
   useEffect(() => {
     let ticking = false;
@@ -401,10 +449,26 @@ export default function HomePage() {
 
   const handleQuickSadaghahClick = () => {
     setShowSadaghah(true);
-    setSadaghahError("");
     setTimeout(() => {
       sadaghahSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 80);
+  };
+
+  const handleCopyCardNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(CHARITY_CARD_NUMBER);
+      setCopiedCard(true);
+      setTimeout(() => setCopiedCard(false), 3000);
+    } catch {
+      const textArea = document.createElement("textarea");
+      textArea.value = CHARITY_CARD_NUMBER;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textArea);
+      setCopiedCard(true);
+      setTimeout(() => setCopiedCard(false), 3000);
+    }
   };
 
   const handleAddToHomeScreen = async () => {
@@ -447,18 +511,6 @@ export default function HomePage() {
     } catch {}
 
     setIsExited(true);
-  };
-
-  const handleSadaghahSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSadaghahError("");
-    const numericAmount = Number(sadaghahAmount.replace(/[^\d]/g, ""));
-    if (!numericAmount || numericAmount < 1000) {
-      setSadaghahError("لطفاً مبلغی حداقل ۱,۰۰۰ تومان وارد کنید.");
-      return;
-    }
-    const gatewayUrl = `${PAYMENT_GATEWAY_URL}?amount=${numericAmount}`;
-    window.open(gatewayUrl, "_blank", "noopener,noreferrer");
   };
 
   const toggleAudio = () => {
@@ -684,6 +736,7 @@ export default function HomePage() {
             {/* سمت راست: دکمه یادمان شهدا با لاله و هم‌کادر استیکر */}
             <Link
               href="/shohada"
+              onClick={handleGoToShohada}
               className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(245,158,11,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(245,158,11,0.5)] active:scale-95"
             >
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
@@ -701,7 +754,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* سمت چپ: دکمه پرداخت صدقه هم‌کادر استیکر */}
+            {/* سمت چپ: دکمه پرداخت صدقه هم‌کادر استیکر با صندوق صدقه سبز */}
             <button
               type="button"
               onClick={handleQuickSadaghahClick}
@@ -972,7 +1025,7 @@ export default function HomePage() {
 
               <button
                 type="button"
-                onClick={() => { setShowSadaghah((prev) => !prev); setSadaghahError(""); }}
+                onClick={() => setShowSadaghah((prev) => !prev)}
                 aria-expanded={showSadaghah}
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/20 px-5 py-2.5 text-xs font-black text-emerald-200 shadow-md transition-all duration-300 hover:scale-[1.03] hover:bg-emerald-500/30 hover:text-white active:scale-[0.98]"
               >
@@ -993,53 +1046,58 @@ export default function HomePage() {
               className={showSadaghah ? "" : "pointer-events-none"}
             >
               <div className="overflow-hidden">
-                <form onSubmit={handleSadaghahSubmit} className="border-t border-white/10 pt-5 space-y-4">
-                  <div className="space-y-2">
-                    <span className="block text-xs font-bold text-purple-200">انتخاب مبلغ صدقه:</span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {QUICK_AMOUNTS.map((amt) => (
-                        <button
-                          key={amt} type="button"
-                          onClick={() => { setIsCustomAmount(false); setSadaghahAmount(String(amt)); setSadaghahError(""); }}
-                          className={`rounded-xl border py-2.5 text-xs font-bold transition-all duration-200 ${!isCustomAmount && Number(sadaghahAmount) === amt ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm scale-[1.02]" : "border-white/10 bg-white/5 text-purple-200 hover:border-emerald-400/40"}`}
-                        >
-                          {PERSIAN_DIGITS(amt / 1000)} هزار تومان
-                        </button>
-                      ))}
+                <div className="border-t border-white/10 pt-5 space-y-4">
+                  <div className="relative overflow-hidden rounded-3xl border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-[#0d2226] to-[#160b2e] p-5 shadow-2xl">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 font-extrabold text-emerald-200">
+                        <span>💳</span>
+                        <span>واریز کارت به کارت</span>
+                      </span>
+                      <span className="font-bold text-amber-300/95">
+                        به نام: {CHARITY_CARD_OWNER}
+                      </span>
                     </div>
+
+                    <div className="my-4 rounded-2xl border border-white/15 bg-black/50 px-4 py-3.5 text-center shadow-inner">
+                      <span
+                        dir="ltr"
+                        className="block font-mono text-lg sm:text-xl font-black tracking-widest text-white select-all"
+                      >
+                        {CHARITY_CARD_FORMATTED}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="mt-1 block font-mono text-[11px] text-emerald-300/75 select-all"
+                      >
+                        {CHARITY_CARD_NUMBER}
+                      </span>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => { setIsCustomAmount(true); setSadaghahAmount(""); setSadaghahError(""); setTimeout(() => sadaghahInputRef.current?.focus(), 80); }}
-                      className={`w-full rounded-xl border py-2.5 text-xs font-extrabold transition-all duration-200 ${isCustomAmount ? "border-emerald-400 bg-emerald-500/30 text-white shadow-sm" : "border-white/15 bg-white/5 text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/10"}`}
+                      onClick={() => void handleCopyCardNumber()}
+                      className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-xs sm:text-sm font-black shadow-lg transition-all duration-300 active:scale-[0.98] ${
+                        copiedCard
+                          ? "bg-emerald-500 text-slate-950"
+                          : "bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-400 hover:to-teal-500"
+                      }`}
                     >
-                      ✏️ وارد کردن مبلغ دلخواه
+                      {copiedCard ? (
+                        <span>✓ شماره کارت کپی شد!</span>
+                      ) : (
+                        <span>📋 کپی شماره کارت</span>
+                      )}
                     </button>
                   </div>
 
-                  <div>
-                    <label htmlFor="sadaghah-input" className="mb-2 block text-xs font-bold text-purple-200">
-                      {isCustomAmount ? "مبلغ دلخواه خود را وارد کنید (تومان):" : "مبلغ انتخاب‌شده (قابل ویرایش):"}
-                    </label>
-                    <div className="relative">
-                      <input
-                        ref={sadaghahInputRef} id="sadaghah-input" type="text" inputMode="numeric" value={sadaghahAmount}
-                        onChange={(e) => { const cleanVal = e.target.value.replace(/[^\d]/g, ""); setSadaghahAmount(cleanVal); setIsCustomAmount(true); }}
-                        placeholder="مثلاً 35000"
-                        className="w-full rounded-2xl border border-emerald-500/35 bg-black/50 px-4 py-3.5 text-center text-lg font-black tracking-wider text-white placeholder-purple-400/40 transition-colors focus:border-emerald-400 focus:outline-none"
-                      />
-                      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-300/80">تومان</span>
-                    </div>
-                    {sadaghahAmount && Number(sadaghahAmount) > 0 && (
-                      <p className="mt-1.5 text-center text-xs font-semibold text-emerald-300">معادل: {PERSIAN_DIGITS(Number(sadaghahAmount).toLocaleString("en-US"))} تومان</p>
-                    )}
+                  <div className="flex items-center justify-between rounded-2xl border border-amber-400/25 bg-amber-950/20 px-4 py-3 text-xs">
+                    <span className="font-bold text-purple-200/85">درگاه پرداخت آنلاین:</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-[11px] font-extrabold text-amber-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      <span>در حال تکمیل شدن...</span>
+                    </span>
                   </div>
-
-                  {sadaghahError && <p className="rounded-xl bg-red-950/60 border border-red-500/40 p-2.5 text-center text-xs text-red-200">{sadaghahError}</p>}
-
-                  <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3.5 text-sm font-black text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98]">
-                    <span>اتصال به درگاه پرداخت</span><span>💳</span>
-                  </button>
-                </form>
+                </div>
               </div>
             </div>
           </section>
@@ -1077,9 +1135,9 @@ export default function HomePage() {
         {/* فوتر یکدست با دو کادر هم‌اندازه یادمان شهدا و کانال ایتا */}
         <footer className="mt-12 mb-8 px-4">
           <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 mb-7">
-            {/* کادر یادمان ۱۴ شهید حسن‌آباد خالصه */}
             <Link
               href="/shohada"
+              onClick={handleGoToShohada}
               className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-950/60 to-amber-500/15 px-4 py-3.5 shadow-[0_0_22px_rgba(245,158,11,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.38)]"
             >
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-[#120724]/90 shadow-lg transition-transform duration-300 group-hover:scale-105">
@@ -1094,7 +1152,7 @@ export default function HomePage() {
                   </span>
                 </span>
                 <span className="mt-1 text-xs font-bold text-amber-200/85">
-                  زندگینامه، وصیت‌نامه و تصاویر مراسم
+                  زندگینامه، وصیت‌نامه و تصاویر
                 </span>
               </div>
 
@@ -1103,7 +1161,6 @@ export default function HomePage() {
               </span>
             </Link>
 
-            {/* کادر کانال ایتا (هم‌اندازه و هم‌تراز با کادر شهدا) */}
             <a
               href="https://eitaa.com/hasanabadchekhabar"
               target="_blank"
@@ -1251,6 +1308,21 @@ export default function HomePage() {
                 انصراف
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* لایه انتقال نرم به صفحه یادمان شهدا (بدون گیر کردن هنگام بازگشت) */}
+      {isNavigatingToShohada && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#090215] transition-opacity duration-300"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <TulipIllustration className="h-14 w-14 animate-pulse" />
+            <span className="text-sm font-black text-amber-200 tracking-wide">
+              یادمان ۱۴ شهید حسن‌آباد خالصه...
+            </span>
           </div>
         </div>
       )}
