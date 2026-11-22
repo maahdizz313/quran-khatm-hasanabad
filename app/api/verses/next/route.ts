@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
-import { supabase } from "@/lib/supabase";
+import { assignNextVerseLocal } from "@/lib/local-db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,26 +14,7 @@ export async function POST(request: NextRequest) {
       .update(deviceToken)
       .digest("hex");
 
-    const { data, error } = await supabase.rpc("assign_next_verse", {
-      p_token_hash: tokenHash,
-    });
-
-    if (error) {
-      console.error("Verse assignment error:", error);
-      return NextResponse.json(
-        { success: false, message: "خطا در تخصیص آیه" },
-        { status: 500 }
-      );
-    }
-
-    const verse = Array.isArray(data) ? data[0] : data;
-
-    if (!verse) {
-      return NextResponse.json(
-        { success: false, message: "آیه‌ای دریافت نشد" },
-        { status: 404 }
-      );
-    }
+    const verse = assignNextVerseLocal(tokenHash);
 
     const response = NextResponse.json({
       success: true,
@@ -50,9 +31,9 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Unexpected API error:", error);
+    console.error("Local verse assignment error:", error);
     return NextResponse.json(
-      { success: false, message: "خطای داخلی سرور" },
+      { success: false, message: "خطا در تخصیص آیه" },
       { status: 500 }
     );
   }

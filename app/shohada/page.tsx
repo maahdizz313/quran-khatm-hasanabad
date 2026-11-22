@@ -3,10 +3,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Vazirmatn } from "next/font/google";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
 
-const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
@@ -40,7 +38,7 @@ function ShohadaContent() {
   const searchParams = useSearchParams();
   const initialQueryHandled = useRef(false);
 
-  const [isPageEntered, setIsPageEntered] = useState(false);
+  const [isPageEntered, setIsPageEntered] = useState(true);
   const [isLeavingPage, setIsLeavingPage] = useState(false);
 
   const [selectedMartyr, setSelectedMartyr] = useState<Martyr | null>(null);
@@ -170,14 +168,7 @@ function ShohadaContent() {
     }
   }, [searchParams, openMartyrModal]);
 
-  const handleBackToQuran = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (isLeavingPage) return;
-    setIsLeavingPage(true);
-    setTimeout(() => {
-      router.push("/");
-    }, 360);
-  };
+  const handleBackToQuran = () => { setIsLeavingPage(false); };
 
   useEffect(() => {
     let ticking = false;
@@ -414,7 +405,7 @@ function ShohadaContent() {
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 ${vazirmatn.className}`}
+      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950`}
     >
       <style jsx global>{`
         @keyframes fadeSlideIn {
@@ -435,7 +426,7 @@ function ShohadaContent() {
       {/* بخش محتوای صفحه */}
       <div
         className={`relative min-h-screen pb-24 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isPageEntered && !isLeavingPage
+          true
             ? "opacity-100 translate-y-0 scale-100"
             : "opacity-0 translate-y-3 scale-[0.985]"
         }`}

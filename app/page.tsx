@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Vazirmatn } from "next/font/google";
 import { getTodayCalendarInfo, type TodayCalendarInfo } from "@/lib/occasions";
 
-const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 
 type ApiVerse = {
   assignment_id: number;
@@ -232,9 +230,6 @@ export default function HomePage() {
   const canGoBack = currentIndex > 0;
   const isViewingPrevious = currentIndex >= 0 && currentIndex < verseHistory.length - 1;
 
-  const [fooladvandText, setFooladvandText] = useState<string | null>(null);
-  const [loadingFooladvand, setLoadingFooladvand] = useState(false);
-
   const [stats, setStats] = useState<Stats | null>(null);
   const [showWelcome, setShowWelcome] = useState(true);
   const [loadingVerse, setLoadingVerse] = useState(false);
@@ -265,24 +260,29 @@ export default function HomePage() {
     setCalendarInfo(getTodayCalendarInfo(new Date()));
   }, []);
 
-  const handleGoToShohada = (e: React.MouseEvent, targetUrl = "/shohada") => {
-    e.preventDefault();
-    if (isNavigatingToShohada) return;
-    setIsNavigatingToShohada(true);
-    setTimeout(() => {
-      router.push(targetUrl);
-    }, 420);
+  const handleGoToShohada = (_e?: React.MouseEvent, _targetUrl = "/shohada") => {
+    setIsNavigatingToShohada(false);
   };
+
+  useEffect(() => {
+    if (!isNavigatingToShohada) return;
+    const safetyTimer = setTimeout(() => {
+      setIsNavigatingToShohada(false);
+    }, 1200);
+    return () => clearTimeout(safetyTimer);
+  }, [isNavigatingToShohada]);
 
   useEffect(() => {
     setIsNavigatingToShohada(false);
 
     const resetOverlay = () => setIsNavigatingToShohada(false);
     window.addEventListener("pageshow", resetOverlay);
+    window.addEventListener("popstate", resetOverlay);
     document.addEventListener("visibilitychange", resetOverlay);
 
     return () => {
       window.removeEventListener("pageshow", resetOverlay);
+      window.removeEventListener("popstate", resetOverlay);
       document.removeEventListener("visibilitychange", resetOverlay);
     };
   }, []);
@@ -334,6 +334,7 @@ export default function HomePage() {
     };
   }, []);
 
+  // توقف صوت هنگام تغییر آیه (ترجمه به صورت مستقیم از دیتابیس داخلی خوانده می‌شود)
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -345,35 +346,6 @@ export default function HomePage() {
       translationAudioRef.current.currentTime = 0;
       setIsPlayingTranslation(false);
     }
-
-    if (!verse) {
-      setFooladvandText(null);
-      return;
-    }
-
-    let cancelled = false;
-    setFooladvandText(null);
-    setLoadingFooladvand(true);
-
-    fetch(
-      `https://api.alquran.cloud/v1/ayah/${verse.surah_number}:${verse.ayah_number}/fa.fooladvand`
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled && data?.code === 200 && data?.data?.text) {
-          setFooladvandText(String(data.data.text));
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingFooladvand(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
   }, [verse]);
 
   const loadStats = useCallback(async () => {
@@ -538,7 +510,7 @@ export default function HomePage() {
       audioRef.current.onended = () => setIsPlaying(false);
       audioRef.current.onerror = () => {
         setIsPlaying(false);
-        setError("خطا در بارگذاری فایل صوتی این آیه. اتصال اینترنت را بررسی کنید.");
+        setError("در حال حاضر پخش صوتی در دسترس نیست؛ تلاوت متنی فعال است.");
       };
     }
 
@@ -557,7 +529,7 @@ export default function HomePage() {
         })
         .catch(() => {
           setIsPlaying(false);
-          setError("امکان پخش صوت در این مرورگر مسدود است یا فایل در دسترس نیست.");
+          setError("در حال حاضر پخش صوتی در دسترس نیست؛ تلاوت متنی فعال است.");
         });
     }
   };
@@ -579,7 +551,7 @@ export default function HomePage() {
       translationAudioRef.current.onended = () => setIsPlayingTranslation(false);
       translationAudioRef.current.onerror = () => {
         setIsPlayingTranslation(false);
-        setError("خطا در بارگذاری فایل صوتی ترجمه. اتصال اینترنت را بررسی کنید.");
+        setError("در حال حاضر صوت ترجمه در دسترس نیست؛ متن ترجمه در زیر قابل مطالعه است.");
       };
     }
 
@@ -598,14 +570,14 @@ export default function HomePage() {
         })
         .catch(() => {
           setIsPlayingTranslation(false);
-          setError("امکان پخش صوت ترجمه در این مرورگر مسدود است یا فایل در دسترس نیست.");
+          setError("در حال حاضر صوت ترجمه در دسترس نیست؛ متن ترجمه در زیر قابل مطالعه است.");
         });
     }
   };
 
   const progress = stats?.progressPercent ?? 0;
   const currentSurahName = verse ? SURAH_NAMES[verse.surah_number] || `شماره ${verse.surah_number}` : "";
-  const displayedTranslation = fooladvandText || verse?.translation || "";
+  const displayedTranslation = verse?.translation || "";
 
   const statsCards = useMemo(
     () => [
@@ -622,7 +594,7 @@ export default function HomePage() {
       <div
         dir="rtl"
         lang="fa"
-        className={`flex min-h-screen flex-col items-center justify-center bg-[#090215] p-6 text-center text-slate-100 ${vazirmatn.className}`}
+        className={`flex min-h-screen flex-col items-center justify-center bg-[#090215] p-6 text-center text-slate-100`}
       >
         <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-8 shadow-2xl">
           <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-purple-950/60">
@@ -654,7 +626,7 @@ export default function HomePage() {
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-16 ${vazirmatn.className}`}
+      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-16`}
     >
       {/* آسمان پرستاره */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -985,9 +957,7 @@ export default function HomePage() {
                         <div className="overflow-hidden">
                           <div className="rounded-3xl border border-purple-500/25 bg-purple-950/65 p-5 shadow-inner">
                             <p className="text-center text-base font-medium leading-[2.2] text-purple-100 sm:text-lg sm:leading-[2.3]">
-                              {loadingFooladvand && !displayedTranslation
-                                ? "در حال دریافت ترجمه استاد فولادوند..."
-                                : displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
+                              {displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
                             </p>
 
                             <div className="mt-4 flex flex-col items-center gap-2.5">
@@ -1013,9 +983,7 @@ export default function HomePage() {
 
                               {displayedTranslation && (
                                 <p className="text-center text-xs font-semibold text-pink-300/85">
-                                  {fooladvandText
-                                    ? "ترجمه استاد محمدمهدی فولادوند"
-                                    : "ترجمه قرآن کریم"}
+                                  ترجمه قرآن کریم
                                 </p>
                               )}
                             </div>

@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -21,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fa" dir="rtl" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-[#fbf9f3] font-sans text-slate-800 selection:bg-emerald-200 selection:text-emerald-950">
+      <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
         {children}
       </body>
     </html>
