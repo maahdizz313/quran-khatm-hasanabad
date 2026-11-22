@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Vazirmatn } from "next/font/google";
+import { getTodayCalendarInfo, type TodayCalendarInfo } from "@/lib/occasions";
 
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 
@@ -221,6 +222,9 @@ export default function HomePage() {
   const router = useRouter();
   const [isNavigatingToShohada, setIsNavigatingToShohada] = useState(false);
 
+  // تقویم روزانه و مناسبت‌ها
+  const [calendarInfo, setCalendarInfo] = useState<TodayCalendarInfo | null>(null);
+
   const [verseHistory, setVerseHistory] = useState<ApiVerse[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
@@ -257,12 +261,16 @@ export default function HomePage() {
   const translationAudioRef = useRef<HTMLAudioElement | null>(null);
   const verseCardRef = useRef<HTMLElement | null>(null);
 
-  const handleGoToShohada = (e: React.MouseEvent) => {
+  useEffect(() => {
+    setCalendarInfo(getTodayCalendarInfo(new Date()));
+  }, []);
+
+  const handleGoToShohada = (e: React.MouseEvent, targetUrl = "/shohada") => {
     e.preventDefault();
     if (isNavigatingToShohada) return;
     setIsNavigatingToShohada(true);
     setTimeout(() => {
-      router.push("/shohada");
+      router.push(targetUrl);
     }, 420);
   };
 
@@ -716,8 +724,8 @@ export default function HomePage() {
 
         <header className="px-4 pt-5 pb-8 text-center sm:pt-8 sm:pb-12">
           {/* کتیبه نورانی سلام به ساحت امام زمان (عج) */}
-          <div className="mb-6 flex justify-center">
-            <div className="relative inline-flex items-center gap-2.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-6 py-2 shadow-[0_0_24px_rgba(251,191,36,0.2)] backdrop-blur-md">
+          <div className="mb-4 flex justify-center">
+            <div className="relative inline-flex w-full max-w-[335px] sm:max-w-[380px] items-center justify-center gap-2.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-5 py-2 shadow-[0_0_24px_rgba(251,191,36,0.2)] backdrop-blur-md">
               <span className="text-xs text-amber-300/90">✦</span>
               <p
                 lang="ar"
@@ -731,12 +739,76 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* باکس تقویم روزانه هم‌عرض با کتیبه بالا */}
+          {calendarInfo && (
+            <div className="mx-auto mb-7 w-full max-w-[335px] sm:max-w-[380px] overflow-hidden rounded-3xl border border-purple-400/30 bg-gradient-to-b from-[#1a0d36]/95 to-[#120724]/95 p-4 text-center shadow-[0_10px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+              {/* تاریخ شمسی */}
+              <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-black text-white">
+                <span className="text-base sm:text-lg">🗓️</span>
+                <span>{calendarInfo.persianFullText}</span>
+              </div>
+
+              {/* تاریخ قمری و میلادی در دو ستون هم‌عرض */}
+              <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:text-xs font-extrabold">
+                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 py-2 px-2 text-amber-200 shadow-inner">
+                  {calendarInfo.hijriFullText}
+                </div>
+                <div className="rounded-xl border border-sky-400/25 bg-sky-500/10 py-2 px-2 text-sky-200 shadow-inner">
+                  {calendarInfo.gregorianFullText}
+                </div>
+              </div>
+
+              {/* مناسبت مذهبی یا ملی روز */}
+              {calendarInfo.occasionText && (
+                <div className="mt-2.5 rounded-xl border border-pink-400/35 bg-gradient-to-r from-purple-950/80 via-pink-950/50 to-purple-950/80 px-3 py-2 text-[11px] sm:text-xs font-extrabold text-pink-200 shadow-sm">
+                  <span>✨ مناسبت روز: </span>
+                  <span className="text-white">{calendarInfo.occasionText}</span>
+                </div>
+              )}
+
+              {/* بنر اختصاصی سالروز ولادت یا شهادت شهدا با لینک مستقیم */}
+              {calendarInfo.martyrEvents.length > 0 && (
+                <div className="mt-2.5 space-y-2">
+                  {calendarInfo.martyrEvents.map((ev) => {
+                    const isBirth = ev.type === "birth";
+                    const targetUrl = `/shohada?martyr=${ev.martyr.id}`;
+                    return (
+                      <Link
+                        key={`${ev.martyr.id}-${ev.type}`}
+                        href={targetUrl}
+                        onClick={(e) => handleGoToShohada(e, targetUrl)}
+                        className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-right transition-all duration-300 hover:scale-[1.015] active:scale-[0.98] ${
+                          isBirth
+                            ? "border-amber-400/60 bg-gradient-to-l from-amber-500/25 via-purple-950/80 to-amber-500/15 text-amber-100 shadow-[0_0_18px_rgba(245,158,11,0.25)]"
+                            : "border-rose-400/60 bg-gradient-to-l from-rose-600/25 via-purple-950/80 to-rose-500/15 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.25)]"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2 text-[11px] sm:text-xs font-extrabold leading-5">
+                          <span className="mt-0.5 text-sm">🌷</span>
+                          <span>
+                            امروز سالروز {isBirth ? "ولادت" : "شهادت"}{" "}
+                            <span className="text-amber-300 underline decoration-amber-300/60 underline-offset-4">
+                              «{ev.martyr.name}»
+                            </span>{" "}
+                            است. برای شادی روح مطهرش صلوات 🤲
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-xs font-black text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
+                          ←
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ردیف ۳ تایی متقارن: سمت راست یادمان شهدا | وسط استیکر قرآن | سمت چپ پرداخت صدقه */}
           <div className="mx-auto mb-5 flex max-w-sm items-center justify-center gap-3.5 sm:gap-5">
-            {/* سمت راست: دکمه یادمان شهدا با لاله و هم‌کادر استیکر */}
             <Link
               href="/shohada"
-              onClick={handleGoToShohada}
+              onClick={(e) => handleGoToShohada(e, "/shohada")}
               className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(245,158,11,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(245,158,11,0.5)] active:scale-95"
             >
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
@@ -747,14 +819,12 @@ export default function HomePage() {
               </div>
             </Link>
 
-            {/* وسط: استیکر اصلی قرآن کریم */}
             <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
               <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
                 <QuranIllustration className="h-16 w-16 sm:h-20 sm:w-20" />
               </div>
             </div>
 
-            {/* سمت چپ: دکمه پرداخت صدقه هم‌کادر استیکر با صندوق صدقه سبز */}
             <button
               type="button"
               onClick={handleQuickSadaghahClick}
@@ -1137,7 +1207,7 @@ export default function HomePage() {
           <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 mb-7">
             <Link
               href="/shohada"
-              onClick={handleGoToShohada}
+              onClick={(e) => handleGoToShohada(e, "/shohada")}
               className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-950/60 to-amber-500/15 px-4 py-3.5 shadow-[0_0_22px_rgba(245,158,11,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.38)]"
             >
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-[#120724]/90 shadow-lg transition-transform duration-300 group-hover:scale-105">
@@ -1312,7 +1382,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* لایه انتقال نرم به صفحه یادمان شهدا (بدون گیر کردن هنگام بازگشت) */}
+      {/* لایه انتقال نرم به صفحه یادمان شهدا */}
       {isNavigatingToShohada && (
         <div
           aria-hidden="true"

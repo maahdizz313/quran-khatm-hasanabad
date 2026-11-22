@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Vazirmatn } from "next/font/google";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
 
@@ -35,8 +35,11 @@ function formatAudioTime(seconds: number) {
   return formatted.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 }
 
-export default function ShohadaPage() {
+function ShohadaContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialQueryHandled = useRef(false);
+
   const [isPageEntered, setIsPageEntered] = useState(false);
   const [isLeavingPage, setIsLeavingPage] = useState(false);
 
@@ -48,26 +51,22 @@ export default function ShohadaPage() {
   const [dynamicGallery, setDynamicGallery] = useState<string[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(false);
 
-  // ذخیره شماره عکس انتخاب‌شده در گالری برای جابه‌جایی بین عکس‌ها
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const [salawatSent, setSalawatSent] = useState<Record<number, boolean>>({});
 
-  // وضعیت پخش‌کننده صوت وصیت‌نامه
   const [hasWillAudio, setHasWillAudio] = useState(false);
   const [isWillPlaying, setIsWillPlaying] = useState(false);
   const [willCurrentTime, setWillCurrentTime] = useState(0);
   const [willDuration, setWillDuration] = useState(0);
   const willAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // وضعیت اسکرول برای انیمیشن‌های اسکرول‌محور
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [visibleCards, setVisibleCards] = useState<Record<number, boolean>>({});
 
-  // وضعیت پخش موسیقی پس‌زمینه
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [audioLoadError, setAudioLoadError] = useState(false);
   const userPausedRef = useRef(false);
@@ -104,7 +103,6 @@ export default function ShohadaPage() {
     }, 280);
   }, []);
 
-  // پشتیبانی از کلیدهای کیبورد (چپ، راست، Escape) هنگام بزرگ‌نمایی عکس
   useEffect(() => {
     if (zoomedIndex === null) return;
 
@@ -128,6 +126,49 @@ export default function ShohadaPage() {
     });
     return () => cancelAnimationFrame(timer);
   }, []);
+
+  const openMartyrModal = useCallback((martyr: Martyr) => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+    setSelectedMartyr(martyr);
+    setActiveTab("bio");
+    setZoomedIndex(null);
+    setIsZoomVisible(false);
+    setDynamicGallery([]);
+    setLoadingGallery(true);
+
+    fetch(`/api/shohada-gallery?id=${martyr.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.images)) {
+          setDynamicGallery(data.images);
+        }
+      })
+      .catch(() => {
+        setDynamicGallery([]);
+      })
+      .finally(() => {
+        setLoadingGallery(false);
+      });
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setIsModalVisible(true);
+      });
+    });
+  }, []);
+
+  // باز کردن خودکار پنجره شهید اگر از بنر سالروز صفحه اصلی آمده باشد
+  useEffect(() => {
+    if (initialQueryHandled.current) return;
+    const martyrParam = searchParams.get("martyr");
+    if (martyrParam) {
+      const found = MARTYRS.find((m) => m.id === Number(martyrParam));
+      if (found) {
+        initialQueryHandled.current = true;
+        openMartyrModal(found);
+      }
+    }
+  }, [searchParams, openMartyrModal]);
 
   const handleBackToQuran = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -328,36 +369,6 @@ export default function ShohadaPage() {
     }
   };
 
-  const openMartyrModal = (martyr: Martyr) => {
-    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-    setSelectedMartyr(martyr);
-    setActiveTab("bio");
-    setZoomedIndex(null);
-    setIsZoomVisible(false);
-    setDynamicGallery([]);
-    setLoadingGallery(true);
-
-    fetch(`/api/shohada-gallery?id=${martyr.id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data?.images)) {
-          setDynamicGallery(data.images);
-        }
-      })
-      .catch(() => {
-        setDynamicGallery([]);
-      })
-      .finally(() => {
-        setLoadingGallery(false);
-      });
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setIsModalVisible(true);
-      });
-    });
-  };
-
   const closeMartyrModal = () => {
     if (willAudioRef.current) {
       willAudioRef.current.pause();
@@ -421,7 +432,7 @@ export default function ShohadaPage() {
         }
       `}</style>
 
-      {/* بخش محتوای صفحه (دارای انیمیشن ورود/خروج؛ پنجره‌های fixed بیرون از این کانتینر قرار دارند) */}
+      {/* بخش محتوای صفحه */}
       <div
         className={`relative min-h-screen pb-24 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isPageEntered && !isLeavingPage
@@ -429,7 +440,6 @@ export default function ShohadaPage() {
             : "opacity-0 translate-y-3 scale-[0.985]"
         }`}
       >
-        {/* پس‌زمینه پرستاره */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
           {STARS.map((star) => (
             <div
@@ -451,7 +461,6 @@ export default function ShohadaPage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[360px] bg-gradient-to-b from-amber-500/15 via-purple-600/15 to-transparent blur-[100px] pointer-events-none" />
 
         <div className="relative z-10 mx-auto max-w-2xl px-4 pt-6 sm:px-6">
-          {/* نوار بازگشت به صفحه تلاوت قرآن */}
           <div className="flex items-center justify-between">
             <Link
               href="/"
@@ -468,7 +477,6 @@ export default function ShohadaPage() {
             </span>
           </div>
 
-          {/* هدر یادمان شهدا + سربند اسکرول‌محور */}
           <header className="pt-7 pb-9 text-center">
             <div
               style={{
@@ -505,7 +513,6 @@ export default function ShohadaPage() {
             </p>
           </header>
 
-          {/* بخش شبکه شهدا همراه با خط سیر نورانی فقط در موبایل */}
           <div className="relative">
             <div
               aria-hidden="true"
@@ -594,7 +601,7 @@ export default function ShohadaPage() {
         </div>
       </div>
 
-      {/* دکمه شناور پخش نوا (ثابت نسبت به پنجره نمایش) */}
+      {/* دکمه شناور پخش نوا */}
       <button
         type="button"
         onClick={(e) => {
@@ -628,7 +635,7 @@ export default function ShohadaPage() {
         <span className="text-base">{isMusicPlaying ? "🔊" : "▶️"}</span>
       </button>
 
-      {/* پنجره بازشونده شهید (ثابت در مرکز صفحه نمایش فعلی کاربر) */}
+      {/* پنجره بازشونده شهید */}
       {selectedMartyr && (
         <div
           className={`fixed inset-0 z-50 flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
@@ -646,7 +653,6 @@ export default function ShohadaPage() {
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* هدر پنجره شهید */}
             <div className="flex items-start gap-4 border-b border-white/10 bg-gradient-to-l from-amber-500/15 via-purple-950/80 to-indigo-950/80 p-5">
               <div className="h-24 w-[74px] shrink-0 overflow-hidden rounded-2xl border border-amber-300/40 bg-slate-900 shadow-md">
                 {!imgErrors[selectedMartyr.id] ? (
@@ -712,7 +718,6 @@ export default function ShohadaPage() {
               </button>
             </div>
 
-            {/* دکمه‌های ۳ تب */}
             <div className="grid grid-cols-3 gap-2 border-b border-white/10 bg-black/30 p-3">
               <button
                 type="button"
@@ -749,7 +754,6 @@ export default function ShohadaPage() {
               </button>
             </div>
 
-            {/* محتوای تب فعال */}
             <div className="flex-1 overflow-y-auto p-6 text-right">
               {activeTab === "bio" && (
                 <div key="bio" className="space-y-3 animate-tab-content">
@@ -872,7 +876,6 @@ export default function ShohadaPage() {
               )}
             </div>
 
-            {/* فوتر پنجره: نثار صلوات و بستن */}
             <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-black/40 p-4">
               <button
                 type="button"
@@ -905,7 +908,7 @@ export default function ShohadaPage() {
         </div>
       )}
 
-      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر (ثابت در مرکز صفحه نمایش فعلی کاربر) */}
+      {/* پنجره بزرگ‌نمایی تمام‌صفحه تصویر همراه با فلش‌های جابه‌جایی */}
       {zoomedPhoto && zoomedIndex !== null && (
         <div
           onTouchStart={handleTouchStart}
@@ -923,7 +926,6 @@ export default function ShohadaPage() {
               isZoomVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}
           >
-            {/* شمارنده تصویر در بالا */}
             {dynamicGallery.length > 1 && (
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-black/70 px-4 py-1 text-xs font-black text-amber-200 shadow-md">
                 <span>
@@ -933,7 +935,6 @@ export default function ShohadaPage() {
               </div>
             )}
 
-            {/* کادر تصویر و فلش‌های کناری */}
             <div className="relative flex w-full items-center justify-center">
               {dynamicGallery.length > 1 && (
                 <button
@@ -964,7 +965,6 @@ export default function ShohadaPage() {
               )}
             </div>
 
-            {/* دکمه بستن تصویر در پایین */}
             <button
               type="button"
               onClick={closeZoomedPhoto}
@@ -976,5 +976,13 @@ export default function ShohadaPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ShohadaPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#090215]" />}>
+      <ShohadaContent />
+    </Suspense>
   );
 }
