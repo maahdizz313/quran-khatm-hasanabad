@@ -1,17 +1,61 @@
 ﻿import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#065f46",
+  themeColor: "#090215",
 };
 
 export const metadata: Metadata = {
-  title: "ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه",
+    template: "%s | پویش ختم قرآن حسن‌آباد خالصه",
+  },
   description:
-    "سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم - پایگاه بسیج شهیدان حسن‌آباد خالصه",
+    "سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم (آیه به آیه تا آسمان) و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه - همراه با متن، ترجمه فارسی و تلاوت صوتی.",
+  keywords: [
+    "ختم قرآن",
+    "ختم آیه‌ای قرآن کریم",
+    "ختم آنلاین قرآن",
+    "ختم همگانی قرآن",
+    "حسن آباد خالصه",
+    "پایگاه بسیج شهیدان حسن آباد خالصه",
+    "یادمان شهدای حسن آباد خالصه",
+    "آیه به آیه تا آسمان",
+  ],
+  alternates: {
+    canonical: SITE_URL,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    url: SITE_URL,
+    siteName: "پویش ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه",
+    title: "ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه",
+    description:
+      "در ثواب ختم همگانی قرآن کریم شریک شوید و با یادمان ۱۴ شهید حسن‌آباد خالصه آشنا شوید.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه",
+    description:
+      "سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم و یادمان ۱۴ شهید حسن‌آباد خالصه",
+  },
 };
 
 export default function RootLayout({
@@ -19,8 +63,27 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "پویش ختم آیه‌ای قرآن کریم - حسن‌آباد خالصه",
+    alternateName: "آیه به آیه تا آسمان",
+    url: SITE_URL,
+    inLanguage: "fa-IR",
+    publisher: {
+      "@type": "Organization",
+      name: "پایگاه بسیج شهیدان حسن‌آباد خالصه",
+    },
+  };
+
   return (
     <html lang="fa" dir="rtl" className="h-full antialiased">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
       <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
         {children}
       </body>
