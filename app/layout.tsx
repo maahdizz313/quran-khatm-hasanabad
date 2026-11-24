@@ -1,4 +1,5 @@
 ﻿import type { Metadata, Viewport } from "next";
+import InstallPwaBanner from "@/components/InstallPwaBanner";
 import "./globals.css";
 
 const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
@@ -28,6 +29,19 @@ export const metadata: Metadata = {
     "یادمان شهدای حسن آباد خالصه",
     "آیه به آیه تا آسمان",
   ],
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "ختم قرآن",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
   alternates: {
     canonical: SITE_URL,
   },
@@ -86,6 +100,7 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
         {children}
+        <InstallPwaBanner />
       </body>
     </html>
   );
