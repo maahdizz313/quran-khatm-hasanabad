@@ -1,6 +1,5 @@
 ﻿import { ImageResponse } from "next/og";
 
-export const runtime = "nodejs";
 
 export async function GET() {
   return new ImageResponse(
@@ -30,3 +29,4 @@ export async function GET() {
     { width: 512, height: 512 }
   );
 }
+

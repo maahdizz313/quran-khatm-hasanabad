@@ -47,11 +47,14 @@ export function getDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
 
   const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+  const customDbPath = process.env.SQLITE_DB_PATH?.trim();
+  const dbPath = customDbPath || path.join(dataDir, "khatm.sqlite");
+
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
   }
 
-  const dbPath = path.join(dataDir, "khatm.sqlite");
   const db = new DatabaseSync(dbPath);
 
   db.exec(`
@@ -81,11 +84,30 @@ export function getDb(): DatabaseSync {
       UNIQUE(khatm_id, global_number)
     );
 
+    CREATE TABLE IF NOT EXISTS tafsir_cache (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      surah_number INTEGER NOT NULL,
+      ayah_number INTEGER NOT NULL,
+      mode TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(surah_number, ayah_number, mode)
+    );
+
+    CREATE TABLE IF NOT EXISTS verified_tafsir_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      surah_number INTEGER NOT NULL,
+      ayah_number INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      raw_text TEXT NOT NULL,
+      UNIQUE(surah_number, ayah_number, source)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_assignments_khatm ON verse_assignments(khatm_id);
     CREATE INDEX IF NOT EXISTS idx_assignments_device ON verse_assignments(device_id);
+    CREATE INDEX IF NOT EXISTS idx_verified_tafsir ON verified_tafsir_sources(surah_number, ayah_number, source);
   `);
 
-  // اطمینان از وجود حداقل یک ختم فعال
   const activeKhatm = db
     .prepare("SELECT id FROM khatms WHERE status = 'active' LIMIT 1")
     .get();
@@ -109,7 +131,6 @@ export function assignNextVerseLocal(tokenHash: string): AssignedVerseResult {
 
   db.exec("BEGIN IMMEDIATE");
   try {
-    // ۱. ثبت یا یافتن دستگاه کاربر
     let device = db
       .prepare("SELECT id FROM devices WHERE token_hash = ?")
       .get(tokenHash) as { id: number } | undefined;
@@ -121,7 +142,6 @@ export function assignNextVerseLocal(tokenHash: string): AssignedVerseResult {
       device = { id: Number(info.lastInsertRowid) };
     }
 
-    // ۲. یافتن ختم فعال
     let activeKhatm = db
       .prepare("SELECT id, khatm_number FROM khatms WHERE status = 'active' ORDER BY id ASC LIMIT 1")
       .get() as { id: number; khatm_number: number } | undefined;
@@ -137,14 +157,12 @@ export function assignNextVerseLocal(tokenHash: string): AssignedVerseResult {
       activeKhatm = { id: Number(ins.lastInsertRowid), khatm_number: nextNum };
     }
 
-    // ۳. پیدا کردن آخرین آیه تخصیص‌داده‌شده در ختم جاری
     const lastAssigned = db
       .prepare("SELECT COALESCE(MAX(global_number), 0) AS last_num FROM verse_assignments WHERE khatm_id = ?")
       .get(activeKhatm.id) as { last_num: number };
 
     let nextGlobalNumber = (lastAssigned?.last_num || 0) + 1;
 
-    // اگر ختم فعلی به پایان رسیده بود، تکمیلش کن و ختم جدید بساز
     if (nextGlobalNumber > TOTAL_VERSES) {
       db.prepare(
         "UPDATE khatms SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?"
@@ -159,14 +177,12 @@ export function assignNextVerseLocal(tokenHash: string): AssignedVerseResult {
       nextGlobalNumber = 1;
     }
 
-    // ۴. ثبت تخصیص آیه
     const assignIns = db
       .prepare(
         "INSERT INTO verse_assignments (khatm_id, device_id, global_number) VALUES (?, ?, ?)"
       )
       .run(activeKhatm.id, device.id, nextGlobalNumber);
 
-    // اگر همین الان آیه ۶۲۳۶ (آخرین آیه) تخصیص داده شد، ختم را تکمیل و ختم بعدی را آماده کن
     if (nextGlobalNumber === TOTAL_VERSES) {
       db.prepare(
         "UPDATE khatms SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?"
@@ -284,4 +300,67 @@ export function getUserHistoryLocal(tokenHash: string, limit = 30): AssignedVers
     }
   }
   return results;
+}
+
+// ==========================================
+// کش هوشمند تفاسیر قرآنی (AI + RAG Cache)
+// ==========================================
+export function getCachedTafsir(
+  surahNumber: number,
+  ayahNumber: number,
+  mode: string
+): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT content FROM tafsir_cache WHERE surah_number = ? AND ayah_number = ? AND mode = ? LIMIT 1"
+    )
+    .get(surahNumber, ayahNumber, mode) as { content: string } | undefined;
+
+  return row?.content ?? null;
+}
+
+export function saveCachedTafsir(
+  surahNumber: number,
+  ayahNumber: number,
+  mode: string,
+  content: string
+): void {
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO tafsir_cache (surah_number, ayah_number, mode, content)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(surah_number, ayah_number, mode)
+     DO UPDATE SET content = excluded.content, created_at = CURRENT_TIMESTAMP`
+  ).run(surahNumber, ayahNumber, mode, content);
+}
+
+// ==========================================
+// مخزن متن اصلی تفاسیر معتبر (Ground Truth)
+// ==========================================
+export function getVerifiedTafsirSource(
+  surahNumber: number,
+  ayahNumber: number,
+  source: string
+): string | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT raw_text FROM verified_tafsir_sources WHERE surah_number = ? AND ayah_number = ? AND source = ? LIMIT 1"
+    )
+    .get(surahNumber, ayahNumber, source) as { raw_text: string } | undefined;
+
+  return row?.raw_text ?? null;
+}
+
+export function getAllVerifiedTafsirSourcesForAyah(
+  surahNumber: number,
+  ayahNumber: number
+): Array<{ source: string; raw_text: string }> {
+  const db = getDb();
+  return db
+    .prepare(
+      "SELECT source, raw_text FROM verified_tafsir_sources WHERE surah_number = ? AND ayah_number = ?"
+    )
+    .all(surahNumber, ayahNumber) as Array<{ source: string; raw_text: string }>;
 }

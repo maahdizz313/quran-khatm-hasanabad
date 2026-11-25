@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getTodayCalendarInfo, type TodayCalendarInfo } from "@/lib/occasions";
+import AiTafsirPanel from "@/components/AiTafsirPanel";
 
 
 type ApiVerse = {
@@ -990,6 +991,15 @@ export default function HomePage() {
                           </div>
                         </div>
                       </div>
+
+                      <AiTafsirPanel
+                        surahNumber={verse.surah_number}
+                        ayahNumber={verse.ayah_number}
+  globalNumber={verse.global_number}
+                        surahName={currentSurahName}
+                        arabicText={verse.arabic_text}
+                        translation={verse.translation}
+                      />
                     </div>
                   ) : (
                     <div className="py-12 text-center text-sm text-purple-300">آیه‌ای یافت نشد.</div>
@@ -1367,3 +1377,4 @@ export default function HomePage() {
     </div>
   );
 }
+
