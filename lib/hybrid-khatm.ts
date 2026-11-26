@@ -1,4 +1,4 @@
-import fs from "node:fs";
+﻿import fs from "node:fs";
 import path from "node:path";
 import { supabase } from "@/lib/supabase";
 import {
@@ -8,6 +8,11 @@ import {
   type AssignedVerseResult,
   type VerseRecord,
 } from "@/lib/local-db";
+
+type ActiveKhatmRow = {
+  id: number;
+  khatm_number: number;
+};
 
 const TOTAL_VERSES = 6236;
 let versesMapCache: Map<number, VerseRecord> | null = null;
@@ -64,13 +69,15 @@ export async function assignNextVerseHybrid(
     }
 
     // ۲. یافتن ختم فعال
-    let { data: activeKhatm } = await supabase
+    const { data: initialKhatm } = await supabase
       .from("khatms")
       .select("id, khatm_number")
       .eq("status", "active")
       .order("id", { ascending: true })
       .limit(1)
       .maybeSingle();
+
+    let activeKhatm: ActiveKhatmRow | null = initialKhatm as ActiveKhatmRow | null;
 
     if (!activeKhatm) {
       const { data: maxKhatm } = await supabase
@@ -80,14 +87,14 @@ export async function assignNextVerseHybrid(
         .limit(1)
         .maybeSingle();
 
-      const nextNum = (maxKhatm?.khatm_number ?? 0) + 1;
+      const nextNum: number = Number(maxKhatm?.khatm_number ?? 0) + 1;
       const { data: newKhatm, error: kErr } = await supabase
         .from("khatms")
         .insert({ khatm_number: nextNum, status: "active" })
         .select("id, khatm_number")
         .single();
       if (kErr) throw kErr;
-      activeKhatm = newKhatm;
+      activeKhatm = newKhatm as ActiveKhatmRow;
     }
 
     // ۳. محاسبه شماره آیه بعدی (با حلقه ایمن در برابر تداخل هم‌زمان کاربران)
@@ -108,7 +115,7 @@ export async function assignNextVerseHybrid(
           .update({ status: "completed", completed_at: new Date().toISOString() })
           .eq("id", activeKhatm.id);
 
-        const nextNum = activeKhatm.khatm_number + 1;
+        const nextNum: number = Number(activeKhatm.khatm_number) + 1;
         const { data: createdKhatm, error: createErr } = await supabase
           .from("khatms")
           .insert({ khatm_number: nextNum, status: "active" })
@@ -123,10 +130,10 @@ export async function assignNextVerseHybrid(
             .order("id", { ascending: true })
             .limit(1)
             .single();
-          if (existingActive) activeKhatm = existingActive;
+          if (existingActive) activeKhatm = existingActive as ActiveKhatmRow;
           continue;
         }
-        activeKhatm = createdKhatm;
+        activeKhatm = createdKhatm as ActiveKhatmRow;
         nextGlobalNumber = 1;
       }
 
