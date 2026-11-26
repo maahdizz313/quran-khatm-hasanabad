@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
-import { getUserHistoryLocal } from "@/lib/local-db";
+import { getUserHistoryHybrid } from "@/lib/hybrid-khatm";
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,14 +10,14 @@ export async function GET(request: NextRequest) {
     }
 
     const tokenHash = createHash("sha256").update(deviceToken).digest("hex");
-    const verses = getUserHistoryLocal(tokenHash, 30);
+    const verses = await getUserHistoryHybrid(tokenHash, 30);
 
     return NextResponse.json({
       success: true,
       verses,
     });
   } catch (error) {
-    console.error("Local History API error:", error);
+    console.error("History API error:", error);
     return NextResponse.json(
       { success: false, message: "خطا در دریافت تاریخچه" },
       { status: 500 }

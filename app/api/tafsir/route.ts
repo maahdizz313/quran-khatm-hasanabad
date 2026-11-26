@@ -1,271 +1,220 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import {
-  getCachedTafsir,
-  saveCachedTafsir,
-  getVerifiedTafsirSource,
-} from "@/lib/local-db";
+import { createHash } from "crypto";
+import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
+import fs from "node:fs";
 
-type TafsirMode = "summary" | "nemouneh" | "almizan" | "noor" | "qa";
+let cachedDb: DatabaseSync | null = null;
 
-const MODE_INSTRUCTIONS: Record<TafsirMode, string> = {
-  summary:
-    "بر اساس متن «تفسیر نور» ارائه‌شده، یک جمع‌بندی روان، صمیمی و کاربردی (۴ تا ۵ خط) درباره پیام اصلی آیه و کاربرد آن در زندگی امروز بنویس.",
-  nemouneh:
-    "بر اساس متن «تفسیر نور» و ترجمه معتبر، نکات تربیتی و اجتماعی این آیه را به زبان شیوا بیان کن.",
-  almizan:
-    "بر اساس متن «تفسیر نور» و سیاق آیات، مفهوم دقیق واژگان و پیام محوری آیه را توضیح بده.",
-  noor:
-    "نکات و پیام‌های اصلی «تفسیر نور» (حجت‌الاسلام قرائتی) که در متن زیر آمده را بدون کم و کاست و به صورت شماره‌گذاری‌شده (۳ تا ۵ نکته) و روان تنظیم کن.",
-  qa:
-    "به سوال کاربر درباره این آیه با تکیه دقیق بر متن «تفسیر نور» و ترجمه معتبر، پاسخی مستند و محترمانه بده.",
-};
+function getDb(): DatabaseSync {
+  if (cachedDb) return cachedDb;
+  const dataDir = path.join(process.cwd(), "data");
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+  const dbPath = path.join(dataDir, "khatm.sqlite");
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS tafsir_qa_cache (
+      cache_key TEXT PRIMARY KEY,
+      global_number INTEGER NOT NULL,
+      question_text TEXT,
+      response_text TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  cachedDb = db;
+  return db;
+}
 
-/**
- * استخراج آنلاین و فشرده متن واقعی «تفسیر نور» (حجت‌الاسلام قرائتی) از پایگاه رسمی gharaati.ir
- */
-async function fetchOnlineTafsirNoor(surah: number, ayah: number): Promise<string> {
-  const existing = getVerifiedTafsirSource(surah, ayah, "noor");
-  if (existing) return existing.slice(0, 1200);
+async function queryAiWithFallback(
+  systemPrompt: string,
+  userPrompt: string
+): Promise<string> {
+  const apiKey = process.env.DEEPSEEK_API_KEY || "free";
+  const baseUrl = (
+    process.env.DEEPSEEK_BASE_URL || "https://text.pollinations.ai/openai"
+  ).replace(/\/$/, "");
+  const model = process.env.DEEPSEEK_MODEL || "openai";
 
-  try {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  // فقط در صورتی که کلید واقعی غیر از free وارد شده باشد، هدر Authorization بفرست
+  if (apiKey && apiKey !== "free") {
+    headers["Authorization"] = `Bearer ${apiKey}`;
+  }
+
+  let lastStatus = 0;
+
+  // تلاش اول و دوم روی اندپوینت اصلی سازگار با OpenAI
+  for (let attempt = 1; attempt <= 2; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 22000);
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
 
-    const url = `https://gharaati.ir/tafsir.php?sura=${surah}&aya=${ayah}`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; QuranKhatmBot/1.0)",
-      },
-      cache: "force-cache",
-    });
-
-    clearTimeout(timer);
-    if (!res.ok) return "";
-
-    const html = await res.text();
-
-    const cleaned = html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, "\n")
-      .replace(/&nbsp;|&zwnj;/g, " ")
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, "&")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.length > 30 && /[\u0600-\u06FF]/.test(line))
-      .filter(
-        (line) =>
-          !line.includes("پایگاه جامع استاد") &&
-          !line.includes("کلیه حقوق") &&
-          !line.includes("جستجو در") &&
-          !line.includes("صفحه اصلی")
-      )
-      .join("\n");
-
-    if (cleaned.length > 80) {
-      // محدودسازی به ۱۲۰۰ کاراکتر برای جلوگیری از خطای 402 (سقف طول پرامپت رایگان)
-      const finalSourceText = cleaned.slice(0, 1200);
-      try {
-        const { getDb } = await import("@/lib/local-db");
-        getDb()
-          .prepare(
-            `INSERT INTO verified_tafsir_sources (surah_number, ayah_number, source, raw_text)
-             VALUES (?, ?, 'noor', ?)
-             ON CONFLICT(surah_number, ayah_number, source)
-             DO UPDATE SET raw_text = excluded.raw_text`
-          )
-          .run(surah, ayah, finalSourceText);
-      } catch {
-        // نادیده گرفتن خطای کش
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content?.trim();
+        if (text) return text;
       }
-      return finalSourceText;
+      lastStatus = res.status;
+    } catch {
+      clearTimeout(timeoutId);
     }
 
-    return "";
-  } catch {
-    return "";
+    if (attempt < 2) {
+      await new Promise((r) => setTimeout(r, 800));
+    }
   }
-}
 
-/**
- * دریافت ترجمه معتبر فارسی (مکارم شیرازی) برای آیه جاری
- */
-async function fetchVerifiedContext(surah: number, ayah: number): Promise<string> {
+  // تلاش پشتیبان روی اندپوینت مستقیم Pollinations در صورت خطا دادن مسیر /openai
+  const fallbackController = new AbortController();
+  const fallbackTimeout = setTimeout(() => fallbackController.abort(), 22000);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-
-    const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surah}:${ayah}/fa.makarem`, {
-      signal: controller.signal,
-      cache: "force-cache",
+    const fallbackRes = await fetch("https://text.pollinations.ai/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        model: "openai",
+        seed: 42,
+      }),
+      signal: fallbackController.signal,
     });
+    clearTimeout(fallbackTimeout);
 
-    clearTimeout(timer);
-    if (!res.ok) return "";
-
-    const data = await res.json();
-    const text = data?.data?.text;
-    return text ? `ترجمه معتبر [مکارم شیرازی]: ${text}` : "";
+    if (fallbackRes.ok) {
+      const rawText = (await fallbackRes.text()).trim();
+      if (rawText) return rawText;
+    }
+    lastStatus = fallbackRes.status;
   } catch {
-    return "";
+    clearTimeout(fallbackTimeout);
   }
+
+  throw new Error(
+    lastStatus
+      ? `سرویس هوش مصنوعی موقتاً پاسخ نداد (کد ${lastStatus}). لطفاً چند ثانیه دیگر دوباره بزنید.`
+      : "ارتباط با سرویس هوش مصنوعی برقرار نشد. وضعیت اینترنت یا فیلترشکن را بررسی کنید."
+  );
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json();
-    const surahNumber = Number(body.surahNumber);
-    const ayahNumber = Number(body.ayahNumber);
-    const surahName = String(body.surahName || "");
-    const arabicText = String(body.arabicText || "");
-    const translation = String(body.translation || "");
-    const mode = (body.mode as TafsirMode) || "summary";
-    const question = String(body.question || "").trim();
+    const body = await request.json();
+    const {
+      surahNumber,
+      ayahNumber,
+      globalNumber,
+      surahName,
+      arabicText,
+      translation,
+      question,
+      userQuestion,
+    } = body;
 
-    if (!surahNumber || !ayahNumber || !arabicText) {
+    if (!globalNumber || !arabicText) {
       return NextResponse.json(
         { success: false, message: "اطلاعات آیه ناقص است." },
         { status: 400 }
       );
     }
 
-    if (mode === "qa" && !question) {
-      return NextResponse.json(
-        { success: false, message: "لطفاً سوال خود را درباره آیه وارد کنید." },
-        { status: 400 }
-      );
+    const rawQuestion = String(question || userQuestion || "").trim();
+    const normalizedQuestion = rawQuestion
+      .replace(/\s+/g, " ")
+      .replace(/[؟?]/g, "")
+      .trim();
+
+    const cacheKey = normalizedQuestion
+      ? `qa:${globalNumber}:${createHash("sha256")
+          .update(normalizedQuestion)
+          .digest("hex")
+          .slice(0, 24)}`
+      : `base:${globalNumber}`;
+
+    const db = getDb();
+    const cachedRow = db
+      .prepare("SELECT response_text FROM tafsir_qa_cache WHERE cache_key = ?")
+      .get(cacheKey) as { response_text: string } | undefined;
+
+    if (cachedRow?.response_text) {
+      return NextResponse.json({
+        success: true,
+        tafsir: cachedRow.response_text,
+        answer: cachedRow.response_text,
+        cached: true,
+      });
     }
 
-    // ۱. بررسی کش خروجی نهایی در SQLite
-    if (mode !== "qa") {
-      const cached = getCachedTafsir(surahNumber, ayahNumber, mode);
-      if (cached) {
-        return NextResponse.json({
-          success: true,
-          content: cached,
-          cached: true,
-          grounded: cached.includes("تفسیر نور"),
-        });
-      }
-    }
+    const systemPrompt = `تو یک پژوهشگر دقیق و مستند علوم قرآنی و تفسیری شیعه هستی.
+قوانین بسیار سخت‌گیرانه که باید بدون استثنا رعایت کنی:
+۱. دقت و مستندسازی کامل: فقط بر اساس تفاسیر معتبر و شناخته‌شده شیعه (تفسیر المیزان علامه طباطبایی، تفسیر نمونه آیت‌الله مکارم شیرازی و تفسیر نور حجت‌الاسلام قرائتی) پاسخ بده و در انتهای هر نکته کلیدی، نام منبع تفسیری را در پرانتز ذکر کن (مثلاً: (تفسیر نمونه) یا (تفسیر المیزان)).
+۲. ممنوعیت مطلق حدس و گمان: هرگز حدیث جعلی، داستان غیرمستند یا شأن نزول ساختگی بیان نکن. اگر برای آیه‌ای شأن نزول خاص و قطعی در منابع معتبر وجود ندارد، صریحاً بنویس: «در منابع معتبر تفسیری شأن نزول خاصی برای این آیه نقل نشده است و پیام آیه عام و همگانی است.»
+۳. تمرکز دقیق بر پرسش: اگر کاربر سؤال مشخصی پرسیده است، مستقیماً و منحصراً به همان سؤال پاسخ بده و از کلی‌گویی تکراری تپرهیز.
+۴. ساختار پاسخ: شفاف، روان، فارسی معیار، دسته‌بندی‌شده با بولت‌های کوتاه و کاربردی (حداکثر ۱۸۰ تا ۲۳۰ کلمه).`;
 
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    const rawBaseUrl = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-    const modelName = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+    const userPrompt = normalizedQuestion
+      ? `آیه مورد نظر:
+سوره مبارکه «${surahName}» (شماره ${surahNumber})، آیه ${ayahNumber} (شماره ترتیبی قرآن: ${globalNumber})
+متن عربی: ${arabicText}
+ترجمه فارسی: ${translation || "ثبت نشده"}
 
-    if (!apiKey) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "کلید هوش مصنوعی (DEEPSEEK_API_KEY) هنوز در تنظیمات سرور ثبت نشده است.",
-        },
-        { status: 503 }
-      );
-    }
+پرسش مشخص کاربر درباره این آیه:
+«${rawQuestion}»
 
-    const endpointUrl =
-      rawBaseUrl.endsWith("/v1") || rawBaseUrl.endsWith("/openai")
-        ? `${rawBaseUrl}/chat/completions`
-        : `${rawBaseUrl}/v1/chat/completions`;
+لطفاً منحصراً به همین پرسش کاربر، به صورت دقیق، مستند به منابع تفسیری معتبر (المیزان، نمونه، نور) و بدون حاشیه‌پردازی پاسخ بده.`
+      : `آیه مورد نظر:
+سوره مبارکه «${surahName}» (شماره ${surahNumber})، آیه ${ayahNumber} (شماره ترتیبی قرآن: ${globalNumber})
+متن عربی: ${arabicText}
+ترجمه فارسی: ${translation || "ثبت نشده"}
 
-    // ۲. دریافت همزمان متن فشرده «تفسیر نور» + ترجمه معتبر
-    const [tafsirNoorText, verifiedContext] = await Promise.all([
-      fetchOnlineTafsirNoor(surahNumber, ayahNumber),
-      fetchVerifiedContext(surahNumber, ayahNumber),
-    ]);
+لطفاً یک تدبر کوتاه، دقیق و مستند درباره این آیه در ۳ بخش مجزا ارائه بده:
+• **مفهوم محوری آیه** (با استناد به تفسیر المیزان یا نمونه)
+• **نکته ظریف تفسیری** (با ذکر نام مفسر/منبع)
+• **پیام کاربردی برای زندگی امروز** (برگرفته از تفسیر نور)`;
 
-    const hasNoorSource = Boolean(tafsirNoorText);
+    const replyText = await queryAiWithFallback(systemPrompt, userPrompt);
 
-    const systemPrompt = hasNoorSource
-      ? "تو یک پژوهشگر امین قرآنی هستی. فقط بر اساس «متن تفسیر نور (قرائتی)» و ترجمه معتبر ارائه‌شده پاسخ بده. هیچ حدیث، روایت یا شأن نزولی خارج از این متن از خودت اضافه نکن."
-      : "تو یک پژوهشگر امین قرآنی هستی. فقط بر اساس متن عربی آیه و ترجمه معتبر ارائه‌شده توضیح بده و از نقل حدیث یا داستان شأن نزول خودداری کن.";
-
-    const userPrompt = `سوره ${surahName} (${surahNumber}) - آیه ${ayahNumber}
-آیه: ${arabicText}
-${translation ? `ترجمه: ${translation}` : ""}
-${verifiedContext ? `\n${verifiedContext}` : ""}
-${hasNoorSource ? `\nمتن تفسیر نور (قرائتی):\n${tafsirNoorText}\n` : ""}
-دستور: ${MODE_INSTRUCTIONS[mode]}
-${mode === "qa" ? `سوال: ${question}` : ""}`;
-
-    // ۳. ارسال به سرویس هوش مصنوعی با تلاش مجدد خودکار
-    let aiRes: Response | null = null;
-    let lastStatus = 0;
-
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        aiRes = await fetch(endpointUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: modelName,
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt },
-            ],
-            temperature: 0.15,
-            max_tokens: 550,
-          }),
-        });
-
-        if (aiRes.ok) break;
-        lastStatus = aiRes.status;
-      } catch {
-        // تلاش مجدد
-      }
-
-      if (attempt < 3) {
-        await new Promise((r) => setTimeout(r, 1200 * attempt));
-      }
-    }
-
-    if (!aiRes || !aiRes.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `در حال حاضر ارتباط با سرویس تفسیر هوشمند برقرار نشد (کد ${lastStatus || "شبکه"}). لطفاً چند ثانیه دیگر دوباره کلیک کنید.`,
-        },
-        { status: 502 }
-      );
-    }
-
-    const aiData = await aiRes.json();
-    let content: string = aiData?.choices?.[0]?.message?.content?.trim() || "";
-
-    if (!content) {
-      return NextResponse.json(
-        { success: false, message: "پاسخی از هوش مصنوعی دریافت نشد." },
-        { status: 502 }
-      );
-    }
-
-    if (hasNoorSource) {
-      content += `\n\n📌 منبع مستند: تفسیر نور (حجت‌الاسلام محسن قرائتی)`;
-    }
-
-    if (mode !== "qa") {
-      try {
-        saveCachedTafsir(surahNumber, ayahNumber, mode, content);
-      } catch (dbErr) {
-        console.error("Tafsir cache save error:", dbErr);
-      }
-    }
+    db.prepare(
+      `INSERT OR REPLACE INTO tafsir_qa_cache (cache_key, global_number, question_text, response_text)
+       VALUES (?, ?, ?, ?)`
+    ).run(cacheKey, globalNumber, rawQuestion || null, replyText);
 
     return NextResponse.json({
       success: true,
-      content,
+      tafsir: replyText,
+      answer: replyText,
       cached: false,
-      grounded: hasNoorSource,
     });
   } catch (error) {
-    console.error("Tafsir API Exception:", error);
+    console.error("AI Tafsir API Error:", error);
     return NextResponse.json(
-      { success: false, message: "خطای داخلی در پردازش تفسیر آیه." },
+      {
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "در حال حاضر امکان دریافت پاسخ مستند وجود ندارد.",
+      },
       { status: 500 }
     );
   }

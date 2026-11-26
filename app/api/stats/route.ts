@@ -1,45 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
-import { getKhatmStatsLocal } from "@/lib/local-db";
+import { getKhatmStatsHybrid } from "@/lib/hybrid-khatm";
 
 const TOTAL_VERSES = 6236;
 
 export async function GET(request: NextRequest) {
   try {
     const deviceToken = request.cookies.get("quran_device")?.value;
-    const isValidToken = Boolean(
+    const tokenHash =
       deviceToken && /^[a-f0-9]{64}$/.test(deviceToken)
-    );
-    const tokenHash = isValidToken
-      ? createHash("sha256").update(deviceToken!).digest("hex")
-      : null;
+        ? createHash("sha256").update(deviceToken).digest("hex")
+        : null;
 
-    const statsData = getKhatmStatsLocal(tokenHash);
-
-    const remaining = Math.max(
-      TOTAL_VERSES - statsData.currentKhatmAssigned,
-      0
-    );
-    const progressPercent = Math.min(
-      100,
-      Number(((statsData.currentKhatmAssigned / TOTAL_VERSES) * 100).toFixed(2))
+    const raw = await getKhatmStatsHybrid(tokenHash);
+    const remaining = Math.max(0, TOTAL_VERSES - raw.currentKhatmAssigned);
+    const progressPercent = Number(
+      Math.min(100, (raw.currentKhatmAssigned / TOTAL_VERSES) * 100).toFixed(1)
     );
 
     return NextResponse.json({
       success: true,
       stats: {
-        currentKhatmAssigned: statsData.currentKhatmAssigned,
-        myAssigned: statsData.myAssigned,
-        completedKhatms: statsData.completedKhatms,
+        ...raw,
         remaining,
         progressPercent,
-        khatmNumber: statsData.khatmNumber,
       },
     });
   } catch (error) {
-    console.error("Local Stats API error:", error);
+    console.error("Stats API error:", error);
     return NextResponse.json(
-      { success: false, message: "خطا در دریافت آمار ختم" },
+      { success: false, message: "خطا در دریافت آمار" },
       { status: 500 }
     );
   }

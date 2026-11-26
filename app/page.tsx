@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { getTodayCalendarInfo, type TodayCalendarInfo } from "@/lib/occasions";
 import AiTafsirPanel from "@/components/AiTafsirPanel";
-
 
 type ApiVerse = {
   assignment_id: number;
@@ -218,10 +216,6 @@ function GoldenFourPointStar({ size, uid }: { size: number; uid: number }) {
 }
 
 export default function HomePage() {
-  const router = useRouter();
-  const [isNavigatingToShohada, setIsNavigatingToShohada] = useState(false);
-
-  // تقویم روزانه و مناسبت‌ها
   const [calendarInfo, setCalendarInfo] = useState<TodayCalendarInfo | null>(null);
 
   const [verseHistory, setVerseHistory] = useState<ApiVerse[]>([]);
@@ -232,7 +226,11 @@ export default function HomePage() {
   const isViewingPrevious = currentIndex >= 0 && currentIndex < verseHistory.length - 1;
 
   const [stats, setStats] = useState<Stats | null>(null);
+
+  const [showQuran, setShowQuran] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [showSadaghah, setShowSadaghah] = useState(false);
+
   const [loadingVerse, setLoadingVerse] = useState(false);
   const [error, setError] = useState("");
   const [showTranslation, setShowTranslation] = useState(false);
@@ -240,7 +238,6 @@ export default function HomePage() {
   const [isPlayingTranslation, setIsPlayingTranslation] = useState(false);
   const [scrollY, setScrollY] = useState(0);
 
-  const [showSadaghah, setShowSadaghah] = useState(false);
   const [copiedCard, setCopiedCard] = useState(false);
 
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -259,33 +256,6 @@ export default function HomePage() {
 
   useEffect(() => {
     setCalendarInfo(getTodayCalendarInfo(new Date()));
-  }, []);
-
-  const handleGoToShohada = (_e?: React.MouseEvent, _targetUrl = "/shohada") => {
-    setIsNavigatingToShohada(false);
-  };
-
-  useEffect(() => {
-    if (!isNavigatingToShohada) return;
-    const safetyTimer = setTimeout(() => {
-      setIsNavigatingToShohada(false);
-    }, 1200);
-    return () => clearTimeout(safetyTimer);
-  }, [isNavigatingToShohada]);
-
-  useEffect(() => {
-    setIsNavigatingToShohada(false);
-
-    const resetOverlay = () => setIsNavigatingToShohada(false);
-    window.addEventListener("pageshow", resetOverlay);
-    window.addEventListener("popstate", resetOverlay);
-    document.addEventListener("visibilitychange", resetOverlay);
-
-    return () => {
-      window.removeEventListener("pageshow", resetOverlay);
-      window.removeEventListener("popstate", resetOverlay);
-      document.removeEventListener("visibilitychange", resetOverlay);
-    };
   }, []);
 
   useEffect(() => {
@@ -335,7 +305,6 @@ export default function HomePage() {
     };
   }, []);
 
-  // توقف صوت هنگام تغییر آیه (ترجمه به صورت مستقیم از دیتابیس داخلی خوانده می‌شود)
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -359,15 +328,20 @@ export default function HomePage() {
     } catch {}
   }, []);
 
-  useEffect(() => {
-    void loadStats();
-  }, [loadStats]);
+  const loadUserHistory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/verses/history", { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.verses) && data.verses.length > 0) {
+        setVerseHistory((prev) => (prev.length > 0 ? prev : data.verses));
+        setCurrentIndex((prev) => (prev >= 0 ? prev : data.verses.length - 1));
+      }
+    } catch {}
+  }, []);
 
   const scrollToVerseTop = () => {
     if (verseCardRef.current) {
       verseCardRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -395,8 +369,6 @@ export default function HomePage() {
     setError("");
     setShowTranslation(false);
 
-    scrollToVerseTop();
-
     try {
       const response = await fetch("/api/verses/next", {
         method: "POST",
@@ -421,6 +393,28 @@ export default function HomePage() {
     }
   }, [currentIndex, verseHistory.length, loadStats]);
 
+  const handleToggleQuranSection = () => {
+    if (showQuran) {
+      setShowQuran(false);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+      if (translationAudioRef.current) {
+        translationAudioRef.current.pause();
+        setIsPlayingTranslation(false);
+      }
+      return;
+    }
+
+    setShowQuran(true);
+    void loadStats();
+    void loadUserHistory();
+    setTimeout(() => {
+      verseCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 120);
+  };
+
   const handleStartKhatm = () => {
     setShowWelcome(false);
     if (!verse) {
@@ -428,11 +422,14 @@ export default function HomePage() {
     }
   };
 
-  const handleQuickSadaghahClick = () => {
-    setShowSadaghah(true);
-    setTimeout(() => {
-      sadaghahSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 80);
+  const handleToggleSadaghahSection = () => {
+    const nextState = !showSadaghah;
+    setShowSadaghah(nextState);
+    if (nextState) {
+      setTimeout(() => {
+        sadaghahSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 120);
+    }
   };
 
   const handleCopyCardNumber = async () => {
@@ -595,7 +592,7 @@ export default function HomePage() {
       <div
         dir="rtl"
         lang="fa"
-        className={`flex min-h-screen flex-col items-center justify-center bg-[#090215] p-6 text-center text-slate-100`}
+        className="flex min-h-screen flex-col items-center justify-center bg-[#090215] p-6 text-center text-slate-100"
       >
         <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-8 shadow-2xl">
           <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-purple-950/60">
@@ -612,7 +609,9 @@ export default function HomePage() {
             type="button"
             onClick={() => {
               setIsExited(false);
+              setShowQuran(false);
               setShowWelcome(true);
+              setShowSadaghah(false);
             }}
             className="mt-6 w-full rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
           >
@@ -627,7 +626,7 @@ export default function HomePage() {
     <div
       dir="rtl"
       lang="fa"
-      className={`relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-16`}
+      className="relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-8"
     >
       {/* آسمان پرستاره */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -648,23 +647,19 @@ export default function HomePage() {
         ))}
       </div>
 
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-gradient-to-b from-purple-600/25 via-indigo-600/15 to-transparent blur-[100px] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-gradient-to-b from-purple-600/25 via-indigo-600/15 to-transparent blur-[100px] pointer-events-none" />
 
       <div className="relative z-10">
-        {/* نوار ابزار مدرن بالای صفحه */}
-        <nav className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 pt-5 sm:px-6">
+        {/* نوار ابزار مدرن بالای صفحه (فشرده) */}
+        <nav className="mx-auto flex max-w-xl items-center justify-between gap-2.5 px-4 pt-3 sm:px-6">
           {!isStandalone ? (
             <button
               type="button"
               onClick={() => void handleAddToHomeScreen()}
-              className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-purple-900/50 to-pink-600/25 px-4 py-2.5 text-xs font-black text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.25)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.45)] active:scale-[0.97]"
+              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-purple-900/50 to-pink-600/25 px-3 py-2 text-xs font-black text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.2)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-amber-300/80 active:scale-[0.97]"
             >
-              <span className="pointer-events-none absolute inset-0 flex h-full w-full justify-center [transform:skew(-15deg)_translateX(-160%)] transition-transform duration-1000 group-hover:[transform:skew(-15deg)_translateX(160%)]">
-                <span className="h-full w-8 bg-white/25 blur-[2px]" />
-              </span>
-
-              <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-sm">
-                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-sm">
+                <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="5" y="2" width="14" height="20" rx="3" />
                   <path d="M12 18h.01" />
                   <path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5" />
@@ -673,7 +668,7 @@ export default function HomePage() {
               <span className="relative z-10 tracking-wide">افزودن به صفحه اصلی</span>
             </button>
           ) : (
-            <span className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-950/60 px-3.5 py-2 text-[11px] font-extrabold text-emerald-200 shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-950/60 px-3 py-1.5 text-[11px] font-extrabold text-emerald-200 shadow-sm backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>نسخه اپلیکیشن فعال</span>
             </span>
@@ -682,11 +677,11 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}
-            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-950/70 via-purple-950/60 to-rose-900/40 px-4 py-2.5 text-xs font-black text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.2)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.04] hover:border-rose-400/80 hover:text-white hover:shadow-[0_0_24px_rgba(244,63,94,0.4)] active:scale-[0.97]"
+            className="group relative inline-flex items-center gap-1.5 overflow-hidden rounded-xl border border-rose-400/35 bg-gradient-to-r from-rose-950/70 via-purple-950/60 to-rose-900/40 px-3 py-2 text-xs font-black text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.18)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-rose-400/80 hover:text-white active:scale-[0.97]"
           >
             <span className="relative z-10">خروج</span>
-            <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:bg-rose-500 group-hover:text-white">
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-md bg-rose-500/20 text-rose-300 transition-transform duration-300 group-hover:bg-rose-500 group-hover:text-white">
+              <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
@@ -695,15 +690,15 @@ export default function HomePage() {
           </button>
         </nav>
 
-        <header className="px-4 pt-5 pb-8 text-center sm:pt-8 sm:pb-12">
+        <header className="px-4 pt-3 pb-4 text-center sm:pt-4 sm:pb-5">
           {/* کتیبه نورانی سلام به ساحت امام زمان (عج) */}
-          <div className="mb-4 flex justify-center">
-            <div className="relative inline-flex w-full max-w-[335px] sm:max-w-[380px] items-center justify-center gap-2.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-5 py-2 shadow-[0_0_24px_rgba(251,191,36,0.2)] backdrop-blur-md">
+          <div className="mb-2.5 flex justify-center">
+            <div className="relative inline-flex w-full max-w-[335px] sm:max-w-[380px] items-center justify-center gap-2 rounded-full border border-amber-300/35 bg-gradient-to-r from-purple-950/75 via-indigo-950/85 to-purple-950/75 px-4 py-1.5 shadow-[0_0_20px_rgba(251,191,36,0.18)] backdrop-blur-md">
               <span className="text-xs text-amber-300/90">✦</span>
               <p
                 lang="ar"
                 dir="rtl"
-                className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-xl font-bold tracking-wide text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)] sm:text-2xl"
+                className="bg-gradient-to-l from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-lg font-bold tracking-wide text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)] sm:text-xl"
                 style={{ fontFamily: ARABIC_FONT }}
               >
                 السَّلَامُ عَلَيْكَ يَا بَقِيَّةَ اللَّه
@@ -712,36 +707,32 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* باکس تقویم روزانه هم‌عرض با کتیبه بالا */}
+          {/* باکس تقویم روزانه فشرده */}
           {calendarInfo && (
-            <div className="mx-auto mb-7 w-full max-w-[335px] sm:max-w-[380px] overflow-hidden rounded-3xl border border-purple-400/30 bg-gradient-to-b from-[#1a0d36]/95 to-[#120724]/95 p-4 text-center shadow-[0_10px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-              {/* تاریخ شمسی */}
-              <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-black text-white">
-                <span className="text-base sm:text-lg">🗓️</span>
+            <div className="mx-auto mb-4 w-full max-w-[335px] sm:max-w-[380px] overflow-hidden rounded-2xl border border-purple-400/30 bg-gradient-to-b from-[#1a0d36]/95 to-[#120724]/95 p-3 text-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+              <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black text-white">
+                <span className="text-sm sm:text-base">🗓️</span>
                 <span>{calendarInfo.persianFullText}</span>
               </div>
 
-              {/* تاریخ قمری و میلادی در دو ستون هم‌عرض */}
-              <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:text-xs font-extrabold">
-                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 py-2 px-2 text-amber-200 shadow-inner">
+              <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] font-extrabold">
+                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 py-1.5 px-2 text-amber-200 shadow-inner">
                   {calendarInfo.hijriFullText}
                 </div>
-                <div className="rounded-xl border border-sky-400/25 bg-sky-500/10 py-2 px-2 text-sky-200 shadow-inner">
+                <div className="rounded-xl border border-sky-400/25 bg-sky-500/10 py-1.5 px-2 text-sky-200 shadow-inner">
                   {calendarInfo.gregorianFullText}
                 </div>
               </div>
 
-              {/* مناسبت مذهبی یا ملی روز */}
               {calendarInfo.occasionText && (
-                <div className="mt-2.5 rounded-xl border border-pink-400/35 bg-gradient-to-r from-purple-950/80 via-pink-950/50 to-purple-950/80 px-3 py-2 text-[11px] sm:text-xs font-extrabold text-pink-200 shadow-sm">
+                <div className="mt-2 rounded-xl border border-pink-400/35 bg-gradient-to-r from-purple-950/80 via-pink-950/50 to-purple-950/80 px-2.5 py-1.5 text-[11px] font-extrabold text-pink-200 shadow-sm">
                   <span>✨ مناسبت روز: </span>
                   <span className="text-white">{calendarInfo.occasionText}</span>
                 </div>
               )}
 
-              {/* بنر اختصاصی سالروز ولادت یا شهادت شهدا با لینک مستقیم */}
               {calendarInfo.martyrEvents.length > 0 && (
-                <div className="mt-2.5 space-y-2">
+                <div className="mt-2 space-y-1.5">
                   {calendarInfo.martyrEvents.map((ev) => {
                     const isBirth = ev.type === "birth";
                     const targetUrl = `/shohada?martyr=${ev.martyr.id}`;
@@ -749,18 +740,17 @@ export default function HomePage() {
                       <Link
                         key={`${ev.martyr.id}-${ev.type}`}
                         href={targetUrl}
-                        onClick={(e) => handleGoToShohada(e, targetUrl)}
-                        className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-right transition-all duration-300 hover:scale-[1.015] active:scale-[0.98] ${
+                        className={`group flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right transition-all duration-300 hover:scale-[1.01] active:scale-[0.98] ${
                           isBirth
-                            ? "border-amber-400/60 bg-gradient-to-l from-amber-500/25 via-purple-950/80 to-amber-500/15 text-amber-100 shadow-[0_0_18px_rgba(245,158,11,0.25)]"
-                            : "border-rose-400/60 bg-gradient-to-l from-rose-600/25 via-purple-950/80 to-rose-500/15 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.25)]"
+                            ? "border-amber-400/60 bg-gradient-to-l from-amber-500/25 via-purple-950/80 to-amber-500/15 text-amber-100"
+                            : "border-rose-400/60 bg-gradient-to-l from-rose-600/25 via-purple-950/80 to-rose-500/15 text-rose-100"
                         }`}
                       >
-                        <div className="flex items-start gap-2 text-[11px] sm:text-xs font-extrabold leading-5">
-                          <span className="mt-0.5 text-sm">🌷</span>
+                        <div className="flex items-start gap-1.5 text-[11px] font-extrabold leading-4">
+                          <span className="text-xs">🌷</span>
                           <span>
                             امروز سالروز {isBirth ? "ولادت" : "شهادت"}{" "}
-                            <span className="text-amber-300 underline decoration-amber-300/60 underline-offset-4">
+                            <span className="text-amber-300 underline decoration-amber-300/60 underline-offset-2">
                               «{ev.martyr.name}»
                             </span>{" "}
                             است. برای شادی روح مطهرش صلوات 🤲
@@ -777,327 +767,410 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* ردیف ۳ تایی متقارن: سمت راست یادمان شهدا | وسط استیکر قرآن | سمت چپ پرداخت صدقه */}
-          <div className="mx-auto mb-5 flex max-w-sm items-center justify-center gap-3.5 sm:gap-5">
+          {/* ردیف ۳ تایی متقارن (فاصله عمودی فشرده) */}
+          <div className="mx-auto mb-3.5 flex max-w-sm items-center justify-center gap-3 sm:gap-4">
+            {/* ۱. سمت راست: یادمان شهدا */}
             <Link
               href="/shohada"
-              onClick={(e) => handleGoToShohada(e, "/shohada")}
-              className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(245,158,11,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(245,158,11,0.5)] active:scale-95"
+              className="group relative flex h-22 w-22 sm:h-24 sm:w-24 flex-col items-center justify-center rounded-3xl bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_20px_rgba(245,158,11,0.28)] transition-all duration-300 hover:scale-105 active:scale-95"
             >
-              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
-                <TulipIllustration className="h-11 w-11 sm:h-12 sm:w-12 transition-transform duration-300 group-hover:scale-110" />
-                <span className="text-[11px] sm:text-xs font-black text-amber-200 group-hover:text-white transition-colors">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[22px] bg-[#120724] px-1 shadow-inner">
+                <TulipIllustration className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[11px] font-black text-amber-200 group-hover:text-white transition-colors">
                   یادمان شهدا
                 </span>
               </div>
             </Link>
 
-            <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[28px] bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-1 shadow-xl">
-              <div className="flex h-full w-full items-center justify-center rounded-[26px] bg-[#120724] shadow-inner">
-                <QuranIllustration className="h-16 w-16 sm:h-20 sm:w-20" />
-              </div>
-            </div>
-
+            {/* ۲. وسط: قرآن کریم */}
             <button
               type="button"
-              onClick={handleQuickSadaghahClick}
-              className="group relative flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-[28px] bg-gradient-to-tr from-emerald-600 via-teal-500 to-amber-300 p-[2px] shadow-[0_0_24px_rgba(16,185,129,0.28)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_32px_rgba(16,185,129,0.5)] active:scale-95"
+              onClick={handleToggleQuranSection}
+              aria-expanded={showQuran}
+              className={`group relative flex h-22 w-22 sm:h-24 sm:w-24 flex-col items-center justify-center rounded-3xl bg-gradient-to-tr from-purple-700 via-indigo-600 to-pink-500 p-[2px] transition-all duration-300 hover:scale-105 active:scale-95 ${
+                showQuran
+                  ? "shadow-[0_0_30px_rgba(236,72,153,0.65)] scale-[1.03]"
+                  : "shadow-[0_0_20px_rgba(168,85,247,0.35)]"
+              }`}
             >
-              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[26px] bg-[#120724] px-1.5 shadow-inner">
-                <SadaghahIllustration className="h-11 w-11 sm:h-12 sm:w-12 transition-transform duration-300 group-hover:scale-110" />
-                <span className="text-[11px] sm:text-xs font-black text-emerald-200 group-hover:text-white transition-colors">
-                  پرداخت صدقه
+              <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-[22px] bg-[#120724] px-1 shadow-inner">
+                <QuranIllustration className="h-10 w-10 sm:h-12 sm:w-12 transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[11px] font-black text-pink-200 group-hover:text-white transition-colors">
+                  {showQuran ? "بستن قرآن" : "تلاوت قرآن"}
+                </span>
+              </div>
+            </button>
+
+            {/* ۳. سمت چپ: پرداخت صدقه */}
+            <button
+              type="button"
+              onClick={handleToggleSadaghahSection}
+              aria-expanded={showSadaghah}
+              className={`group relative flex h-22 w-22 sm:h-24 sm:w-24 flex-col items-center justify-center rounded-3xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-amber-300 p-[2px] transition-all duration-300 hover:scale-105 active:scale-95 ${
+                showSadaghah
+                  ? "shadow-[0_0_30px_rgba(16,185,129,0.65)] scale-[1.03]"
+                  : "shadow-[0_0_20px_rgba(16,185,129,0.28)]"
+              }`}
+            >
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[22px] bg-[#120724] px-1 shadow-inner">
+                <SadaghahIllustration className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[11px] font-black text-emerald-200 group-hover:text-white transition-colors">
+                  {showSadaghah ? "بستن صدقه" : "پرداخت صدقه"}
                 </span>
               </div>
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-200 text-xs font-bold mb-3 shadow-sm">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-200 text-[11px] font-bold mb-2 shadow-sm">
             <span>✨</span>
             <span>
               پایگاه بسیج شهیدان{" "}
-              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
                 حسن‌آباد خالصه
               </span>
             </span>
           </div>
 
-          <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl drop-shadow-md">
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-4xl drop-shadow-md">
             آیه به آیه تا آسمان
           </h1>
-          <p className="mt-2.5 text-sm text-purple-300/80 font-medium">
+          <p className="mt-1 text-xs sm:text-sm text-purple-300/80 font-medium">
             پویش ختم آیه‌ای قرآن کریم
           </p>
         </header>
 
-        <main className="mx-auto max-w-xl space-y-8 px-4 sm:px-6">
-          {showWelcome ? (
-            <section className="relative group">
-              <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-45 blur-lg transition duration-500 group-hover:opacity-75" />
-              <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-7 text-center shadow-2xl sm:p-10">
-                <div aria-hidden="true" className="pointer-events-none absolute top-4 left-5 opacity-90"><GoldenFourPointStar size={24} uid={101} /></div>
-                <div aria-hidden="true" className="pointer-events-none absolute top-5 right-5 opacity-90"><GoldenFourPointStar size={24} uid={102} /></div>
-                <div className="mx-auto mb-5 flex h-28 w-28 items-center justify-center rounded-3xl border border-purple-400/30 bg-gradient-to-br from-purple-700/35 via-indigo-900/50 to-pink-600/25 shadow-inner">
-                  <QuranIllustration />
-                </div>
-                <h2 className="text-2xl font-black text-white sm:text-3xl">به پویش ختم همگانی قرآن خوش آمدید</h2>
-                <p className="mt-4 text-sm leading-7 text-purple-100/90 sm:text-base sm:leading-8">
-                  در این سامانه، قرآن کریم به صورت <span className="font-extrabold text-pink-300">آیه به آیه</span> میان علاقه‌مندان توزیع می‌شود تا همگی در ثواب یک ختم کامل قرآن کریم شریک شویم.
-                </p>
-                <div className="mt-5 rounded-2xl border border-purple-500/25 bg-black/35 p-4 text-right text-xs leading-6 text-purple-200/85 space-y-2 sm:text-sm">
-                  <p className="flex items-center gap-2"><span className="text-pink-400">✦</span><span>با زدن دکمه زیر، یک آیه از قرآن کریم به نام شما ثبت و نمایش داده می‌شود.</span></p>
-                  <p className="flex items-center gap-2"><span className="text-pink-400">✦</span><span>در صورت تمایل می‌توانید ترجمه و تلاوت صوتی آیه را نیز استفاده نمایید.</span></p>
-                </div>
-                <div className="mt-8 flex justify-center">
-                  <button type="button" onClick={handleStartKhatm} className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] transition-all duration-300">
-                    <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
-                    <div className="relative flex min-h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-8 py-4 text-base font-black text-white shadow-xl border border-white/10">
-                      <span className="relative z-10 flex items-center gap-2 drop-shadow-md">شروع تلاوت و دریافت آیه 🌟</span>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            </section>
-          ) : (
-            <section ref={verseCardRef} className="relative group scroll-mt-6">
-              <div className="absolute -inset-1 rounded-[36px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-35 blur-lg transition duration-500 group-hover:opacity-70" />
-              <div className="relative overflow-hidden rounded-[32px] border border-white/15 bg-[#140a2a]/95 p-6 shadow-2xl sm:p-10">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-                  {FLOATING_GOLD_STARS.map((star) => {
-                    const translateY = scrollY * star.speedY;
-                    const translateX = Math.sin(scrollY * 0.006 + star.id) * 8 + scrollY * star.speedX;
-                    const rotate = star.baseRot + scrollY * 0.08 * star.rotateDir;
-                    return (
-                      <div
-                        key={star.id}
-                        style={{
-                          top: star.top,
-                          left: star.left,
-                          right: star.right,
-                          transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotate}deg)`,
-                          willChange: "transform",
-                        }}
-                        className="absolute opacity-75"
-                      >
-                        <GoldenFourPointStar size={star.size} uid={star.id} />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="relative z-10">
-                  <div className="mb-6 flex flex-col items-center gap-1.5 text-center">
-                    <span className="text-xs font-extrabold tracking-wide text-pink-400">
-                      {isViewingPrevious
-                        ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
-                        : "✦ آیه اختصاص‌یافته به شما ✦"}
-                    </span>
+        <main className="mx-auto max-w-xl px-4 sm:px-6">
+          {/* ۱. بخش کشویی فید تلاوت قرآن + وضعیت ختم قرآن */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateRows: showQuran ? "1fr" : "0fr",
+              opacity: showQuran ? 1 : 0,
+              marginBottom: showQuran ? "1.25rem" : "0px",
+              transform: showQuran ? "translateY(0) scale(1)" : "translateY(-14px) scale(0.97)",
+              transition: "all 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className={showQuran ? "" : "pointer-events-none"}
+          >
+            <div className="overflow-hidden p-1 space-y-5">
+              <section ref={verseCardRef} className="relative group scroll-mt-4">
+                <div className="absolute -inset-1 rounded-[32px] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 opacity-35 blur-lg transition duration-500 group-hover:opacity-70" />
+                <div className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[#140a2a]/95 p-5 shadow-2xl sm:p-8">
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                    {FLOATING_GOLD_STARS.map((star) => {
+                      const translateY = scrollY * star.speedY;
+                      const translateX = Math.sin(scrollY * 0.006 + star.id) * 8 + scrollY * star.speedX;
+                      const rotate = star.baseRot + scrollY * 0.08 * star.rotateDir;
+                      return (
+                        <div
+                          key={star.id}
+                          style={{
+                            top: star.top,
+                            left: star.left,
+                            right: star.right,
+                            transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotate}deg)`,
+                            willChange: "transform",
+                          }}
+                          className="absolute opacity-75"
+                        >
+                          <GoldenFourPointStar size={star.size} uid={star.id} />
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {loadingVerse ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                      <div className="relative flex h-32 w-32 items-center justify-center">
-                        <div className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-pink-400/70 border-t-amber-300 border-r-purple-400" />
-                        <div className="animate-[spin_5s_linear_infinite]"><QuranIllustration className="h-20 w-20" /></div>
-                      </div>
-                      <p className="mt-5 text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی از کلام وحی...</p>
-                    </div>
-                  ) : verse ? (
-                    <div>
-                      <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-                        <span className="rounded-2xl border border-purple-500/30 bg-purple-900/60 px-4 py-2 text-purple-200 shadow-sm">سوره مبارکه {currentSurahName}</span>
-                        <span className="rounded-2xl border border-pink-500/30 bg-pink-950/50 px-4 py-2 text-pink-300 shadow-sm">آیه {PERSIAN_DIGITS(verse.ayah_number)}</span>
-                      </div>
-
-                      <div className="relative mx-auto my-4 rounded-3xl border border-white/15 bg-black/55 px-6 py-8 shadow-inner sm:px-8 sm:py-10">
-                        <p lang="ar" dir="rtl" className="text-center text-[1.9rem] leading-[2.7] text-white sm:text-[2.65rem] sm:leading-[2.55]" style={{ fontFamily: ARABIC_FONT }}>
-                          {verse.arabic_text}
-                          <span className="mr-3 inline-block text-xl text-pink-400 sm:text-2xl">﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾</span>
-                        </p>
-                      </div>
-
-                      <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  {showWelcome ? (
+                    <div className="relative z-10 text-center">
+                      <div className="mb-2 flex justify-end">
                         <button
                           type="button"
-                          onClick={toggleAudio}
-                          className={`relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border px-6 py-2.5 text-xs font-bold shadow-md transition-all duration-300 active:scale-[0.98] ${
-                            isPlaying
-                              ? "border-emerald-400/60 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800/90"
-                              : "border-sky-400/30 bg-sky-950/80 text-sky-200 hover:border-sky-400/50 hover:bg-sky-900/90 hover:text-white"
-                          }`}
+                          onClick={handleToggleQuranSection}
+                          title="بستن بخش قرآن"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-xs font-bold text-purple-200 transition hover:border-pink-400/50 hover:bg-pink-500/20 hover:text-white"
                         >
-                          {isPlaying && (
-                            <span className="absolute -inset-0.5 rounded-2xl bg-emerald-500 opacity-40 blur-md animate-pulse pointer-events-none"></span>
-                          )}
-                          <span className="relative z-10">{isPlaying ? "توقف تلاوت" : "پخش تلاوت صوتی"}</span>
-                          <span className="relative z-10 text-base">{isPlaying ? "⏸️" : "🎧"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setShowTranslation((prev) => !prev)}
-                          aria-expanded={showTranslation}
-                          className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-purple-400/30 bg-purple-950/80 px-6 py-2.5 text-xs font-bold text-purple-200 shadow-md transition-all duration-300 hover:border-pink-400/50 hover:bg-purple-900/90 hover:text-white active:scale-[0.98]"
-                        >
-                          <span>{showTranslation ? "بستن ترجمه" : "مشاهده ترجمه آیه"}</span>
-                          <span style={{ transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block text-pink-400">▼</span>
+                          ✕
                         </button>
                       </div>
 
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateRows: showTranslation ? "1fr" : "0fr",
-                          opacity: showTranslation ? 1 : 0,
-                          marginTop: showTranslation ? "1.25rem" : "0px",
-                          transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
-                          transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
-                        }}
-                        className={showTranslation ? "" : "pointer-events-none"}
-                      >
-                        <div className="overflow-hidden">
-                          <div className="rounded-3xl border border-purple-500/25 bg-purple-950/65 p-5 shadow-inner">
-                            <p className="text-center text-base font-medium leading-[2.2] text-purple-100 sm:text-lg sm:leading-[2.3]">
-                              {displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
-                            </p>
+                      <div className="mx-auto mb-3.5 flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-gradient-to-br from-purple-700/35 via-indigo-900/50 to-pink-600/25 shadow-inner">
+                        <QuranIllustration className="h-14 w-14" />
+                      </div>
 
-                            <div className="mt-4 flex flex-col items-center gap-2.5">
-                              <button
-                                type="button"
-                                onClick={toggleTranslationAudio}
-                                className={`relative inline-flex items-center justify-center gap-2 rounded-2xl border px-5 py-2 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
-                                  isPlayingTranslation
-                                    ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
-                                    : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
-                                }`}
-                              >
-                                {isPlayingTranslation && (
-                                  <span className="absolute -inset-0.5 rounded-2xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
-                                )}
-                                <span className="relative z-10">
-                                  {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
-                                </span>
-                                <span className="relative z-10 text-sm">
-                                  {isPlayingTranslation ? "⏸️" : "🔊"}
-                                </span>
-                              </button>
+                      <h2 className="text-lg font-black text-white sm:text-2xl">
+                        به پویش ختم همگانی قرآن خوش آمدید
+                      </h2>
+                      <p className="mt-2 text-xs leading-6 text-purple-100/90 sm:text-sm sm:leading-7">
+                        در این سامانه، قرآن کریم به صورت <span className="font-extrabold text-pink-300">آیه به آیه</span> میان علاقه‌مندان توزیع می‌شود تا همگی در ثواب یک ختم کامل قرآن کریم شریک شویم.
+                      </p>
 
-                              {displayedTranslation && (
-                                <p className="text-center text-xs font-semibold text-pink-300/85">
-                                  ترجمه قرآن کریم
-                                </p>
-                              )}
-                            </div>
+                      <div className="mt-3.5 rounded-2xl border border-purple-500/25 bg-black/35 p-3.5 text-right text-xs leading-6 text-purple-200/85 space-y-1.5">
+                        <p className="flex items-center gap-2"><span className="text-pink-400">✦</span><span>با زدن دکمه زیر، یک آیه از قرآن کریم به نام شما ثبت و نمایش داده می‌شود.</span></p>
+                        <p className="flex items-center gap-2"><span className="text-pink-400">✦</span><span>امکان پخش تلاوت صوتی، ترجمه و تدبر هوشمند در آیه فراهم است.</span></p>
+                      </div>
+
+                      <div className="mt-5 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={handleStartKhatm}
+                          className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] transition-all duration-300"
+                        >
+                          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse" />
+                          <div className="relative flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-6 py-3 text-sm sm:text-base font-black text-white shadow-xl border border-white/10">
+                            <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
+                              شروع تلاوت و دریافت آیه 🌟
+                            </span>
                           </div>
-                        </div>
+                        </button>
                       </div>
-
-                      <AiTafsirPanel
-                        surahNumber={verse.surah_number}
-                        ayahNumber={verse.ayah_number}
-  globalNumber={verse.global_number}
-                        surahName={currentSurahName}
-                        arabicText={verse.arabic_text}
-                        translation={verse.translation}
-                      />
                     </div>
                   ) : (
-                    <div className="py-12 text-center text-sm text-purple-300">آیه‌ای یافت نشد.</div>
-                  )}
-
-                  {error && <p className="mt-6 rounded-2xl bg-red-950/60 border border-red-500/40 p-3.5 text-center text-xs font-medium text-red-200">{error}</p>}
-
-                  <div className="mt-8 flex flex-col items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => void getNextVerse()}
-                      disabled={loadingVerse}
-                      className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
-                    >
-                      <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
-                      <div className="relative flex min-h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-8 py-4 text-base font-black text-white shadow-xl border border-white/10">
-                        <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
-                          {loadingVerse ? (
-                            <>
-                              <svg className="h-5 w-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              در حال دریافت...
-                            </>
-                          ) : isViewingPrevious ? (
-                            <>بازگشت به ادامه تلاوت <span>←</span></>
-                          ) : (
-                            <>دریافت آیه بعدی <span>✨</span></>
-                          )}
+                    <div className="relative z-10">
+                      <div className="mb-4 flex items-center justify-between gap-2">
+                        <span className="w-8" />
+                        <span className="text-xs font-extrabold tracking-wide text-pink-400 text-center">
+                          {isViewingPrevious
+                            ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
+                            : "✦ آیه اختصاص‌یافته به شما ✦"}
                         </span>
+                        <button
+                          type="button"
+                          onClick={handleToggleQuranSection}
+                          title="بستن بخش قرآن"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-xs font-bold text-purple-200 transition hover:border-pink-400/50 hover:bg-pink-500/20 hover:text-white"
+                        >
+                          ✕
+                        </button>
                       </div>
-                    </button>
 
-                    {canGoBack && !loadingVerse && (
-                      <button
-                        type="button"
-                        onClick={handlePreviousVerse}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
-                      >
-                        <span>→</span>
-                        <span>بازگشت به آیه قبلی</span>
-                      </button>
-                    )}
+                      {loadingVerse ? (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                          <div className="relative flex h-24 w-24 items-center justify-center">
+                            <div className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-pink-400/70 border-t-amber-300 border-r-purple-400" />
+                            <div className="animate-[spin_5s_linear_infinite]"><QuranIllustration className="h-16 w-16" /></div>
+                          </div>
+                          <p className="mt-4 text-xs sm:text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی از کلام وحی...</p>
+                        </div>
+                      ) : verse ? (
+                        <div>
+                          <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+                            <span className="rounded-xl border border-purple-500/30 bg-purple-900/60 px-3.5 py-1.5 text-purple-200 shadow-sm">سوره مبارکه {currentSurahName}</span>
+                            <span className="rounded-xl border border-pink-500/30 bg-pink-950/50 px-3.5 py-1.5 text-pink-300 shadow-sm">آیه {PERSIAN_DIGITS(verse.ayah_number)}</span>
+                          </div>
+
+                          <div className="relative mx-auto my-3 rounded-2xl border border-white/15 bg-black/55 px-5 py-6 shadow-inner sm:px-7 sm:py-8">
+                            <p lang="ar" dir="rtl" className="text-center text-[1.8rem] leading-[2.6] text-white sm:text-[2.45rem] sm:leading-[2.45]" style={{ fontFamily: ARABIC_FONT }}>
+                              {verse.arabic_text}
+                              <span className="mr-3 inline-block text-xl text-pink-400 sm:text-2xl">﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾</span>
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={toggleAudio}
+                              className={`relative inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-xs font-bold shadow-md transition-all duration-300 active:scale-[0.98] ${
+                                isPlaying
+                                  ? "border-emerald-400/60 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800/90"
+                                  : "border-sky-400/30 bg-sky-950/80 text-sky-200 hover:border-sky-400/50 hover:bg-sky-900/90 hover:text-white"
+                              }`}
+                            >
+                              {isPlaying && (
+                                <span className="absolute -inset-0.5 rounded-2xl bg-emerald-500 opacity-40 blur-md animate-pulse pointer-events-none"></span>
+                              )}
+                              <span className="relative z-10">{isPlaying ? "توقف تلاوت" : "پخش تلاوت صوتی"}</span>
+                              <span className="relative z-10 text-base">{isPlaying ? "⏸️" : "🎧"}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setShowTranslation((prev) => !prev)}
+                              aria-expanded={showTranslation}
+                              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-purple-400/30 bg-purple-950/80 px-5 py-2.5 text-xs font-bold text-purple-200 shadow-md transition-all duration-300 hover:border-pink-400/50 hover:bg-purple-900/90 hover:text-white active:scale-[0.98]"
+                            >
+                              <span>{showTranslation ? "بستن ترجمه" : "مشاهده ترجمه آیه"}</span>
+                              <span style={{ transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block text-pink-400">▼</span>
+                            </button>
+                          </div>
+
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateRows: showTranslation ? "1fr" : "0fr",
+                              opacity: showTranslation ? 1 : 0,
+                              marginTop: showTranslation ? "0.9rem" : "0px",
+                              transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
+                              transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
+                            }}
+                            className={showTranslation ? "" : "pointer-events-none"}
+                          >
+                            <div className="overflow-hidden">
+                              <div className="rounded-2xl border border-purple-500/25 bg-purple-950/65 p-4 shadow-inner">
+                                <p className="text-center text-sm sm:text-base font-medium leading-[2.1] text-purple-100">
+                                  {displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
+                                </p>
+
+                                <div className="mt-3 flex flex-col items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={toggleTranslationAudio}
+                                    className={`relative inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-1.5 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
+                                      isPlayingTranslation
+                                        ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
+                                        : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
+                                    }`}
+                                  >
+                                    {isPlayingTranslation && (
+                                      <span className="absolute -inset-0.5 rounded-xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
+                                    )}
+                                    <span className="relative z-10">
+                                      {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
+                                    </span>
+                                    <span className="relative z-10 text-sm">
+                                      {isPlayingTranslation ? "⏸️" : "🔊"}
+                                    </span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <AiTafsirPanel
+                            surahNumber={verse.surah_number}
+                            ayahNumber={verse.ayah_number}
+                            globalNumber={verse.global_number}
+                            surahName={currentSurahName}
+                            arabicText={verse.arabic_text}
+                            translation={verse.translation}
+                          />
+                        </div>
+                      ) : (
+                        <div className="py-10 text-center text-sm text-purple-300">در حال آماده‌سازی آیه...</div>
+                      )}
+
+                      {error && <p className="mt-4 rounded-2xl bg-red-950/60 border border-red-500/40 p-3 text-center text-xs font-medium text-red-200">{error}</p>}
+
+                      <div className="mt-6 flex flex-col items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => void getNextVerse()}
+                          disabled={loadingVerse}
+                          className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
+                        >
+                          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
+                          <div className="relative flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-6 py-3 text-sm sm:text-base font-black text-white shadow-xl border border-white/10">
+                            <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
+                              {loadingVerse ? (
+                                <>
+                                  <svg className="h-5 w-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                  </svg>
+                                  در حال دریافت...
+                                </>
+                              ) : isViewingPrevious ? (
+                                <>بازگشت به ادامه تلاوت <span>←</span></>
+                              ) : (
+                                <>دریافت آیه بعدی <span>✨</span></>
+                              )}
+                            </span>
+                          </div>
+                        </button>
+
+                        {canGoBack && !loadingVerse && (
+                          <button
+                            type="button"
+                            onClick={handlePreviousVerse}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
+                          >
+                            <span>→</span>
+                            <span>بازگشت به آیه قبلی</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="mt-3 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* بخش وضعیت ختم قرآن */}
+              <section className="space-y-3">
+                <div className="text-center">
+                  <h2 className="text-base font-black text-white sm:text-lg">وضعیت ختم قرآن</h2>
+                  <p className="text-[11px] text-purple-300/70 mt-0.5">گزارش مشارکت همگانی در پایگاه</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  {statsCards.map((stat) => (
+                    <div key={stat.label} className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#130a24]/90 p-3 text-center shadow-lg transition-transform duration-300 hover:scale-[1.02]">
+                      <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-purple-900/40 border border-purple-500/20 text-base shadow-inner">{stat.badge}</div>
+                      <div className="text-xl font-black text-white tabular-nums">{stat.value}</div>
+                      <div className="mt-0.5 text-[11px] font-medium text-purple-200/70">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#130a24]/90 p-4 shadow-xl">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs sm:text-sm font-extrabold text-white">پیشرفت ختم جاری</h3>
+                      <p className="text-[11px] text-purple-300/60 mt-0.5">{stats?.khatmNumber ? `ختم شماره ${PERSIAN_DIGITS(stats.khatmNumber)}` : "مسیر تکمیل ختم"}</p>
+                    </div>
+                    <span className="rounded-full bg-pink-950/60 border border-pink-500/30 px-3 py-0.5 text-xs font-black text-pink-300">{stats ? `${PERSIAN_DIGITS(progress)}٪` : "—"}</span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/50 p-0.5 border border-white/10">
+                    <div className="h-full rounded-full bg-gradient-to-l from-pink-500 via-purple-500 to-indigo-500 transition-all duration-700" style={{ width: `${progress}%` }} />
+                  </div>
+                  {stats && <p className="mt-2 text-[11px] text-purple-300/60 text-center">{PERSIAN_DIGITS(stats.currentKhatmAssigned)} آیه از {PERSIAN_DIGITS(TOTAL_VERSES)} آیه ثبت شده است</p>}
+                </div>
+              </section>
+            </div>
+          </div>
+
+          {/* ۲. بخش کشویی فید پرداخت صدقه */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateRows: showSadaghah ? "1fr" : "0fr",
+              opacity: showSadaghah ? 1 : 0,
+              marginBottom: showSadaghah ? "1.25rem" : "0px",
+              transform: showSadaghah ? "translateY(0) scale(1)" : "translateY(-14px) scale(0.97)",
+              transition: "all 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className={showSadaghah ? "" : "pointer-events-none"}
+          >
+            <div className="overflow-hidden p-1">
+              <section
+                ref={sadaghahSectionRef}
+                className="overflow-hidden rounded-[24px] border border-emerald-500/35 bg-gradient-to-br from-[#102422]/95 via-[#130a24]/95 to-[#140a2a]/95 p-4 shadow-2xl sm:p-5 scroll-mt-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-right">
+                    <div className="inline-flex items-center gap-2 text-sm font-black text-emerald-300">
+                      <span>💚</span><span>بخش پرداخت صدقه</span>
+                    </div>
+                    <p className="mt-1 text-xs leading-6 text-purple-100/85">
+                      صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان{" "}
+                      <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
+                        حسن‌آباد خالصه
+                      </span>{" "}
+                      می‌شود.
+                    </p>
                   </div>
 
-                  <p className="mt-4 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
+                  <button
+                    type="button"
+                    onClick={handleToggleSadaghahSection}
+                    title="بستن کادر صدقه"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-950/60 text-xs font-bold text-emerald-200 transition hover:border-emerald-300 hover:text-white"
+                  >
+                    ✕
+                  </button>
                 </div>
-              </div>
-            </section>
-          )}
 
-          {/* بخش پرداخت صدقه */}
-          <section
-            ref={sadaghahSectionRef}
-            className="overflow-hidden rounded-[28px] border border-emerald-500/25 bg-gradient-to-br from-[#102422]/90 via-[#130a24]/95 to-[#140a2a]/95 p-5 shadow-xl sm:p-6 scroll-mt-8"
-          >
-            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-              <div className="text-center sm:text-right">
-                <div className="inline-flex items-center gap-2 text-sm font-black text-emerald-300 sm:text-base">
-                  <span>💚</span><span>بخش پرداخت صدقه</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-6 text-purple-100/85">
-                  صدقات شما عزیزان به صورت مستقیم صرف دستگیری از نیازمندان{" "}
-                  <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
-                    حسن‌آباد خالصه
-                  </span>{" "}
-                  می‌شود.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowSadaghah((prev) => !prev)}
-                aria-expanded={showSadaghah}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/20 px-5 py-2.5 text-xs font-black text-emerald-200 shadow-md transition-all duration-300 hover:scale-[1.03] hover:bg-emerald-500/30 hover:text-white active:scale-[0.98]"
-              >
-                <span>{showSadaghah ? "بستن کادر صدقه" : "پرداخت صدقه"}</span>
-                <span style={{ transform: showSadaghah ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block">▼</span>
-              </button>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateRows: showSadaghah ? "1fr" : "0fr",
-                opacity: showSadaghah ? 1 : 0,
-                marginTop: showSadaghah ? "1.25rem" : "0px",
-                transform: showSadaghah ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.98)",
-                transition: "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
-              className={showSadaghah ? "" : "pointer-events-none"}
-            >
-              <div className="overflow-hidden">
-                <div className="border-t border-white/10 pt-5 space-y-4">
-                  <div className="relative overflow-hidden rounded-3xl border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-[#0d2226] to-[#160b2e] p-5 shadow-2xl">
+                <div className="mt-3 border-t border-white/10 pt-3.5 space-y-3">
+                  <div className="relative overflow-hidden rounded-2xl border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-[#0d2226] to-[#160b2e] p-4 shadow-2xl">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 font-extrabold text-emerald-200">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 font-extrabold text-emerald-200">
                         <span>💳</span>
                         <span>واریز کارت به کارت</span>
                       </span>
@@ -1106,16 +1179,16 @@ export default function HomePage() {
                       </span>
                     </div>
 
-                    <div className="my-4 rounded-2xl border border-white/15 bg-black/50 px-4 py-3.5 text-center shadow-inner">
+                    <div className="my-3 rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-center shadow-inner">
                       <span
                         dir="ltr"
-                        className="block font-mono text-lg sm:text-xl font-black tracking-widest text-white select-all"
+                        className="block font-mono text-base sm:text-lg font-black tracking-widest text-white select-all"
                       >
                         {CHARITY_CARD_FORMATTED}
                       </span>
                       <span
                         dir="ltr"
-                        className="mt-1 block font-mono text-[11px] text-emerald-300/75 select-all"
+                        className="mt-0.5 block font-mono text-[11px] text-emerald-300/75 select-all"
                       >
                         {CHARITY_CARD_NUMBER}
                       </span>
@@ -1124,7 +1197,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => void handleCopyCardNumber()}
-                      className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-xs sm:text-sm font-black shadow-lg transition-all duration-300 active:scale-[0.98] ${
+                      className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-black shadow-lg transition-all duration-300 active:scale-[0.98] ${
                         copiedCard
                           ? "bg-emerald-500 text-slate-950"
                           : "bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-400 hover:to-teal-500"
@@ -1138,94 +1211,39 @@ export default function HomePage() {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-2xl border border-amber-400/25 bg-amber-950/20 px-4 py-3 text-xs">
+                  <div className="flex items-center justify-between rounded-xl border border-amber-400/25 bg-amber-950/20 px-3.5 py-2 text-xs">
                     <span className="font-bold text-purple-200/85">درگاه پرداخت آنلاین:</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-[11px] font-extrabold text-amber-200">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
                       <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
                       <span>در حال تکمیل شدن...</span>
                     </span>
                   </div>
                 </div>
-              </div>
+              </section>
             </div>
-          </section>
-
-          <section className="space-y-4">
-            <div className="text-center">
-              <h2 className="text-lg font-black text-white sm:text-xl">وضعیت ختم قرآن</h2>
-              <p className="text-xs text-purple-300/70 mt-1">گزارش مشارکت همگانی در پایگاه</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {statsCards.map((stat) => (
-                <div key={stat.label} className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#130a24]/90 p-4 text-center shadow-lg transition-transform duration-300 hover:scale-[1.02]">
-                  <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-900/40 border border-purple-500/20 text-lg shadow-inner">{stat.badge}</div>
-                  <div className="text-2xl font-black text-white tabular-nums">{stat.value}</div>
-                  <div className="mt-1 text-xs font-medium text-purple-200/70">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#130a24]/90 p-5 shadow-xl">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-extrabold text-white">پیشرفت ختم جاری</h3>
-                  <p className="text-[11px] text-purple-300/60 mt-0.5">{stats?.khatmNumber ? `ختم شماره ${PERSIAN_DIGITS(stats.khatmNumber)}` : "مسیر تکمیل ختم"}</p>
-                </div>
-                <span className="rounded-full bg-pink-950/60 border border-pink-500/30 px-3.5 py-1 text-xs font-black text-pink-300">{stats ? `${PERSIAN_DIGITS(progress)}٪` : "—"}</span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-black/50 p-0.5 border border-white/10">
-                <div className="h-full rounded-full bg-gradient-to-l from-pink-500 via-purple-500 to-indigo-500 transition-all duration-700" style={{ width: `${progress}%` }} />
-              </div>
-              {stats && <p className="mt-2.5 text-[11px] text-purple-300/60 text-center">{PERSIAN_DIGITS(stats.currentKhatmAssigned)} آیه از {PERSIAN_DIGITS(TOTAL_VERSES)} آیه ثبت شده است</p>}
-            </div>
-          </section>
+          </div>
         </main>
 
-        {/* فوتر یکدست با دو کادر هم‌اندازه یادمان شهدا و کانال ایتا */}
-        <footer className="mt-12 mb-8 px-4">
-          <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 mb-7">
-            <Link
-              href="/shohada"
-              onClick={(e) => handleGoToShohada(e, "/shohada")}
-              className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-purple-950/60 to-amber-500/15 px-4 py-3.5 shadow-[0_0_22px_rgba(245,158,11,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-amber-300/80 hover:shadow-[0_0_28px_rgba(245,158,11,0.38)]"
-            >
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-[#120724]/90 shadow-lg transition-transform duration-300 group-hover:scale-105">
-                <TulipIllustration className="h-10 w-10" />
-              </div>
-
-              <div className="flex flex-1 flex-col text-right">
-                <span className="text-sm sm:text-base font-black text-white leading-snug">
-                  یادمان ۱۴ شهید{" "}
-                  <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
-                    حسن‌آباد خالصه
-                  </span>
-                </span>
-                <span className="mt-1 text-xs font-bold text-amber-200/85">
-                  زندگینامه، وصیت‌نامه و تصاویر
-                </span>
-              </div>
-
-              <span className="shrink-0 text-amber-300 transition-transform duration-300 group-hover:-translate-x-1">
-                ←
-              </span>
-            </Link>
-
+        {/* فوتر پایین صفحه: فشرده و جمع‌وجور */}
+        <footer className="mt-5 mb-4 px-4">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2.5 mb-4">
             <a
               href="https://eitaa.com/hasanabadchekhabar"
               target="_blank"
               rel="noreferrer"
-              className="group relative flex min-h-[84px] w-full items-center gap-4 overflow-hidden rounded-3xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-purple-950/60 to-[#E36E08]/15 px-4 py-3.5 shadow-[0_0_22px_rgba(227,110,8,0.2)] backdrop-blur-md transition-all duration-300 hover:scale-[1.02] hover:border-[#E36E08]/85 hover:shadow-[0_0_28px_rgba(227,110,8,0.38)]"
+              className="group relative flex min-h-[70px] w-full items-center gap-3.5 overflow-hidden rounded-2xl border border-[#E36E08]/50 bg-gradient-to-r from-[#E36E08]/20 via-purple-950/60 to-[#E36E08]/15 px-3.5 py-2.5 shadow-[0_0_18px_rgba(227,110,8,0.18)] backdrop-blur-md transition-all duration-300 hover:scale-[1.015] hover:border-[#E36E08]/85"
             >
               <img
                 src="/eitaa.webp"
                 alt="لوگوی ایتا"
-                className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg transition-transform duration-300 group-hover:scale-105"
+                className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-md transition-transform duration-300 group-hover:scale-105"
               />
 
               <div className="flex flex-1 flex-col text-right">
-                <span className="text-sm sm:text-base font-black text-white leading-snug">
+                <span className="text-xs sm:text-sm font-black text-white leading-snug">
                   کانال ایتا: حسن آباد چه خبر؟
                 </span>
-                <span className="mt-1 text-xs font-bold text-orange-300/90">
+                <span className="mt-0.5 text-[11px] font-bold text-orange-300/90">
                   عضویت در کانال رسمی پایگاه
                 </span>
               </div>
@@ -1237,13 +1255,13 @@ export default function HomePage() {
           </div>
 
           <div className="text-center">
-            <p className="font-extrabold text-purple-300 text-sm mb-2">
+            <p className="font-extrabold text-purple-300 text-xs sm:text-sm mb-1">
               پایگاه بسیج شهیدان •{" "}
-              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]">
+              <span className="bg-gradient-to-l from-amber-200 via-yellow-300 to-amber-400 bg-clip-text font-black text-transparent">
                 حسن‌آباد خالصه
               </span>
             </p>
-            <p className="text-xs text-purple-400/60">
+            <p className="text-[11px] text-purple-400/60">
               متن عربی قرآن از پایگاه{" "}
               <a
                 href="https://tanzil.net"
@@ -1359,22 +1377,6 @@ export default function HomePage() {
           </div>
         </div>
       )}
-
-      {/* لایه انتقال نرم به صفحه یادمان شهدا */}
-      {isNavigatingToShohada && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#090215] transition-opacity duration-300"
-        >
-          <div className="flex flex-col items-center gap-3">
-            <TulipIllustration className="h-14 w-14 animate-pulse" />
-            <span className="text-sm font-black text-amber-200 tracking-wide">
-              یادمان ۱۴ شهید حسن‌آباد خالصه...
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-

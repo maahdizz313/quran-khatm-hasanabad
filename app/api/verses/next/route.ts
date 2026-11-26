@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
-import { assignNextVerseLocal } from "@/lib/local-db";
+import { assignNextVerseHybrid } from "@/lib/hybrid-khatm";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       .update(deviceToken)
       .digest("hex");
 
-    const verse = assignNextVerseLocal(tokenHash);
+    const verse = await assignNextVerseHybrid(tokenHash);
 
     const response = NextResponse.json({
       success: true,
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Local verse assignment error:", error);
+    console.error("Verse assignment error:", error);
     return NextResponse.json(
       { success: false, message: "خطا در تخصیص آیه" },
       { status: 500 }
