@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { getKhatmStatsHybrid } from "@/lib/hybrid-khatm";
 
@@ -34,3 +34,4 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+

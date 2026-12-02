@@ -249,6 +249,7 @@ export default function HomePage() {
   const [isExited, setIsExited] = useState(false);
 
   const requestInProgress = useRef(false);
+  const hasInitializedUserSession = useRef(false);
   const sadaghahSectionRef = useRef<HTMLElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const translationAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -328,17 +329,6 @@ export default function HomePage() {
     } catch {}
   }, []);
 
-  const loadUserHistory = useCallback(async () => {
-    try {
-      const res = await fetch("/api/verses/history", { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.verses) && data.verses.length > 0) {
-        setVerseHistory((prev) => (prev.length > 0 ? prev : data.verses));
-        setCurrentIndex((prev) => (prev >= 0 ? prev : data.verses.length - 1));
-      }
-    } catch {}
-  }, []);
-
   const scrollToVerseTop = () => {
     if (verseCardRef.current) {
       verseCardRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -384,7 +374,7 @@ export default function HomePage() {
         setCurrentIndex(updated.length - 1);
         return updated;
       });
-      setTimeout(() => void loadStats(), 300);
+      setTimeout(() => void loadStats(), 250);
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در دریافت آیه");
     } finally {
@@ -392,6 +382,38 @@ export default function HomePage() {
       setLoadingVerse(false);
     }
   }, [currentIndex, verseHistory.length, loadStats]);
+
+  // بررسی هوشمند کاربر هنگام زدن دکمه تلاوت قرآن:
+  // ۱. اگر کاربر سابقه قبلی دارد -> خوش‌آمدگویی رد می‌شود، سابقه در تاریخچه ذخیره می‌شود و بلافاصله آیه جدید دریافت می‌شود.
+  // ۲. اگر کاربر اولین بار است وارد می‌شود -> صفحه خوش‌آمدگویی نمایش داده می‌شود.
+  const initializeQuranForUser = useCallback(async () => {
+    if (hasInitializedUserSession.current) return;
+    hasInitializedUserSession.current = true;
+    setLoadingVerse(true);
+
+    try {
+      const res = await fetch("/api/verses/history", { cache: "no-store" });
+      const data = await res.json();
+      const pastVerses: ApiVerse[] =
+        res.ok && data.success && Array.isArray(data.verses) ? data.verses : [];
+
+      if (pastVerses.length > 0) {
+        // کاربر قبلاً بوده: بدون نمایش خوش‌آمدگویی، درجا آیه جدید را دریافت کن
+        setShowWelcome(false);
+        setVerseHistory(pastVerses);
+        setCurrentIndex(pastVerses.length - 1);
+        setLoadingVerse(false);
+        void getNextVerse();
+      } else {
+        // اولین ورود کاربر: صفحه خوش‌آمدگویی نمایش داده شود
+        setShowWelcome(true);
+        setLoadingVerse(false);
+      }
+    } catch {
+      setShowWelcome(true);
+      setLoadingVerse(false);
+    }
+  }, [getNextVerse]);
 
   const handleToggleQuranSection = () => {
     if (showQuran) {
@@ -409,7 +431,7 @@ export default function HomePage() {
 
     setShowQuran(true);
     void loadStats();
-    void loadUserHistory();
+    void initializeQuranForUser();
     setTimeout(() => {
       verseCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 120);
@@ -417,9 +439,7 @@ export default function HomePage() {
 
   const handleStartKhatm = () => {
     setShowWelcome(false);
-    if (!verse) {
-      void getNextVerse();
-    }
+    void getNextVerse();
   };
 
   const handleToggleSadaghahSection = () => {
@@ -610,7 +630,6 @@ export default function HomePage() {
             onClick={() => {
               setIsExited(false);
               setShowQuran(false);
-              setShowWelcome(true);
               setShowSadaghah(false);
             }}
             className="mt-6 w-full rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 py-3 text-xs font-black text-white shadow-lg transition hover:opacity-95"
@@ -650,7 +669,7 @@ export default function HomePage() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-gradient-to-b from-purple-600/25 via-indigo-600/15 to-transparent blur-[100px] pointer-events-none" />
 
       <div className="relative z-10">
-        {/* نوار ابزار مدرن بالای صفحه (فشرده) */}
+        {/* نوار ابزار مدرن بالای صفحه */}
         <nav className="mx-auto flex max-w-xl items-center justify-between gap-2.5 px-4 pt-3 sm:px-6">
           {!isStandalone ? (
             <button
@@ -707,7 +726,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* باکس تقویم روزانه فشرده */}
+          {/* باکس تقویم روزانه */}
           {calendarInfo && (
             <div className="mx-auto mb-4 w-full max-w-[335px] sm:max-w-[380px] overflow-hidden rounded-2xl border border-purple-400/30 bg-gradient-to-b from-[#1a0d36]/95 to-[#120724]/95 p-3 text-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xl">
               <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black text-white">
@@ -767,9 +786,8 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* ردیف ۳ تایی متقارن (فاصله عمودی فشرده) */}
+          {/* ردیف ۳ تایی متقارن */}
           <div className="mx-auto mb-3.5 flex max-w-sm items-center justify-center gap-3 sm:gap-4">
-            {/* ۱. سمت راست: یادمان شهدا */}
             <Link
               href="/shohada"
               className="group relative flex h-22 w-22 sm:h-24 sm:w-24 flex-col items-center justify-center rounded-3xl bg-gradient-to-tr from-amber-600 via-rose-500 to-amber-300 p-[2px] shadow-[0_0_20px_rgba(245,158,11,0.28)] transition-all duration-300 hover:scale-105 active:scale-95"
@@ -782,7 +800,6 @@ export default function HomePage() {
               </div>
             </Link>
 
-            {/* ۲. وسط: قرآن کریم */}
             <button
               type="button"
               onClick={handleToggleQuranSection}
@@ -801,7 +818,6 @@ export default function HomePage() {
               </div>
             </button>
 
-            {/* ۳. سمت چپ: پرداخت صدقه */}
             <button
               type="button"
               onClick={handleToggleSadaghahSection}
@@ -879,7 +895,7 @@ export default function HomePage() {
                     })}
                   </div>
 
-                  {showWelcome ? (
+                  {showWelcome && !loadingVerse ? (
                     <div className="relative z-10 text-center">
                       <div className="mb-2 flex justify-end">
                         <button
@@ -930,7 +946,7 @@ export default function HomePage() {
                         <span className="text-xs font-extrabold tracking-wide text-pink-400 text-center">
                           {isViewingPrevious
                             ? "✦ در حال مشاهده آیه قبلی از تاریخچه ✦"
-                            : "✦ آیه اختصاص‌یافته به شما ✦"}
+                            : "✦ آیه جدید اختصاص‌یافته به شما ✦"}
                         </span>
                         <button
                           type="button"
@@ -948,15 +964,17 @@ export default function HomePage() {
                             <div className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-pink-400/70 border-t-amber-300 border-r-purple-400" />
                             <div className="animate-[spin_5s_linear_infinite]"><QuranIllustration className="h-16 w-16" /></div>
                           </div>
-                          <p className="mt-4 text-xs sm:text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی از کلام وحی...</p>
+                          <p className="mt-4 text-xs sm:text-sm font-bold text-purple-200 animate-pulse">در حال دریافت آیه نورانی جدید از کلام وحی...</p>
                         </div>
                       ) : verse ? (
                         <div>
-                          <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+                          {/* نام سوره و شماره آیه */}
+                          <div className="mb-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
                             <span className="rounded-xl border border-purple-500/30 bg-purple-900/60 px-3.5 py-1.5 text-purple-200 shadow-sm">سوره مبارکه {currentSurahName}</span>
                             <span className="rounded-xl border border-pink-500/30 bg-pink-950/50 px-3.5 py-1.5 text-pink-300 shadow-sm">آیه {PERSIAN_DIGITS(verse.ayah_number)}</span>
                           </div>
 
+                          {/* متن عربی آیه */}
                           <div className="relative mx-auto my-3 rounded-2xl border border-white/15 bg-black/55 px-5 py-6 shadow-inner sm:px-7 sm:py-8">
                             <p lang="ar" dir="rtl" className="text-center text-[1.8rem] leading-[2.6] text-white sm:text-[2.45rem] sm:leading-[2.45]" style={{ fontFamily: ARABIC_FONT }}>
                               {verse.arabic_text}
@@ -964,76 +982,39 @@ export default function HomePage() {
                             </p>
                           </div>
 
-                          <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                          {/* ردیف اول زیر آیه: دکمه دم دست «دریافت آیه بعدی» */}
+                          <div className="mt-4 flex flex-col items-center gap-2">
                             <button
                               type="button"
-                              onClick={toggleAudio}
-                              className={`relative inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-xs font-bold shadow-md transition-all duration-300 active:scale-[0.98] ${
-                                isPlaying
-                                  ? "border-emerald-400/60 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800/90"
-                                  : "border-sky-400/30 bg-sky-950/80 text-sky-200 hover:border-sky-400/50 hover:bg-sky-900/90 hover:text-white"
-                              }`}
+                              onClick={() => void getNextVerse()}
+                              disabled={loadingVerse}
+                              className="group relative flex w-full items-center justify-center hover:scale-[1.02] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
                             >
-                              {isPlaying && (
-                                <span className="absolute -inset-0.5 rounded-2xl bg-emerald-500 opacity-40 blur-md animate-pulse pointer-events-none"></span>
-                              )}
-                              <span className="relative z-10">{isPlaying ? "توقف تلاوت" : "پخش تلاوت صوتی"}</span>
-                              <span className="relative z-10 text-base">{isPlaying ? "⏸️" : "🎧"}</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setShowTranslation((prev) => !prev)}
-                              aria-expanded={showTranslation}
-                              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-purple-400/30 bg-purple-950/80 px-5 py-2.5 text-xs font-bold text-purple-200 shadow-md transition-all duration-300 hover:border-pink-400/50 hover:bg-purple-900/90 hover:text-white active:scale-[0.98]"
-                            >
-                              <span>{showTranslation ? "بستن ترجمه" : "مشاهده ترجمه آیه"}</span>
-                              <span style={{ transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }} className="inline-block text-pink-400">▼</span>
-                            </button>
-                          </div>
-
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateRows: showTranslation ? "1fr" : "0fr",
-                              opacity: showTranslation ? 1 : 0,
-                              marginTop: showTranslation ? "0.9rem" : "0px",
-                              transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
-                              transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
-                            }}
-                            className={showTranslation ? "" : "pointer-events-none"}
-                          >
-                            <div className="overflow-hidden">
-                              <div className="rounded-2xl border border-purple-500/25 bg-purple-950/65 p-4 shadow-inner">
-                                <p className="text-center text-sm sm:text-base font-medium leading-[2.1] text-purple-100">
-                                  {displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
-                                </p>
-
-                                <div className="mt-3 flex flex-col items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={toggleTranslationAudio}
-                                    className={`relative inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-1.5 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
-                                      isPlayingTranslation
-                                        ? "border-amber-400/70 bg-amber-900/80 text-amber-100 hover:bg-amber-800/90"
-                                        : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:bg-pink-900/70 hover:text-white"
-                                    }`}
-                                  >
-                                    {isPlayingTranslation && (
-                                      <span className="absolute -inset-0.5 rounded-xl bg-amber-400 opacity-35 blur-md animate-pulse pointer-events-none" />
-                                    )}
-                                    <span className="relative z-10">
-                                      {isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}
-                                    </span>
-                                    <span className="relative z-10 text-sm">
-                                      {isPlayingTranslation ? "⏸️" : "🔊"}
-                                    </span>
-                                  </button>
-                                </div>
+                              <div className="absolute -inset-0.5 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-55 blur-md transition duration-500 group-hover:opacity-100" />
+                              <div className="relative flex min-h-[48px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-6 py-3 text-sm sm:text-base font-black text-white shadow-xl border border-white/15">
+                                <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
+                                  {isViewingPrevious ? (
+                                    <>بازگشت به ادامه تلاوت <span>←</span></>
+                                  ) : (
+                                    <>دریافت آیه بعدی <span>✨</span></>
+                                  )}
+                                </span>
                               </div>
-                            </div>
+                            </button>
+
+                            {canGoBack && (
+                              <button
+                                type="button"
+                                onClick={handlePreviousVerse}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-1 text-[11px] font-bold text-purple-200/85 transition hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
+                              >
+                                <span>→</span>
+                                <span>بازگشت به آیه قبلی</span>
+                              </button>
+                            )}
                           </div>
 
+                          {/* ردیف دوم زیر آیه: ترجمه + تدبر + پخش تلاوت در یک خط مرتب */}
                           <AiTafsirPanel
                             surahNumber={verse.surah_number}
                             ayahNumber={verse.ayah_number}
@@ -1041,7 +1022,98 @@ export default function HomePage() {
                             surahName={currentSurahName}
                             arabicText={verse.arabic_text}
                             translation={verse.translation}
-                          />
+                            renderTrigger={(toggleTafsir, isTafsirOpen) => (
+                              <div className="mt-3.5 grid grid-cols-3 gap-2">
+                                {/* ۱. دکمه ترجمه */}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowTranslation((prev) => !prev)}
+                                  aria-expanded={showTranslation}
+                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-[11px] sm:text-xs font-extrabold shadow-sm transition-all duration-200 active:scale-[0.97] ${
+                                    showTranslation
+                                      ? "border-pink-400/70 bg-pink-950/70 text-white"
+                                      : "border-purple-400/30 bg-purple-950/75 text-purple-200 hover:border-pink-400/50 hover:text-white"
+                                  }`}
+                                >
+                                  <span>ترجمه</span>
+                                  <span
+                                    style={{
+                                      transform: showTranslation ? "rotate(180deg)" : "rotate(0deg)",
+                                      transition: "transform 0.35s ease",
+                                    }}
+                                    className="inline-block text-[9px] text-pink-400"
+                                  >
+                                    ▼
+                                  </span>
+                                </button>
+
+                                {/* ۲. دکمه تدبر */}
+                                <button
+                                  type="button"
+                                  onClick={toggleTafsir}
+                                  aria-expanded={isTafsirOpen}
+                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-[11px] sm:text-xs font-extrabold shadow-sm transition-all duration-200 active:scale-[0.97] ${
+                                    isTafsirOpen
+                                      ? "border-cyan-400/80 bg-cyan-950/80 text-white shadow-[0_0_15px_rgba(34,211,238,0.25)]"
+                                      : "border-cyan-400/35 bg-gradient-to-r from-cyan-950/70 to-indigo-950/70 text-cyan-200 hover:border-cyan-300/70 hover:text-white"
+                                  }`}
+                                >
+                                  <span>تدبر</span>
+                                  <span className="text-xs">✨</span>
+                                </button>
+
+                                {/* ۳. دکمه پخش تلاوت */}
+                                <button
+                                  type="button"
+                                  onClick={toggleAudio}
+                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-[11px] sm:text-xs font-extrabold shadow-sm transition-all duration-200 active:scale-[0.97] ${
+                                    isPlaying
+                                      ? "border-emerald-400/70 bg-emerald-900/85 text-emerald-100"
+                                      : "border-sky-400/30 bg-sky-950/75 text-sky-200 hover:border-sky-400/60 hover:text-white"
+                                  }`}
+                                >
+                                  <span>{isPlaying ? "توقف" : "پخش تلاوت"}</span>
+                                  <span className="text-xs">{isPlaying ? "⏸️" : "🎧"}</span>
+                                </button>
+                              </div>
+                            )}
+                          >
+                            {/* کادر کشویی ترجمه آیه */}
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateRows: showTranslation ? "1fr" : "0fr",
+                                opacity: showTranslation ? 1 : 0,
+                                marginTop: showTranslation ? "0.75rem" : "0px",
+                                transform: showTranslation ? "translateY(0) scale(1)" : "translateY(-8px) scale(0.98)",
+                                transition: "all 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+                              }}
+                              className={showTranslation ? "" : "pointer-events-none"}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="rounded-2xl border border-purple-500/25 bg-purple-950/65 p-4 shadow-inner">
+                                  <p className="text-center text-sm sm:text-base font-medium leading-[2.1] text-purple-100">
+                                    {displayedTranslation || "ترجمه این آیه هنوز ثبت نشده است."}
+                                  </p>
+
+                                  <div className="mt-3 flex justify-center">
+                                    <button
+                                      type="button"
+                                      onClick={toggleTranslationAudio}
+                                      className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-1.5 text-xs font-bold shadow-sm transition-all duration-300 active:scale-[0.97] ${
+                                        isPlayingTranslation
+                                          ? "border-amber-400/70 bg-amber-900/80 text-amber-100"
+                                          : "border-pink-400/35 bg-pink-950/60 text-pink-200 hover:border-pink-400/60 hover:text-white"
+                                      }`}
+                                    >
+                                      <span>{isPlayingTranslation ? "توقف صوت ترجمه" : "پخش صوتی ترجمه"}</span>
+                                      <span className="text-sm">{isPlayingTranslation ? "⏸️" : "🔊"}</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </AiTafsirPanel>
                         </div>
                       ) : (
                         <div className="py-10 text-center text-sm text-purple-300">در حال آماده‌سازی آیه...</div>
@@ -1049,46 +1121,7 @@ export default function HomePage() {
 
                       {error && <p className="mt-4 rounded-2xl bg-red-950/60 border border-red-500/40 p-3 text-center text-xs font-medium text-red-200">{error}</p>}
 
-                      <div className="mt-6 flex flex-col items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => void getNextVerse()}
-                          disabled={loadingVerse}
-                          className="group relative flex w-full max-w-xs items-center justify-center hover:scale-[1.03] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 transition-all duration-300"
-                        >
-                          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 opacity-50 blur-lg transition duration-500 group-hover:opacity-100 animate-pulse"></div>
-                          <div className="relative flex min-h-[50px] w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-6 py-3 text-sm sm:text-base font-black text-white shadow-xl border border-white/10">
-                            <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
-                              {loadingVerse ? (
-                                <>
-                                  <svg className="h-5 w-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                  </svg>
-                                  در حال دریافت...
-                                </>
-                              ) : isViewingPrevious ? (
-                                <>بازگشت به ادامه تلاوت <span>←</span></>
-                              ) : (
-                                <>دریافت آیه بعدی <span>✨</span></>
-                              )}
-                            </span>
-                          </div>
-                        </button>
-
-                        {canGoBack && !loadingVerse && (
-                          <button
-                            type="button"
-                            onClick={handlePreviousVerse}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold text-purple-200/85 transition-all duration-200 hover:border-purple-400/40 hover:bg-white/10 hover:text-white active:scale-95"
-                          >
-                            <span>→</span>
-                            <span>بازگشت به آیه قبلی</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <p className="mt-3 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
+                      <p className="mt-4 text-center text-[11px] text-purple-300/50">با دریافت هر آیه، سهم تلاوت شما ثبت می‌شود.</p>
                     </div>
                   )}
                 </div>
@@ -1224,7 +1257,7 @@ export default function HomePage() {
           </div>
         </main>
 
-        {/* فوتر پایین صفحه: فشرده و جمع‌وجور */}
+        {/* فوتر پایین صفحه */}
         <footer className="mt-5 mb-4 px-4">
           <div className="mx-auto flex w-full max-w-md flex-col gap-2.5 mb-4">
             <a

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { assignNextVerseHybrid } from "@/lib/hybrid-khatm";
 
@@ -38,3 +38,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+

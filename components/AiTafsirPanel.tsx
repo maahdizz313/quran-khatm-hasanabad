@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type AiTafsirPanelProps = {
   surahNumber: number;
@@ -9,6 +9,8 @@ type AiTafsirPanelProps = {
   surahName: string;
   arabicText: string;
   translation: string | null;
+  renderTrigger?: (togglePanel: () => void, isOpen: boolean) => ReactNode;
+  children?: ReactNode;
 };
 
 type QaItem = {
@@ -29,6 +31,8 @@ export default function AiTafsirPanel({
   surahName,
   arabicText,
   translation,
+  renderTrigger,
+  children,
 }: AiTafsirPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -155,71 +159,37 @@ export default function AiTafsirPanel({
   )}/#numsooreh=${surahNumber}&numayeh=${globalNumber}`;
 
   return (
-    <div className="mt-4">
-      <div className="flex justify-center">
-        <button
-          type="button"
-          onClick={handleTogglePanel}
-          aria-expanded={isOpen}
-          className="group relative inline-flex w-full sm:w-auto items-center justify-center overflow-hidden rounded-2xl p-[1.5px] shadow-[0_0_22px_rgba(139,92,246,0.35)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(56,189,248,0.5)] active:scale-[0.98]"
-        >
-          <span className="absolute inset-0 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-indigo-500 opacity-85 transition-opacity duration-300 group-hover:opacity-100" />
+    <div>
+      {renderTrigger ? (
+        renderTrigger(handleTogglePanel, isOpen)
+      ) : (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={handleTogglePanel}
+            aria-expanded={isOpen}
+            className="rounded-xl border border-cyan-400/40 bg-cyan-950/70 px-4 py-2 text-xs font-black text-cyan-200"
+          >
+            {isOpen ? "بستن تدبر هوشمند" : "تدبر هوشمند در آیه ✨"}
+          </button>
+        </div>
+      )}
 
-          <span className="relative flex w-full items-center justify-center gap-2.5 rounded-[14.5px] bg-[#120829]/95 px-6 py-2.5 text-xs font-black text-white backdrop-blur-xl transition-colors duration-300 group-hover:bg-[#160b33]/90">
-            <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-tr from-cyan-400/25 to-fuchsia-500/25 text-cyan-300">
-              <svg
-                className="h-3.5 w-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-                <path d="M5 3v4M3 5h4M19 17v4M17 19h4" />
-              </svg>
-            </span>
-
-            <span className="bg-gradient-to-l from-cyan-200 via-white to-fuchsia-200 bg-clip-text text-transparent">
-              {isOpen ? "بستن تدبر هوشمند" : "تدبر هوشمند در آیه"}
-            </span>
-
-            <span
-              style={{
-                transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
-              className="inline-block text-[10px] text-cyan-300"
-            >
-              ▼
-            </span>
-          </span>
-        </button>
-      </div>
+      {children}
 
       <div
         style={{
           display: "grid",
           gridTemplateRows: isOpen ? "1fr" : "0fr",
           opacity: isOpen ? 1 : 0,
-          marginTop: isOpen ? "0.9rem" : "0px",
+          marginTop: isOpen ? "0.75rem" : "0px",
           transform: isOpen ? "translateY(0) scale(1)" : "translateY(-10px) scale(0.97)",
-          transition: "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={isOpen ? "" : "pointer-events-none"}
       >
         <div className="overflow-hidden">
           <div className="relative overflow-hidden rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-[#0e142e]/95 via-[#160b2e]/95 to-[#1b0933]/95 p-4 sm:p-5 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-cyan-500/15 blur-2xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-2xl"
-            />
-
             <div className="relative z-10 mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
@@ -235,7 +205,6 @@ export default function AiTafsirPanel({
               </span>
             </div>
 
-            {/* بخش تفسیر پایه */}
             <div className="relative z-10 text-right">
               {loading ? (
                 <div className="space-y-3 py-3">
@@ -270,7 +239,6 @@ export default function AiTafsirPanel({
               ) : null}
             </div>
 
-            {/* بخش پرسش‌های پیشنهادی */}
             <div className="relative z-10 mt-4 border-t border-white/10 pt-3.5 text-right">
               <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-cyan-200">
                 <span>✨</span>
@@ -338,7 +306,6 @@ export default function AiTafsirPanel({
               )}
             </div>
 
-            {/* لینک مطالعه در تفسیر نور قرائتی */}
             <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
               <span className="text-purple-300/70">✨ تدبر هوشمند قرآن کریم</span>
               <a

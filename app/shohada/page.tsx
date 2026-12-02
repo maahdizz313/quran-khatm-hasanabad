@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -600,7 +600,7 @@ function ShohadaContent() {
           toggleBackgroundMusic();
         }}
         aria-label={isMusicPlaying ? "قطع موسیقی" : "پخش موسیقی"}
-        className={`fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-[70] inline-flex items-center gap-2 rounded-full border px-4 py-3 text-xs font-black shadow-[0_10px_30px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 hover:scale-105 active:scale-95 ${
+        className={`fixed top-4 left-4 sm:top-5 sm:left-6 z-[70] inline-flex items-center gap-2 rounded-full border px-4 py-3 text-xs font-black shadow-[0_10px_30px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 hover:scale-105 active:scale-95 ${
           isMusicPlaying
             ? "border-amber-400/80 bg-[#1a0d36]/95 text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.45)]"
             : "border-amber-400/50 bg-[#140a2a]/95 text-amber-100 hover:border-amber-300"

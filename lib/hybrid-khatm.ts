@@ -142,6 +142,7 @@ export async function assignNextVerseHybrid(
         .insert({
           khatm_id: activeKhatm.id,
           device_id: device.id,
+          verse_id: nextGlobalNumber,
           global_number: nextGlobalNumber,
         })
         .select("id")
@@ -302,3 +303,4 @@ export async function getUserHistoryHybrid(
     return getUserHistoryLocal(tokenHash, limit);
   }
 }
+
