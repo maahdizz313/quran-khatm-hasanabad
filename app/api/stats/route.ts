@@ -1,37 +1,29 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "crypto";
 import { getKhatmStatsHybrid } from "@/lib/hybrid-khatm";
-
-const TOTAL_VERSES = 6236;
+import { supabase } from "@/lib/supabase";
 
 export async function GET(request: NextRequest) {
+  const tokenHash = request.headers.get("x-device-token");
+  const stats = await getKhatmStatsHybrid(tokenHash);
+
+  // تست مستقیم اتصال به Supabase برای مشاهده خطای احتمالی
+  let supabaseStatus = "ok";
   try {
-    const deviceToken = request.cookies.get("quran_device")?.value;
-    const tokenHash =
-      deviceToken && /^[a-f0-9]{64}$/.test(deviceToken)
-        ? createHash("sha256").update(deviceToken).digest("hex")
-        : null;
-
-    const raw = await getKhatmStatsHybrid(tokenHash);
-    const remaining = Math.max(0, TOTAL_VERSES - raw.currentKhatmAssigned);
-    const progressPercent = Number(
-      Math.min(100, (raw.currentKhatmAssigned / TOTAL_VERSES) * 100).toFixed(1)
-    );
-
-    return NextResponse.json({
-      success: true,
-      stats: {
-        ...raw,
-        remaining,
-        progressPercent,
-      },
-    });
-  } catch (error) {
-    console.error("Stats API error:", error);
-    return NextResponse.json(
-      { success: false, message: "خطا در دریافت آمار" },
-      { status: 500 }
-    );
+    const { error } = await supabase.from("khatms").select("id").limit(1);
+    if (error) supabaseStatus = `DB Error: ${error.message}`;
+  } catch (err: unknown) {
+    supabaseStatus = `Network/Env Error: ${err instanceof Error ? err.message : String(err)}`;
   }
-}
 
+  return NextResponse.json({
+    success: true,
+    supabaseStatus,
+    hasUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    hasSecret: Boolean(process.env.SUPABASE_SECRET_KEY),
+    stats: {
+      ...stats,
+      remaining: Math.max(0, 6236 - stats.currentKhatmAssigned),
+      progressPercent: Math.round((stats.currentKhatmAssigned / 6236) * 100),
+    },
+  });
+}
