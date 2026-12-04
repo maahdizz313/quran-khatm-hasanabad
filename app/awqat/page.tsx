@@ -10,7 +10,7 @@ const PERSIAN_DIGITS = (value: number | string) =>
 
 export default function AwqatPage() {
   const [cityId, setCityId] = useState<string>("hasanabad");
-  const [now, setNow] = useState<Date>(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [calendarInfo, setCalendarInfo] = useState<TodayCalendarInfo | null>(null);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function AwqatPage() {
   );
 
   const prayerTimes = useMemo(
-    () => calculatePrayerTimes(now, selectedCity),
+    () => (now ? calculatePrayerTimes(now, selectedCity) : null),
     [now, selectedCity]
   );
 
@@ -117,6 +117,7 @@ export default function AwqatPage() {
         )}
 
         {/* ۲. بخش دوم: کارت اوقات شرعی */}
+        {prayerTimes && (
         <section className="rounded-[28px] border border-amber-400/35 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div>
@@ -175,7 +176,9 @@ export default function AwqatPage() {
             ))}
           </div>
         </section>
+        )}
       </div>
     </div>
   );
 }
+
