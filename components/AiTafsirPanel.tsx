@@ -42,6 +42,7 @@ export default function AiTafsirPanel({
   const [askingQuestion, setAskingQuestion] = useState<string | null>(null);
   const [askError, setAskError] = useState<string>("");
   const [qaHistory, setQaHistory] = useState<QaItem[]>([]);
+  const [showQaraatiHint, setShowQaraatiHint] = useState(false);
 
   useEffect(() => {
     setIsOpen(false);
@@ -51,6 +52,7 @@ export default function AiTafsirPanel({
     setAskingQuestion(null);
     setAskError("");
     setQaHistory([]);
+    setShowQaraatiHint(false);
   }, [surahNumber, ayahNumber, globalNumber]);
 
   const fetchTafsir = async () => {
@@ -154,9 +156,7 @@ export default function AiTafsirPanel({
     }
   };
 
-  const qaraatiUrl = `https://gharaati.ir/${encodeURIComponent(
-    "تفسیر-نور"
-  )}/#numsooreh=${surahNumber}&numayeh=${globalNumber}`;
+  const qaraatiUrl = `https://gharaati.ir/${encodeURIComponent("تفسیر-نور")}/#numsooreh=${surahNumber}&numayeh=${globalNumber}`;
 
   return (
     <div>
@@ -308,19 +308,50 @@ export default function AiTafsirPanel({
 
             <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
               <span className="text-purple-300/70">✨ تدبر هوشمند قرآن کریم</span>
-              <a
-                href={qaraatiUrl}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => setShowQaraatiHint((prev) => !prev)}
                 className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1 font-extrabold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25"
               >
-                <span>مطالعه در تفسیر نور (حجت‌الاسلام قرائتی)</span>
+                <span>تفسیر نور (سوره {surahName} - آیه {ayahNumber})</span>
                 <span>↗</span>
-              </a>
+              </button>
             </div>
+
+            {showQaraatiHint && (
+              <div className="relative z-10 mt-3 rounded-2xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-right space-y-2.5">
+                <p className="text-xs leading-6 text-amber-100">
+                  شما <strong className="text-amber-300">سوره مبارکه {surahName}، آیه {ayahNumber}</strong> را انتخاب کرده‌اید. پس از ورود به صفحه تفسیر نور، برای مشاهده تفسیر دقیق، شماره این آیه را از بخش <strong className="text-white">«انتخاب شماره آیه»</strong> در سمت راست صفحه برگزینید.
+                </p>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowQaraatiHint(false)}
+                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:bg-white/10"
+                  >
+                    انصراف
+                  </button>
+                  <a
+                    href={qaraatiUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setShowQaraatiHint(false)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-1.5 text-[11px] font-black text-white shadow-md hover:opacity-95"
+                  >
+                    <span>ورود به صفحه تفسیر نور</span>
+                    <span>↗</span>
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+
+
+
+
