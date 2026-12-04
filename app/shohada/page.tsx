@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -451,7 +451,7 @@ function ShohadaContent() {
 
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[360px] bg-gradient-to-b from-amber-500/15 via-purple-600/15 to-transparent blur-[100px] pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-2xl px-4 pt-6 sm:px-6">
+        <div className="relative z-10 mx-auto max-w-2xl lg:max-w-5xl px-4 pt-6 sm:px-6">
           <div className="flex items-center justify-between">
             <Link
               href="/"
@@ -637,7 +637,7 @@ function ShohadaContent() {
           onClick={closeMartyrModal}
         >
           <div
-            className={`relative flex max-h-[82vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`relative flex max-h-[82vh] sm:max-h-[88vh] w-full max-w-lg lg:max-w-5xl flex-col overflow-hidden rounded-[32px] border border-amber-400/40 bg-[#140a2a] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isModalVisible
                 ? "opacity-100 translate-y-0 scale-100"
                 : "opacity-0 translate-y-6 scale-95"
@@ -913,7 +913,7 @@ function ShohadaContent() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative flex w-full max-w-2xl flex-col items-center transition-all duration-300 ease-out ${
+            className={`relative flex w-full max-w-2xl lg:max-w-5xl flex-col items-center transition-all duration-300 ease-out ${
               isZoomVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}
           >
@@ -977,3 +977,4 @@ export default function ShohadaPage() {
     </Suspense>
   );
 }
+

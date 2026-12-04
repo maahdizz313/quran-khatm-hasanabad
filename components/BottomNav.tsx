@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,7 +18,7 @@ export default function BottomNav() {
     <nav
       dir="rtl"
       aria-label="ناوبری پایین صفحه"
-      className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/15 bg-[#0e0521]/95 px-1.5 py-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+      className="lg:hidden fixed right-0 bottom-0 left-0 z-40 border-t border-white/15 bg-[#0e0521]/95 px-1.5 py-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.65)] backdrop-blur-xl"
     >
       <div className="mx-auto flex max-w-xl items-center justify-around">
         {NAV_ITEMS.map((item) => {

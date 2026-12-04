@@ -1,4 +1,5 @@
-﻿import type { Metadata, Viewport } from "next";
+import DesktopNav from "@/components/DesktopNav";
+import type { Metadata, Viewport } from "next";
 import InstallPwaBanner from "@/components/InstallPwaBanner";
 import BottomNav from "@/components/BottomNav";
 import "./globals.css";
@@ -100,7 +101,8 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
-        <div className="flex-1 pb-20">{children}</div>
+        <div className="flex-1 pb-20"><DesktopNav />
+        {children}</div>
         <BottomNav />
         <InstallPwaBanner />
       </body>

@@ -40,7 +40,7 @@ export default function AwqatPage() {
       lang="fa"
       className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-10"
     >
-      <div className="mx-auto max-w-lg px-4 pt-4 sm:px-6 space-y-5">
+      <div className="mx-auto max-w-lg lg:max-w-5xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 space-y-6">
         {/* نوار بالا */}
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -65,6 +65,7 @@ export default function AwqatPage() {
           </p>
         </header>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 items-start">
         {/* ۱. بخش اول: کارت کامل تقویم و مناسبت‌ها */}
         {calendarInfo && (
           <section className="rounded-[28px] border border-purple-400/35 bg-[#140a2a]/95 p-5 shadow-2xl space-y-3">
@@ -177,8 +178,10 @@ export default function AwqatPage() {
           </div>
         </section>
         )}
+        </div>
       </div>
     </div>
   );
 }
+
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -33,7 +33,7 @@ export default function SadaghahPage() {
       lang="fa"
       className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-8"
     >
-      <div className="mx-auto max-w-lg px-4 pt-4 sm:px-6 space-y-5">
+      <div className="mx-auto max-w-lg lg:max-w-5xl px-4 pt-4 sm:px-6 space-y-5">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
@@ -177,3 +177,4 @@ export default function SadaghahPage() {
     </div>
   );
 }
+

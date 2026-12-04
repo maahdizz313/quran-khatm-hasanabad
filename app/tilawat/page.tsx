@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -300,7 +300,7 @@ export default function TilawatPage() {
       >
         {/* هدر ثابت فهرست سوره‌ها */}
         <header className="sticky top-0 z-30 border-b border-amber-400/25 bg-[#0e0521]/95 px-4 py-3 shadow-[0_8px_25px_rgba(0,0,0,0.75)] backdrop-blur-xl">
-          <div className="mx-auto max-w-2xl space-y-2.5">
+          <div className="mx-auto max-w-2xl lg:max-w-5xl space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <Link
                 href="/"
@@ -419,7 +419,7 @@ export default function TilawatPage() {
         </header>
 
         {/* لیست ۱۱۴ سوره قرآن */}
-        <main className="mx-auto max-w-2xl px-4 pt-4 sm:px-6">
+        <main className="mx-auto max-w-2xl lg:max-w-5xl px-4 pt-4 sm:px-6">
           {filteredSurahs.length === 0 ? (
             <div className="rounded-3xl border border-white/10 bg-[#140a2a] p-8 text-center text-xs font-bold text-purple-200">
               سوره‌ای با این نام یافت نشد.
@@ -494,7 +494,7 @@ export default function TilawatPage() {
           onClick={() => setIsDrawerOpen(false)}
         >
           <div
-            className="mx-auto max-w-2xl rounded-b-3xl border-b border-amber-400/40 bg-[#120726] p-4 shadow-2xl space-y-3"
+            className="mx-auto max-w-2xl lg:max-w-5xl rounded-b-3xl border-b border-amber-400/40 bg-[#120726] p-4 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -645,7 +645,7 @@ export default function TilawatPage() {
 
       {/* نوار بالای غیرثابت (با اسکرول به بالا می‌رود) */}
       <header className="border-b border-amber-400/20 bg-[#0e0521] px-3 py-3">
-        <div className="mx-auto max-w-2xl flex items-center justify-between gap-2 pl-28">
+        <div className="mx-auto max-w-2xl lg:max-w-5xl flex items-center justify-between gap-2 pl-28">
           <button
             type="button"
             onClick={() => {
@@ -672,7 +672,7 @@ export default function TilawatPage() {
       </header>
 
       {/* محتوای آیات با نشانگرهای پایان صفحه، حزب و جزء */}
-      <main className="mx-auto max-w-2xl px-4 pt-4 sm:px-6 space-y-4">
+      <main className="mx-auto max-w-2xl lg:max-w-5xl px-4 pt-4 sm:px-6 space-y-4">
         {loading ? (
           <div className="py-16 text-center">
             <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-pink-500" />
@@ -902,5 +902,6 @@ export default function TilawatPage() {
     </div>
   );
 }
+
 
 

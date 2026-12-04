@@ -267,7 +267,7 @@ export default function KhatmPage() {
       lang="fa"
       className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-10"
     >
-      <div className="mx-auto max-w-xl px-4 pt-4 sm:px-6 space-y-5">
+      <div className="mx-auto max-w-xl lg:max-w-5xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 space-y-5">
         {/* نوار بالا */}
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -283,8 +283,9 @@ export default function KhatmPage() {
           </span>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* کارت آمار ختم */}
-        <section className="rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#210f45] to-[#130829] p-4 shadow-xl space-y-3">
+        <section className="lg:col-span-4 rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#210f45] to-[#130829] p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-base sm:text-lg font-black text-white">
@@ -324,7 +325,7 @@ export default function KhatmPage() {
         </section>
 
         {/* کارت آیه سهم کاربر */}
-        <section className="rounded-[30px] border border-pink-400/35 bg-[#140a2a]/95 p-5 sm:p-6 shadow-2xl space-y-4">
+        <section className="lg:col-span-8 rounded-[30px] border border-pink-400/35 bg-[#140a2a]/95 p-5 sm:p-6 lg:p-8 shadow-2xl space-y-5">
           <div className="text-center">
             <span className="inline-block rounded-full border border-pink-400/30 bg-pink-500/15 px-3 py-1 text-[11px] font-extrabold text-pink-200">
               {isViewingPrevious ? "مشاهده آیه قبلی شما" : "آیه اختصاص‌یافته به شما"}
@@ -457,7 +458,9 @@ export default function KhatmPage() {
             </p>
           )}
         </section>
+        </div>
       </div>
     </div>
   );
 }
+

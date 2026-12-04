@@ -19,13 +19,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, duas: index });
   }
 
-  const customJsonPath = path.join(process.cwd(), "data", "duas", `${id.replace(/[^a-z0-9-_]/gi, "")}.json`);
+  const safeId = id.replace(/[^a-z0-9-_]/gi, "");
+  const customJsonPath = path.join(process.cwd(), "data", "duas", `${safeId}.json`);
   if (fs.existsSync(customJsonPath)) {
     try {
-      const raw = fs.readFileSync(customJsonPath, "utf8");
+      const raw = fs.readFileSync(customJsonPath, "utf8").replace(/^\uFEFF/, "");
       const parsed = JSON.parse(raw);
       return NextResponse.json({ success: true, dua: parsed });
-    } catch {
+    } catch (err) {
+      console.error("Dua JSON parse error:", err);
       return NextResponse.json({ success: false, message: "خطا در خواندن فایل دعا." }, { status: 500 });
     }
   }
