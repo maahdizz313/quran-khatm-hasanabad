@@ -83,6 +83,19 @@ function normalizeArabicPersian(text: string): string {
 export default function TilawatPage() {
   const [view, setView] = useState<"index" | "reader">("index");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [pageInput, setPageInput] = useState<string>("");
+  const [juzInput, setJuzInput] = useState<string>("");
+  const [hizbInput, setHizbInput] = useState<string>("");
+
+  const parseNumberInput = (val: string, min: number, max: number): number | null => {
+    const normalized = val
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[^\d]/g, "");
+    const num = Number(normalized);
+    if (!normalized || Number.isNaN(num) || num < min || num > max) return null;
+    return num;
+  };
 
   const [mode, setMode] = useState<NavMode>("surah");
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
@@ -351,69 +364,93 @@ export default function TilawatPage() {
             </div>
 
             {/* دسترسی سریع به صفحه، جزء و حزب از همان صفحه اول */}
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  const p = Number(e.target.value);
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const p = parseNumberInput(pageInput, 1, 604);
                   if (p) {
                     setMode("page");
                     void loadContent("page", { surah: 1, page: p, juz: 1, hizb: 1 });
                   }
                 }}
-                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-amber-200 outline-none focus:border-amber-400"
+                className="flex items-center overflow-hidden rounded-xl border border-amber-400/30 bg-black/55 focus-within:border-amber-400"
               >
-                <option value="" disabled>
-                  📄 انتخاب صفحه (۱ تا ۶۰۴)
-                </option>
-                {Array.from({ length: 604 }, (_, i) => i + 1).map((p) => (
-                  <option key={p} value={p}>
-                    صفحه {PERSIAN_DIGITS(p)}
-                  </option>
-                ))}
-              </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={pageInput}
+                  onChange={(e) => setPageInput(e.target.value)}
+                  placeholder={"\u0635\u0641\u062D\u0647 (\u06F1-\u06F6\u06F0\u06F4)"}
+                  className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-[11px] font-black text-amber-200 placeholder:text-amber-200/55 outline-none"
+                />
+                {parseNumberInput(pageInput, 1, 604) && (
+                  <button
+                    type="submit"
+                    className="shrink-0 bg-amber-500/25 px-2 py-2 text-[10px] font-black text-amber-200 hover:bg-amber-500/40"
+                  >
+                    {"\u2190"}
+                  </button>
+                )}
+              </form>
 
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  const j = Number(e.target.value);
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const j = parseNumberInput(juzInput, 1, 30);
                   if (j) {
                     setMode("juz");
                     void loadContent("juz", { surah: 1, page: 1, juz: j, hizb: 1 });
                   }
                 }}
-                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-cyan-200 outline-none focus:border-cyan-400"
+                className="flex items-center overflow-hidden rounded-xl border border-cyan-400/30 bg-black/55 focus-within:border-cyan-400"
               >
-                <option value="" disabled>
-                  📗 انتخاب جزء (۱ تا ۳۰)
-                </option>
-                {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
-                  <option key={j} value={j}>
-                    جزء {PERSIAN_DIGITS(j)}
-                  </option>
-                ))}
-              </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={juzInput}
+                  onChange={(e) => setJuzInput(e.target.value)}
+                  placeholder={"\u062C\u0632\u0621 (\u06F1-\u06F3\u06F0)"}
+                  className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-[11px] font-black text-cyan-200 placeholder:text-cyan-200/55 outline-none"
+                />
+                {parseNumberInput(juzInput, 1, 30) && (
+                  <button
+                    type="submit"
+                    className="shrink-0 bg-cyan-500/25 px-2 py-2 text-[10px] font-black text-cyan-200 hover:bg-cyan-500/40"
+                  >
+                    {"\u2190"}
+                  </button>
+                )}
+              </form>
 
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  const h = Number(e.target.value);
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const h = parseNumberInput(hizbInput, 1, 120);
                   if (h) {
                     setMode("hizb");
                     void loadContent("hizb", { surah: 1, page: 1, juz: 1, hizb: h });
                   }
                 }}
-                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-pink-200 outline-none focus:border-pink-400"
+                className="flex items-center overflow-hidden rounded-xl border border-pink-400/30 bg-black/55 focus-within:border-pink-400"
               >
-                <option value="" disabled>
-                  🔖 انتخاب حزب (۱ تا ۱۲۰)
-                </option>
-                {Array.from({ length: 120 }, (_, i) => i + 1).map((h) => (
-                  <option key={h} value={h}>
-                    حزب {PERSIAN_DIGITS(h)}
-                  </option>
-                ))}
-              </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={hizbInput}
+                  onChange={(e) => setHizbInput(e.target.value)}
+                  placeholder={"\u062D\u0632\u0628 (\u06F1-\u06F1\u06F2\u06F0)"}
+                  className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-[11px] font-black text-pink-200 placeholder:text-pink-200/55 outline-none"
+                />
+                {parseNumberInput(hizbInput, 1, 120) && (
+                  <button
+                    type="submit"
+                    className="shrink-0 bg-pink-500/25 px-2 py-2 text-[10px] font-black text-pink-200 hover:bg-pink-500/40"
+                  >
+                    {"\u2190"}
+                  </button>
+                )}
+              </form>
             </div>
           </div>
         </header>

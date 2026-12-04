@@ -277,12 +277,44 @@ export type MartyrEvent = {
   type: "birth" | "martyrdom";
 };
 
+const PERSIAN_HOLIDAYS = new Set([
+  "1/1", "1/2", "1/3", "1/4", "1/12", "1/13",
+  "3/14", "3/15",
+  "11/22",
+  "12/29",
+]);
+
+const HIJRI_HOLIDAYS = new Set([
+  "1/9", "1/10",
+  "2/20", "2/28", "2/30",
+  "3/17",
+  "6/3",
+  "7/13", "7/27",
+  "8/15",
+  "9/21",
+  "10/1", "10/2", "10/25",
+  "12/10", "12/18",
+]);
+
+const DAILY_ZIKR_LIST = [
+  "\u06CC\u0627 \u0630\u0627\u0644\u062C\u0644\u0627\u0644 \u0648 \u0627\u0644\u0627\u06A9\u0631\u0627\u0645",
+  "\u06CC\u0627 \u0642\u0627\u0636\u06CC \u0627\u0644\u062D\u0627\u062C\u0627\u062A",
+  "\u06CC\u0627 \u0627\u0631\u062D\u0645 \u0627\u0644\u0631\u0627\u062D\u0645\u06CC\u0646",
+  "\u06CC\u0627 \u062D\u06CC \u06CC\u0627 \u0642\u06CC\u0648\u0645",
+  "\u0644\u0627 \u0627\u0644\u0647 \u0627\u0644\u0627 \u0627\u0644\u0644\u0647 \u0627\u0644\u0645\u0644\u06A9 \u0627\u0644\u062D\u0642 \u0627\u0644\u0645\u0628\u06CC\u0646",
+  "\u0627\u0644\u0644\u0647\u0645 \u0635\u0644 \u0639\u0644\u06CC \u0645\u062D\u0645\u062F \u0648 \u0622\u0644 \u0645\u062D\u0645\u062F \u0648 \u0639\u062C\u0644 \u0641\u0631\u062C\u0647\u0645",
+  "\u06CC\u0627 \u0631\u0628 \u0627\u0644\u0639\u0627\u0644\u0645\u06CC\u0646",
+];
+
 export type TodayCalendarInfo = {
   persianFullText: string;
   hijriFullText: string;
   gregorianFullText: string;
   occasionText: string | null;
   martyrEvents: MartyrEvent[];
+  isHoliday: boolean;
+  dailyZikr: string;
+  weekdayName: string;
 };
 
 export function getTodayMartyrEvents(persianMonth: number, persianDay: number): MartyrEvent[] {
@@ -313,6 +345,7 @@ export function getTodayMartyrEvents(persianMonth: number, persianDay: number): 
 
 export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo {
   const weekday = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(date);
+  const dailyZikr = DAILY_ZIKR_LIST[date.getDay()] || DAILY_ZIKR_LIST[6];
 
   const pParts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
     year: "numeric",
@@ -324,6 +357,8 @@ export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo
   const pMonth = Number(pParts.find((p) => p.type === "month")?.value || 1);
   const pDay = Number(pParts.find((p) => p.type === "day")?.value || 1);
 
+  const iranHijriRefDate = new Date(date.getTime() - 86400000);
+
   let hYear = 1448;
   let hMonth = 1;
   let hDay = 1;
@@ -332,7 +367,7 @@ export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo
       year: "numeric",
       month: "numeric",
       day: "numeric",
-    }).formatToParts(date);
+    }).formatToParts(iranHijriRefDate);
     hYear = Number(hParts.find((p) => p.type === "year")?.value || 1448);
     hMonth = Number(hParts.find((p) => p.type === "month")?.value || 1);
     hDay = Number(hParts.find((p) => p.type === "day")?.value || 1);
@@ -341,7 +376,7 @@ export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo
       year: "numeric",
       month: "numeric",
       day: "numeric",
-    }).formatToParts(date);
+    }).formatToParts(iranHijriRefDate);
     hYear = Number(hParts.find((p) => p.type === "year")?.value || 1448);
     hMonth = Number(hParts.find((p) => p.type === "month")?.value || 1);
     hDay = Number(hParts.find((p) => p.type === "day")?.value || 1);
@@ -351,26 +386,31 @@ export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo
   const gMonth = date.getMonth() + 1;
   const gDay = date.getDate();
 
-  const persianFullText = `امروز ${weekday} ${PERSIAN_DIGITS(pDay)} ${PERSIAN_MONTHS[pMonth] || ""} ماه ${PERSIAN_DIGITS(pYear)}`;
-  const hijriFullText = `${PERSIAN_DIGITS(hDay)} ${HIJRI_MONTHS[hMonth] || ""} ${PERSIAN_DIGITS(hYear)} قمری`;
-  const gregorianFullText = `${PERSIAN_DIGITS(gDay)} ${GREGORIAN_MONTHS_FA[gMonth] || ""} ${PERSIAN_DIGITS(gYear)} میلادی`;
+  const persianFullText = `${weekday} ${PERSIAN_DIGITS(pDay)} ${PERSIAN_MONTHS[pMonth] || ""} ${PERSIAN_DIGITS(pYear)}`;
+  const hijriFullText = `${PERSIAN_DIGITS(hDay)} ${HIJRI_MONTHS[hMonth] || ""} ${PERSIAN_DIGITS(hYear)} \u0642\u0645\u0631\u06CC`;
+  const gregorianFullText = `${PERSIAN_DIGITS(gDay)} ${GREGORIAN_MONTHS_FA[gMonth] || ""} ${PERSIAN_DIGITS(gYear)} \u0645\u06CC\u0644\u0627\u062F\u06CC`;
 
-  const pOccasion = PERSIAN_OCCASIONS[`${pMonth}/${pDay}`];
-  let hOccasion = HIJRI_OCCASIONS[`${hMonth}/${hDay}`];
+  const pKey = `${pMonth}/${pDay}`;
+  const hKey = `${hMonth}/${hDay}`;
 
-  // تشخیص خودکار روز جهانی قدس (آخرین جمعه ماه مبارک رمضان)
+  const pOccasion = PERSIAN_OCCASIONS[pKey];
+  let hOccasion = HIJRI_OCCASIONS[hKey];
+
   if (hMonth === 9 && date.getDay() === 5 && hDay >= 23) {
     hOccasion = hOccasion
-      ? `${hOccasion} • روز جهانی قدس`
-      : "روز جهانی قدس (آخرین جمعه ماه مبارک رمضان)";
+      ? `${hOccasion} \u2022 \u0631\u0648\u0632 \u062C\u0647\u0627\u0646\u06CC \u0642\u062F\u0633`
+      : "\u0631\u0648\u0632 \u062C\u0647\u0627\u0646\u06CC \u0642\u062F\u0633 (\u0622\u062E\u0631\u06CC\u0646 \u062C\u0645\u0639\u0647 \u0645\u0627\u0647 \u0645\u0628\u0627\u0631\u06A9 \u0631\u0645\u0636\u0627\u0646)";
   }
 
   let occasionText: string | null = null;
   if (pOccasion && hOccasion) {
-    occasionText = `${hOccasion} • ${pOccasion}`;
+    occasionText = `${hOccasion} \u2022 ${pOccasion}`;
   } else {
     occasionText = hOccasion || pOccasion || null;
   }
+
+  const isHoliday =
+    date.getDay() === 5 || PERSIAN_HOLIDAYS.has(pKey) || HIJRI_HOLIDAYS.has(hKey);
 
   const martyrEvents = getTodayMartyrEvents(pMonth, pDay);
 
@@ -380,5 +420,8 @@ export function getTodayCalendarInfo(date: Date = new Date()): TodayCalendarInfo
     gregorianFullText,
     occasionText,
     martyrEvents,
+    isHoliday,
+    dailyZikr,
+    weekdayName: weekday,
   };
 }
