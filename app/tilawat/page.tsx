@@ -14,7 +14,12 @@ type ApiVerse = {
   ayah_number: number;
   arabic_text: string;
   translation: string | null;
+  page: number;
+  juz: number;
+  hizb: number;
 };
+
+type NavMode = "surah" | "page" | "juz" | "hizb";
 
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
@@ -49,7 +54,7 @@ const SURAH_NAMES = [
   "المسد", "الإخلاص", "الفلق", "الناس",
 ];
 
-const SURAH_AYAH_COUNTS = [
+const SURAH_VERSE_COUNTS = [
   0,
   7, 286, 200, 176, 120, 165, 206, 75, 129, 109,
   123, 111, 43, 52, 99, 128, 111, 110, 98, 135,
@@ -65,521 +70,837 @@ const SURAH_AYAH_COUNTS = [
   5, 4, 5, 6,
 ];
 
-function normalizePersian(text: string): string {
+function normalizeArabicPersian(text: string): string {
   return text
-    .trim()
-    .replace(/[أإآ]/g, "ا")
+    .replace(/[أإآٱ]/g, "ا")
     .replace(/ي/g, "ی")
     .replace(/ك/g, "ک")
-    .replace(/یاسین/g, "یس");
+    .replace(/ة/g, "ه")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .trim();
 }
 
 export default function TilawatPage() {
+  const [view, setView] = useState<"index" | "reader">("index");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const [mode, setMode] = useState<NavMode>("surah");
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
   const [targetAyah, setTargetAyah] = useState<number>(1);
+  const [selectedPage, setSelectedPage] = useState<number>(1);
+  const [selectedJuz, setSelectedJuz] = useState<number>(1);
+  const [selectedHizb, setSelectedHizb] = useState<number>(1);
 
-  // وضعیت باز بودن منوی انتخاب سوره (باکس سرچ داخل این منو باز می‌شود)
-  const [isSurahDropdownOpen, setIsSurahDropdownOpen] = useState(false);
-  const [surahSearchQuery, setSurahSearchQuery] = useState("");
+  // موقعیت زنده کاربر هنگام اسکرول
+  const [livePosition, setLivePosition] = useState<{
+    surah: number;
+    ayah: number;
+    page: number;
+    juz: number;
+    hizb: number;
+  }>({ surah: 1, ayah: 1, page: 1, juz: 1, hizb: 1 });
 
-  const [surahVerses, setSurahVerses] = useState<ApiVerse[]>([]);
-  const [loadingSurah, setLoadingSurah] = useState(false);
-  const [error, setError] = useState("");
+  const [verses, setVerses] = useState<ApiVerse[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
 
-  const [activeAyah, setActiveAyah] = useState<number | null>(null);
-  const [showTranslationMap, setShowTranslationMap] = useState<Record<number, boolean>>({});
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isPlayingTranslation, setIsPlayingTranslation] = useState(false);
-  const [playingVerseGlobal, setPlayingVerseGlobal] = useState<number | null>(null);
-
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [showTranslations, setShowTranslations] = useState<boolean>(true);
+  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
+  const [playingGlobalId, setPlayingGlobalId] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const translationAudioRef = useRef<HTMLAudioElement | null>(null);
-  const ayahRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsSurahDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (isSurahDropdownOpen) {
-      setTimeout(() => searchInputRef.current?.focus(), 60);
+  const stopAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
     }
-  }, [isSurahDropdownOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) audioRef.current.pause();
-      if (translationAudioRef.current) translationAudioRef.current.pause();
-    };
+    setPlayingGlobalId(null);
   }, []);
 
-  const filteredSurahs = useMemo(() => {
-    const all = SURAH_NAMES.slice(1).map((name, idx) => ({ num: idx + 1, name }));
-    const q = normalizePersian(surahSearchQuery);
-    if (!q) return all;
-    const engNum = q.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-    return all.filter(
-      (s) => normalizePersian(s.name).includes(q) || String(s.num) === engNum
-    );
-  }, [surahSearchQuery]);
+  const loadContent = useCallback(
+    async (
+      currentMode: NavMode,
+      params: { surah: number; page: number; juz: number; hizb: number },
+      scrollToAyah?: number
+    ) => {
+      stopAudio();
+      setView("reader");
+      setLoading(true);
+      setError("");
 
-  const loadCustomSurah = useCallback(async (surahNum: number, focusAyah: number) => {
-    setLoadingSurah(true);
-    setError("");
-    if (audioRef.current) audioRef.current.pause();
-    if (translationAudioRef.current) translationAudioRef.current.pause();
-    setIsPlaying(false);
-    setIsPlayingTranslation(false);
-    setPlayingVerseGlobal(null);
+      let query = "";
+      if (currentMode === "page") query = `mode=page&page=${params.page}`;
+      else if (currentMode === "juz") query = `mode=juz&juz=${params.juz}`;
+      else if (currentMode === "hizb") query = `mode=hizb&hizb=${params.hizb}`;
+      else query = `mode=surah&surah=${params.surah}`;
 
-    try {
-      const response = await fetch(`/api/verses/custom?surah=${surahNum}`, {
-        cache: "no-store",
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success || !Array.isArray(result.verses)) {
-        throw new Error(result.message || "بارگذاری سوره ناموفق بود.");
-      }
-      setSurahVerses(result.verses);
-      setActiveAyah(focusAyah);
-      setTimeout(() => {
-        const el = ayahRefs.current[focusAyah];
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
+      try {
+        const res = await fetch(`/api/verses/custom?${query}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || "خطا در دریافت آیات.");
         }
-      }, 150);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در بارگذاری سوره");
-    } finally {
-      setLoadingSurah(false);
-    }
-  }, []);
+        const loaded: ApiVerse[] = data.verses || [];
+        setVerses(loaded);
 
-  const playArabicForVerse = (targetVerse: ApiVerse) => {
-    if (translationAudioRef.current && isPlayingTranslation) {
-      translationAudioRef.current.pause();
-      setIsPlayingTranslation(false);
-    }
+        if (loaded.length > 0) {
+          const first = loaded[0];
+          setLivePosition({
+            surah: first.surah_number,
+            ayah: first.ayah_number,
+            page: first.page,
+            juz: first.juz,
+            hizb: first.hizb,
+          });
+          setSelectedSurah(first.surah_number);
+          setSelectedPage(first.page);
+          setSelectedJuz(first.juz);
+          setSelectedHizb(first.hizb);
+          setTargetAyah(scrollToAyah || first.ayah_number);
+        }
 
-    const surahStr = String(targetVerse.surah_number).padStart(3, "0");
-    const ayahStr = String(targetVerse.ayah_number).padStart(3, "0");
-    const audioUrl = `https://everyayah.com/data/Parhizgar_48kbps/${surahStr}${ayahStr}.mp3`;
+        setTimeout(() => {
+          if (scrollToAyah && currentMode === "surah") {
+            const el = document.getElementById(`ayah-${params.surah}-${scrollToAyah}`);
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+              return;
+            }
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }, 120);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "خطا در بارگذاری");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [stopAudio]
+  );
+
+  // ردیابی زنده اسکرول برای تشخیص اینکه کاربر الان در کدام صفحه، جزء، حزب و آیه است
+  useEffect(() => {
+    if (view !== "reader" || verses.length === 0) return;
+
+    let ticking = false;
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const elements = document.querySelectorAll<HTMLElement>("[data-verse-meta]");
+        const headerOffset = 220;
+        let activeEl: HTMLElement | null = null;
+
+        const atBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+
+        if (atBottom && elements.length > 0) {
+          activeEl = elements[elements.length - 1];
+        } else {
+          for (let i = 0; i < elements.length; i++) {
+            const rect = elements[i].getBoundingClientRect();
+            if (rect.top <= headerOffset) {
+              activeEl = elements[i];
+            } else {
+              if (!activeEl) activeEl = elements[i];
+              break;
+            }
+          }
+        }
+
+        if (activeEl) {
+          const s = Number(activeEl.dataset.surah);
+          const a = Number(activeEl.dataset.ayah);
+          const p = Number(activeEl.dataset.page);
+          const j = Number(activeEl.dataset.juz);
+          const h = Number(activeEl.dataset.hizb);
+
+          setLivePosition((prev) => {
+            if (
+              prev.surah === s &&
+              prev.ayah === a &&
+              prev.page === p &&
+              prev.juz === j &&
+              prev.hizb === h
+            ) {
+              return prev;
+            }
+            return { surah: s, ayah: a, page: p, juz: j, hizb: h };
+          });
+        }
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [view, verses]);
+
+  const toggleVerseAudio = (v: ApiVerse) => {
+    const surahStr = String(v.surah_number).padStart(3, "0");
+    const ayahStr = String(v.ayah_number).padStart(3, "0");
+    const url = `https://everyayah.com/data/Parhizgar_48kbps/${surahStr}${ayahStr}.mp3`;
 
     if (!audioRef.current) {
       audioRef.current = new Audio();
-      audioRef.current.onended = () => {
-        setIsPlaying(false);
-        setPlayingVerseGlobal(null);
-      };
+      audioRef.current.onended = () => setPlayingGlobalId(null);
       audioRef.current.onerror = () => {
-        setIsPlaying(false);
-        setPlayingVerseGlobal(null);
-        setError("در حال حاضر پخش صوتی در دسترس نیست؛ تلاوت متنی فعال است.");
+        setPlayingGlobalId(null);
+        setError("پخش صوتی این آیه در دسترس نیست.");
       };
     }
 
-    const isSamePlaying = isPlaying && playingVerseGlobal === targetVerse.global_number;
-
-    if (isSamePlaying) {
+    if (playingGlobalId === v.global_number) {
       audioRef.current.pause();
-      setIsPlaying(false);
-      setPlayingVerseGlobal(null);
+      setPlayingGlobalId(null);
     } else {
       setError("");
-      if (audioRef.current.src !== audioUrl) {
-        audioRef.current.src = audioUrl;
-      }
+      audioRef.current.src = url;
       audioRef.current
         .play()
-        .then(() => {
-          setIsPlaying(true);
-          setPlayingVerseGlobal(targetVerse.global_number);
-        })
+        .then(() => setPlayingGlobalId(v.global_number))
         .catch(() => {
-          setIsPlaying(false);
-          setPlayingVerseGlobal(null);
-          setError("در حال حاضر پخش صوتی در دسترس نیست؛ تلاوت متنی فعال است.");
+          setPlayingGlobalId(null);
+          setError("پخش صوتی این آیه در دسترس نیست.");
         });
     }
   };
 
-  const playTranslationForVerse = (targetVerse: ApiVerse) => {
-    if (audioRef.current && isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-
-    const surahStr = String(targetVerse.surah_number).padStart(3, "0");
-    const ayahStr = String(targetVerse.ayah_number).padStart(3, "0");
-    const translationAudioUrl = `https://everyayah.com/data/translations/Fooladvand_Hedayatfar_40Kbps/${surahStr}${ayahStr}.mp3`;
-
-    if (!translationAudioRef.current) {
-      translationAudioRef.current = new Audio();
-      translationAudioRef.current.onended = () => {
-        setIsPlayingTranslation(false);
-        setPlayingVerseGlobal(null);
-      };
-      translationAudioRef.current.onerror = () => {
-        setIsPlayingTranslation(false);
-        setPlayingVerseGlobal(null);
-        setError("در حال حاضر صوت ترجمه در دسترس نیست؛ متن ترجمه قابل مطالعه است.");
-      };
-    }
-
-    const isSamePlaying =
-      isPlayingTranslation && playingVerseGlobal === targetVerse.global_number;
-
-    if (isSamePlaying) {
-      translationAudioRef.current.pause();
-      setIsPlayingTranslation(false);
-      setPlayingVerseGlobal(null);
-    } else {
-      setError("");
-      if (translationAudioRef.current.src !== translationAudioUrl) {
-        translationAudioRef.current.src = translationAudioUrl;
-      }
-      translationAudioRef.current
-        .play()
-        .then(() => {
-          setIsPlayingTranslation(true);
-          setPlayingVerseGlobal(targetVerse.global_number);
-        })
-        .catch(() => {
-          setIsPlayingTranslation(false);
-          setPlayingVerseGlobal(null);
-          setError("در حال حاضر صوت ترجمه در دسترس نیست؛ متن ترجمه قابل مطالعه است.");
-        });
+  const scrollToSpecificAyah = (ayahNum: number) => {
+    setTargetAyah(ayahNum);
+    const el = document.getElementById(`ayah-${selectedSurah}-${ayahNum}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
 
-  const maxAyahForSelectedSurah = SURAH_AYAH_COUNTS[selectedSurah] || 1;
+  const filteredSurahs = useMemo(() => {
+    const q = normalizeArabicPersian(searchQuery);
+    const all = SURAH_NAMES.slice(1).map((name, idx) => ({
+      number: idx + 1,
+      name,
+      ayahCount: SURAH_VERSE_COUNTS[idx + 1] || 0,
+    }));
+    if (!q) return all;
+    return all.filter(
+      (s) =>
+        normalizeArabicPersian(s.name).includes(q) ||
+        String(s.number) === q ||
+        PERSIAN_DIGITS(s.number) === q
+    );
+  }, [searchQuery]);
 
-  return (
-    <div
-      dir="rtl"
-      lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950 pb-12"
-    >
-      <div className="mx-auto max-w-2xl px-4 pt-4 sm:px-6">
-        {/* نوار بالای صفحه */}
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-black text-purple-200 transition hover:border-amber-400/50 hover:bg-white/10 hover:text-white"
-          >
-            <span>→</span>
-            <span>بازگشت به صفحه اصلی</span>
-          </Link>
+  // نمای اول: فهرست ۱۱۴ سوره + باکس جستجو و دسترسی سریع به صفحه/جزء/حزب
+  if (view === "index") {
+    return (
+      <div
+        dir="rtl"
+        lang="fa"
+        className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-10"
+      >
+        {/* هدر ثابت فهرست سوره‌ها */}
+        <header className="sticky top-0 z-30 border-b border-amber-400/25 bg-[#0e0521]/95 px-4 py-3 shadow-[0_8px_25px_rgba(0,0,0,0.75)] backdrop-blur-xl">
+          <div className="mx-auto max-w-2xl space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-black text-purple-200 hover:text-white"
+              >
+                <span>→</span>
+                <span>بازگشت به خانه</span>
+              </Link>
 
-          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-[11px] font-extrabold text-amber-200">
-            مصحف تلاوت آزاد
-          </span>
-        </div>
+              <h1 className="text-sm sm:text-base font-black text-amber-300">
+                📖 قرآن کریم (۱۱۴ سوره)
+              </h1>
 
-        {/* عنوان صفحه */}
-        <header className="mb-5 text-center">
-          <h1 className="text-2xl font-black text-white sm:text-3xl">
-            تلاوت سوره و آیه دلخواه
-          </h1>
-          <p className="mt-1.5 text-xs text-purple-300/80 sm:text-sm">
-            سوره و آیه مورد نظر خود را انتخاب کنید؛ این بخش مستقل از ختم همگانی است.
-          </p>
-        </header>
-
-        {/* باکس انتخاب سوره (با سرچ بازشونده) و شماره آیه */}
-        <section className="rounded-[26px] border border-amber-400/35 bg-[#140a2a]/95 p-4 shadow-2xl sm:p-5 space-y-3.5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {/* ۱. انتخابگر سوره که با کلیک روی آن، باکس جستجو باز می‌شود */}
-            <div ref={dropdownRef} className="relative">
-              <label className="mb-1.5 block text-xs font-bold text-amber-300">
-                انتخاب سوره:
-              </label>
               <button
                 type="button"
-                onClick={() => setIsSurahDropdownOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-[#1d0f3d] px-3.5 py-2.5 text-right text-xs sm:text-sm font-black text-white transition hover:border-amber-400/60 focus:border-amber-400"
+                onClick={() =>
+                  void loadContent("page", {
+                    surah: 1,
+                    page: 1,
+                    juz: 1,
+                    hizb: 1,
+                  })
+                }
+                className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-black text-amber-200 hover:bg-amber-500/25"
               >
-                <span>
-                  {PERSIAN_DIGITS(selectedSurah)}. سوره مبارکه {SURAH_NAMES[selectedSurah]}
-                </span>
-                <span
-                  style={{
-                    transform: isSurahDropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.25s ease",
-                  }}
-                  className="text-[10px] text-amber-300"
-                >
-                  ▼
-                </span>
+                مصحف صفحه‌ای
               </button>
+            </div>
 
-              {isSurahDropdownOpen && (
-                <div className="absolute right-0 left-0 z-30 mt-1.5 overflow-hidden rounded-2xl border border-amber-400/45 bg-[#160b2e] shadow-[0_14px_35px_rgba(0,0,0,0.85)]">
-                  <div className="border-b border-white/10 p-2.5">
-                    <div className="relative">
-                      <input
-                        ref={searchInputRef}
-                        type="text"
-                        value={surahSearchQuery}
-                        onChange={(e) => setSurahSearchQuery(e.target.value)}
-                        placeholder="جستجو: مثلاً یس، بقره، واقعه یا ۳۶..."
-                        className="w-full rounded-xl border border-white/15 bg-black/50 py-2 pr-3 pl-8 text-xs font-bold text-white placeholder:text-purple-300/45 outline-none focus:border-amber-400"
-                      />
-                      {surahSearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSurahSearchQuery("")}
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-purple-300 hover:text-white"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
-                    {filteredSurahs.length > 0 ? (
-                      filteredSurahs.map((s) => {
-                        const isCurrent = s.num === selectedSurah;
-                        return (
-                          <button
-                            key={s.num}
-                            type="button"
-                            onClick={() => {
-                              setSelectedSurah(s.num);
-                              setTargetAyah(1);
-                              setIsSurahDropdownOpen(false);
-                              setSurahSearchQuery("");
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-right text-xs font-bold transition ${
-                              isCurrent
-                                ? "bg-amber-500/25 text-amber-200 border border-amber-400/40"
-                                : "text-purple-100 hover:bg-white/10"
-                            }`}
-                          >
-                            <span>
-                              {PERSIAN_DIGITS(s.num)}. {s.name}
-                            </span>
-                            <span className="text-[10px] text-purple-300/60">
-                              {PERSIAN_DIGITS(SURAH_AYAH_COUNTS[s.num])} آیه
-                            </span>
-                          </button>
-                        );
-                      })
-                    ) : (
-                      <p className="py-4 text-center text-xs text-purple-300/60">
-                        سوره‌ای با این نام یافت نشد.
-                      </p>
-                    )}
-                  </div>
-                </div>
+            {/* باکس جستجوی سوره */}
+            <div className="relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="🔍 جستجوی نام یا شماره سوره (مثلاً: یس، واقعه، بقره، ۳۶)..."
+                className="w-full rounded-2xl border border-amber-400/35 bg-[#1a0d36] px-4 py-2.5 text-xs sm:text-sm font-bold text-white placeholder:text-purple-300/50 outline-none focus:border-amber-400"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-purple-300 hover:text-white"
+                >
+                  ✕
+                </button>
               )}
             </div>
 
-            {/* ۲. انتخاب شماره آیه */}
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-amber-300">
-                شماره آیه (۱ تا {PERSIAN_DIGITS(maxAyahForSelectedSurah)}):
-              </label>
+            {/* دسترسی سریع به صفحه، جزء و حزب از همان صفحه اول */}
+            <div className="grid grid-cols-3 gap-2">
               <select
-                value={targetAyah}
-                onChange={(e) => setTargetAyah(Number(e.target.value))}
-                className="w-full rounded-xl border border-white/15 bg-[#1d0f3d] px-3.5 py-2.5 text-xs sm:text-sm font-black text-white outline-none focus:border-amber-400"
+                defaultValue=""
+                onChange={(e) => {
+                  const p = Number(e.target.value);
+                  if (p) {
+                    setMode("page");
+                    void loadContent("page", { surah: 1, page: p, juz: 1, hizb: 1 });
+                  }
+                }}
+                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-amber-200 outline-none focus:border-amber-400"
               >
-                {Array.from({ length: maxAyahForSelectedSurah }).map((_, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    آیه {PERSIAN_DIGITS(idx + 1)}
+                <option value="" disabled>
+                  📄 انتخاب صفحه (۱ تا ۶۰۴)
+                </option>
+                {Array.from({ length: 604 }, (_, i) => i + 1).map((p) => (
+                  <option key={p} value={p}>
+                    صفحه {PERSIAN_DIGITS(p)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const j = Number(e.target.value);
+                  if (j) {
+                    setMode("juz");
+                    void loadContent("juz", { surah: 1, page: 1, juz: j, hizb: 1 });
+                  }
+                }}
+                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-cyan-200 outline-none focus:border-cyan-400"
+              >
+                <option value="" disabled>
+                  📗 انتخاب جزء (۱ تا ۳۰)
+                </option>
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
+                  <option key={j} value={j}>
+                    جزء {PERSIAN_DIGITS(j)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const h = Number(e.target.value);
+                  if (h) {
+                    setMode("hizb");
+                    void loadContent("hizb", { surah: 1, page: 1, juz: 1, hizb: h });
+                  }
+                }}
+                className="rounded-xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] font-black text-pink-200 outline-none focus:border-pink-400"
+              >
+                <option value="" disabled>
+                  🔖 انتخاب حزب (۱ تا ۱۲۰)
+                </option>
+                {Array.from({ length: 120 }, (_, i) => i + 1).map((h) => (
+                  <option key={h} value={h}>
+                    حزب {PERSIAN_DIGITS(h)}
                   </option>
                 ))}
               </select>
             </div>
           </div>
+        </header>
+
+        {/* لیست ۱۱۴ سوره قرآن */}
+        <main className="mx-auto max-w-2xl px-4 pt-4 sm:px-6">
+          {filteredSurahs.length === 0 ? (
+            <div className="rounded-3xl border border-white/10 bg-[#140a2a] p-8 text-center text-xs font-bold text-purple-200">
+              سوره‌ای با این نام یافت نشد.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {filteredSurahs.map((s) => (
+                <button
+                  key={s.number}
+                  type="button"
+                  onClick={() => {
+                    setMode("surah");
+                    void loadContent("surah", {
+                      surah: s.number,
+                      page: 1,
+                      juz: 1,
+                      hizb: 1,
+                    });
+                  }}
+                  className="group flex items-center justify-between rounded-2xl border border-white/10 bg-gradient-to-l from-[#180c33] to-[#110724] p-3.5 text-right shadow-md transition hover:border-amber-400/55 hover:scale-[1.01] active:scale-[0.98]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 text-xs font-black text-amber-300 tabular-nums">
+                      {PERSIAN_DIGITS(s.number)}
+                    </span>
+                    <div>
+                      <div className="text-sm font-black text-white group-hover:text-amber-300 transition">
+                        سوره مبارکه {s.name}
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-bold text-purple-300/70">
+                        {PERSIAN_DIGITS(s.ayahCount)} آیه
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-black text-amber-300/75 group-hover:text-amber-300">
+                    تلاوت ←
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  // نمای دوم: صفحه مطالعه با نوار کنترل ثابت بالا (سوره، آیه، صفحه، جزء، حزب) + تشخیص زنده صفحه
+  return (
+    <div
+      dir="rtl"
+      lang="fa"
+      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-12"
+    >
+      {/* دکمه شناور جمع‌وجور در گوشه بالا برای باز کردن کشوی انتخابگر */}
+      <div className="fixed top-3 left-3 z-40">
+        <button
+          type="button"
+          onClick={() => setIsDrawerOpen((prev) => !prev)}
+          className="flex items-center gap-1.5 rounded-full border border-amber-400/55 bg-[#130829]/90 px-3.5 py-2 text-[11px] font-black text-amber-200 shadow-[0_6px_20px_rgba(0,0,0,0.85)] backdrop-blur-xl transition hover:border-amber-300 active:scale-95"
+        >
+          <span>ص {PERSIAN_DIGITS(livePosition.page)}</span>
+          <span className="text-white/30">•</span>
+          <span>آیه {PERSIAN_DIGITS(livePosition.ayah)}</span>
+          <span className="text-amber-400">{isDrawerOpen ? "▲" : "▼"}</span>
+        </button>
+      </div>
+
+      {/* پنجره کشویی انتخاب سوره، آیه، صفحه، جزء و حزب (بازشونده با کلیک) */}
+      {isDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm"
+          onClick={() => setIsDrawerOpen(false)}
+        >
+          <div
+            className="mx-auto max-w-2xl rounded-b-3xl border-b border-amber-400/40 bg-[#120726] p-4 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-amber-300">
+                🧭 ناوبری سریع مصحف (سوره {SURAH_NAMES[livePosition.surah]})
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-black text-purple-200 hover:text-white"
+              >
+                بستن ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-12 gap-2">
+              <select
+                value={livePosition.surah}
+                onChange={(e) => {
+                  const s = Number(e.target.value);
+                  setMode("surah");
+                  setIsDrawerOpen(false);
+                  void loadContent("surah", {
+                    surah: s,
+                    page: selectedPage,
+                    juz: selectedJuz,
+                    hizb: selectedHizb,
+                  });
+                }}
+                aria-label="انتخاب سوره"
+                className="col-span-7 rounded-xl border border-white/15 bg-[#1a0d36] px-2.5 py-2 text-xs font-black text-white outline-none focus:border-amber-400"
+              >
+                {SURAH_NAMES.slice(1).map((name, idx) => (
+                  <option key={idx + 1} value={idx + 1}>
+                    {PERSIAN_DIGITS(idx + 1)}. سوره {name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={livePosition.ayah}
+                onChange={(e) => {
+                  const a = Number(e.target.value);
+                  setIsDrawerOpen(false);
+                  if (mode === "surah") {
+                    scrollToSpecificAyah(a);
+                  } else {
+                    setMode("surah");
+                    void loadContent(
+                      "surah",
+                      {
+                        surah: livePosition.surah,
+                        page: selectedPage,
+                        juz: selectedJuz,
+                        hizb: selectedHizb,
+                      },
+                      a
+                    );
+                  }
+                }}
+                aria-label="انتخاب شماره آیه"
+                className="col-span-5 rounded-xl border border-pink-400/35 bg-[#1a0d36] px-2 py-2 text-xs font-black text-pink-200 outline-none focus:border-pink-400"
+              >
+                {Array.from(
+                  { length: SURAH_VERSE_COUNTS[livePosition.surah] || 1 },
+                  (_, i) => i + 1
+                ).map((a) => (
+                  <option key={a} value={a}>
+                    آیه {PERSIAN_DIGITS(a)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                value={livePosition.page}
+                onChange={(e) => {
+                  const p = Number(e.target.value);
+                  setMode("page");
+                  setIsDrawerOpen(false);
+                  void loadContent("page", {
+                    surah: selectedSurah,
+                    page: p,
+                    juz: selectedJuz,
+                    hizb: selectedHizb,
+                  });
+                }}
+                aria-label="انتخاب شماره صفحه"
+                className="rounded-xl border border-amber-400/35 bg-[#1a0d36] px-2 py-2 text-xs font-black text-amber-200 outline-none focus:border-amber-400"
+              >
+                {Array.from({ length: 604 }, (_, i) => i + 1).map((p) => (
+                  <option key={p} value={p}>
+                    صفحه {PERSIAN_DIGITS(p)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={livePosition.juz}
+                onChange={(e) => {
+                  const j = Number(e.target.value);
+                  setMode("juz");
+                  setIsDrawerOpen(false);
+                  void loadContent("juz", {
+                    surah: selectedSurah,
+                    page: selectedPage,
+                    juz: j,
+                    hizb: selectedHizb,
+                  });
+                }}
+                aria-label="انتخاب شماره جزء"
+                className="rounded-xl border border-cyan-400/35 bg-[#1a0d36] px-2 py-2 text-xs font-black text-cyan-200 outline-none focus:border-cyan-400"
+              >
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
+                  <option key={j} value={j}>
+                    جزء {PERSIAN_DIGITS(j)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={livePosition.hizb}
+                onChange={(e) => {
+                  const h = Number(e.target.value);
+                  setMode("hizb");
+                  setIsDrawerOpen(false);
+                  void loadContent("hizb", {
+                    surah: selectedSurah,
+                    page: selectedPage,
+                    juz: selectedJuz,
+                    hizb: h,
+                  });
+                }}
+                aria-label="انتخاب شماره حزب"
+                className="rounded-xl border border-purple-400/35 bg-[#1a0d36] px-2 py-2 text-xs font-black text-purple-200 outline-none focus:border-purple-400"
+              >
+                {Array.from({ length: 120 }, (_, i) => i + 1).map((h) => (
+                  <option key={h} value={h}>
+                    حزب {PERSIAN_DIGITS(h)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* نوار بالای غیرثابت (با اسکرول به بالا می‌رود) */}
+      <header className="border-b border-amber-400/20 bg-[#0e0521] px-3 py-3">
+        <div className="mx-auto max-w-2xl flex items-center justify-between gap-2 pl-28">
+          <button
+            type="button"
+            onClick={() => {
+              stopAudio();
+              setView("index");
+            }}
+            className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/25"
+          >
+            ☰ فهرست سوره‌ها
+          </button>
 
           <button
             type="button"
-            onClick={() => void loadCustomSurah(selectedSurah, targetAyah)}
-            className="w-full rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-pink-600 py-3 text-xs sm:text-sm font-black text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
+            onClick={() => setShowTranslations((prev) => !prev)}
+            className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-black transition ${
+              showTranslations
+                ? "border-emerald-400/50 bg-emerald-950/70 text-emerald-200"
+                : "border-white/15 bg-white/5 text-purple-200"
+            }`}
           >
-            نمایش و تلاوت سوره {SURAH_NAMES[selectedSurah]} (آیه {PERSIAN_DIGITS(targetAyah)}) 📖
+            {showTranslations ? "ترجمه ✓" : "ترجمه"}
           </button>
-        </section>
+        </div>
+      </header>
 
-        {/* نمایش آیات سوره به صورت اسکرولی */}
-        <section className="mt-5">
-          {loadingSurah ? (
-            <div className="flex flex-col items-center justify-center rounded-[26px] border border-white/10 bg-[#140a2a]/85 py-16 text-center">
-              <div className="h-12 w-12 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-pink-500" />
-              <p className="mt-4 text-xs sm:text-sm font-bold text-amber-200 animate-pulse">
-                در حال بارگذاری سوره مبارکه {SURAH_NAMES[selectedSurah]}...
-              </p>
-            </div>
-          ) : surahVerses.length > 0 ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#140a2a]/90 px-4 py-3">
-                <span className="text-sm font-black text-amber-300">
-                  سوره مبارکه {SURAH_NAMES[surahVerses[0].surah_number]}
-                </span>
-                <span className="text-xs font-bold text-purple-300/75">
-                  {PERSIAN_DIGITS(surahVerses.length)} آیه • روی هر آیه ضربه بزنید
-                </span>
-              </div>
+      {/* محتوای آیات با نشانگرهای پایان صفحه، حزب و جزء */}
+      <main className="mx-auto max-w-2xl px-4 pt-4 sm:px-6 space-y-4">
+        {loading ? (
+          <div className="py-16 text-center">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-pink-500" />
+            <p className="mt-3 text-xs font-bold text-purple-200">
+              در حال بارگذاری آیات نورانی...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-4 text-center text-xs text-red-200">
+            {error}
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {verses.map((v, index) => {
+              const surahName = SURAH_NAMES[v.surah_number] || "";
+              const isNewSurah =
+                index === 0 || verses[index - 1].surah_number !== v.surah_number;
+              const nextVerse = verses[index + 1];
 
+              // بررسی اتمام صفحه، حزب یا جزء بعد از این آیه
+              const pageEnded = !nextVerse || nextVerse.page !== v.page;
+              const hizbEnded = !nextVerse || nextVerse.hizb !== v.hizb;
+              const juzEnded = !nextVerse || nextVerse.juz !== v.juz;
 
-              <div className="space-y-3">
-                {surahVerses.map((v) => {
-                  const isSelected = activeAyah === v.ayah_number;
-                  const isTransOpen = Boolean(showTranslationMap[v.ayah_number]);
-                  const isThisAudioPlaying =
-                    isPlaying && playingVerseGlobal === v.global_number;
-                  const isThisTransPlaying =
-                    isPlayingTranslation && playingVerseGlobal === v.global_number;
+              const isPlayingThis = playingGlobalId === v.global_number;
 
-                  return (
-                    <div
-                      key={v.global_number}
-                      ref={(el) => {
-                        ayahRefs.current[v.ayah_number] = el;
-                      }}
-                      onClick={() =>
-                        setActiveAyah((prev) =>
-                          prev === v.ayah_number ? null : v.ayah_number
-                        )
-                      }
-                      className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all duration-200 ${
-                        isSelected
-                          ? "border-amber-400/80 bg-gradient-to-b from-purple-950/95 to-[#170c33] shadow-[0_0_24px_rgba(245,158,11,0.2)]"
-                          : "border-white/10 bg-[#140a2a]/85 hover:border-purple-400/40 hover:bg-[#190d35]"
-                      }`}
-                    >
-                      <p
-                        lang="ar"
-                        dir="rtl"
-                        className="text-right text-[1.6rem] leading-[2.5] text-white sm:text-[2rem]"
-                        style={{ fontFamily: ARABIC_FONT }}
-                      >
-                        {v.arabic_text}{" "}
-                        <span className="inline-block text-lg text-amber-400 sm:text-xl">
-                          ﴿{PERSIAN_DIGITS(v.ayah_number)}﴾
+              return (
+                <div key={v.global_number} className="space-y-3">
+                  {isNewSurah && (
+                    <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-950/50 via-[#1b0d38] to-amber-950/50 py-2.5 px-4 text-center shadow-md">
+                      <span className="text-sm sm:text-base font-black text-amber-300">
+                        ۞ سوره مبارکه {surahName} ۞
+                      </span>
+                    </div>
+                  )}
+
+                  <article
+                    id={`ayah-${v.surah_number}-${v.ayah_number}`}
+                    data-verse-meta="true"
+                    data-surah={v.surah_number}
+                    data-ayah={v.ayah_number}
+                    data-page={v.page}
+                    data-juz={v.juz}
+                    data-hizb={v.hizb}
+                    className="scroll-mt-44 rounded-3xl border border-white/10 bg-[#140a2a]/90 p-4 sm:p-5 shadow-lg space-y-3"
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-bold text-purple-300/80">
+                      <span>
+                        سوره {surahName} • آیه {PERSIAN_DIGITS(v.ayah_number)}{" "}
+                        <span className="text-amber-300/80">
+                          (ص {PERSIAN_DIGITS(v.page)})
                         </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleVerseAudio(v)}
+                        className={`rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                          isPlayingThis
+                            ? "border-emerald-400 bg-emerald-900/80 text-emerald-100"
+                            : "border-sky-400/30 bg-sky-950/60 text-sky-200 hover:border-sky-300"
+                        }`}
+                      >
+                        {isPlayingThis ? "توقف ⏸️" : "تلاوت 🎧"}
+                      </button>
+                    </div>
+
+                    <p
+                      lang="ar"
+                      dir="rtl"
+                      className="text-right text-2xl sm:text-3xl leading-[2.5] text-white"
+                      style={{ fontFamily: ARABIC_FONT }}
+                    >
+                      {v.arabic_text}{" "}
+                      <span className="text-lg text-amber-400">
+                        ﴿{PERSIAN_DIGITS(v.ayah_number)}﴾
+                      </span>
+                    </p>
+
+                    {showTranslations && v.translation && (
+                      <p className="border-t border-white/10 pt-2.5 text-right text-xs sm:text-sm leading-7 text-purple-100/90">
+                        {v.translation}
                       </p>
+                    )}
 
-                      {isSelected && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-3.5 border-t border-white/10 pt-3.5"
-                        >
-                          <AiTafsirPanel
-                            surahNumber={v.surah_number}
-                            ayahNumber={v.ayah_number}
-                            globalNumber={v.global_number}
-                            surahName={SURAH_NAMES[v.surah_number] || ""}
-                            arabicText={v.arabic_text}
-                            translation={v.translation}
-                            renderTrigger={(toggleTafsir, isTafsirOpen) => (
-                              <div className="grid grid-cols-3 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setShowTranslationMap((prev) => ({
-                                      ...prev,
-                                      [v.ayah_number]: !prev[v.ayah_number],
-                                    }))
-                                  }
-                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
-                                    isTransOpen
-                                      ? "border-pink-400/70 bg-pink-950/75 text-white"
-                                      : "border-purple-400/30 bg-purple-950/75 text-purple-200 hover:text-white"
-                                  }`}
-                                >
-                                  <span>ترجمه</span>
-                                  <span className="text-[9px] text-pink-400">
-                                    {isTransOpen ? "▲" : "▼"}
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={toggleTafsir}
-                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
-                                    isTafsirOpen
-                                      ? "border-cyan-400/80 bg-cyan-950/80 text-white"
-                                      : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:text-white"
-                                  }`}
-                                >
-                                  <span>تدبر</span>
-                                  <span>✨</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => playArabicForVerse(v)}
-                                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
-                                    isThisAudioPlaying
-                                      ? "border-emerald-400/70 bg-emerald-900/85 text-emerald-100"
-                                      : "border-sky-400/30 bg-sky-950/75 text-sky-200 hover:text-white"
-                                  }`}
-                                >
-                                  <span>{isThisAudioPlaying ? "توقف" : "پخش تلاوت"}</span>
-                                  <span>{isThisAudioPlaying ? "⏸️" : "🎧"}</span>
-                                </button>
-                              </div>
-                            )}
+                    <AiTafsirPanel
+                      surahNumber={v.surah_number}
+                      ayahNumber={v.ayah_number}
+                      globalNumber={v.global_number}
+                      surahName={surahName}
+                      arabicText={v.arabic_text}
+                      translation={v.translation}
+                      renderTrigger={(toggleTafsir, isTafsirOpen) => (
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={toggleTafsir}
+                            className={`rounded-xl border px-3 py-1 text-[11px] font-extrabold transition ${
+                              isTafsirOpen
+                                ? "border-cyan-400 bg-cyan-950 text-white"
+                                : "border-cyan-400/35 bg-cyan-950/50 text-cyan-200 hover:border-cyan-300"
+                            }`}
                           >
-                            {isTransOpen && (
-                              <div className="mt-3 rounded-xl border border-purple-500/25 bg-purple-950/65 p-3.5 text-right">
-                                <p className="text-xs sm:text-sm font-medium leading-[2.1] text-purple-100">
-                                  {v.translation || "ترجمه این آیه ثبت نشده است."}
-                                </p>
-                                <div className="mt-2.5 flex justify-center">
-                                  <button
-                                    type="button"
-                                    onClick={() => playTranslationForVerse(v)}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
-                                      isThisTransPlaying
-                                        ? "border-amber-400/70 bg-amber-900/80 text-amber-100"
-                                        : "border-pink-400/35 bg-pink-950/60 text-pink-200"
-                                    }`}
-                                  >
-                                    <span>
-                                      {isThisTransPlaying
-                                        ? "توقف صوت ترجمه"
-                                        : "پخش صوتی ترجمه"}
-                                    </span>
-                                    <span>{isThisTransPlaying ? "⏸️" : "🔊"}</span>
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </AiTafsirPanel>
+                            تدبر و تفسیر نور ✨
+                          </button>
+                        </div>
+                      )}
+                    />
+                  </article>
+
+                  {/* نشانگر پایان جزء، حزب یا صفحه */}
+                  {(juzEnded || hizbEnded || pageEnded) && (
+                    <div className="space-y-1.5 py-1">
+                      {juzEnded && (
+                        <div className="flex items-center gap-2 rounded-2xl border border-cyan-400/45 bg-cyan-950/55 px-4 py-2 text-center text-xs font-black text-cyan-200 shadow">
+                          <span className="h-px flex-1 bg-cyan-400/35" />
+                          <span>📗 پایان جزء {PERSIAN_DIGITS(v.juz)} قرآن کریم</span>
+                          <span className="h-px flex-1 bg-cyan-400/35" />
+                        </div>
+                      )}
+
+                      {hizbEnded && !juzEnded && (
+                        <div className="flex items-center gap-2 rounded-2xl border border-purple-400/40 bg-purple-950/55 px-4 py-1.5 text-center text-[11px] font-black text-purple-200">
+                          <span className="h-px flex-1 bg-purple-400/35" />
+                          <span>🔖 پایان حزب {PERSIAN_DIGITS(v.hizb)}</span>
+                          <span className="h-px flex-1 bg-purple-400/35" />
+                        </div>
+                      )}
+
+                      {pageEnded && (
+                        <div className="flex items-center gap-2 px-2 py-1 text-[11px] font-extrabold text-amber-300/90">
+                          <span className="h-px flex-1 bg-amber-400/30" />
+                          <span>📄 پایان صفحه {PERSIAN_DIGITS(v.page)}</span>
+                          <span className="h-px flex-1 bg-amber-400/30" />
                         </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-[26px] border border-white/10 bg-[#140a2a]/70 p-8 text-center text-xs leading-6 text-purple-200/75">
-              برای شروع، روی باکس <strong className="text-amber-300">«انتخاب سوره»</strong> در بالا ضربه بزنید، نام یا شماره سوره (مثلاً <strong className="text-white">یس</strong>) را جستجو و انتخاب کنید و سپس دکمه نمایش را بزنید.
-            </div>
-          )}
+                  )}
+                </div>
+              );
+            })}
 
-          {error && (
-            <p className="mt-4 rounded-2xl bg-red-950/60 border border-red-500/40 p-3 text-center text-xs font-medium text-red-200">
-              {error}
-            </p>
-          )}
-        </section>
-      </div>
+            {/* دکمه‌های پایین صفحه برای رفتن به بخش بعدی یا بازگشت به فهرست */}
+            <div className="flex items-center justify-between gap-2.5 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setView("index");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-black text-purple-200 hover:bg-white/10"
+              >
+                ☰ بازگشت به فهرست سوره‌ها
+              </button>
+
+              {mode === "page" && livePosition.page < 604 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void loadContent("page", {
+                      surah: selectedSurah,
+                      page: livePosition.page + 1,
+                      juz: selectedJuz,
+                      hizb: selectedHizb,
+                    })
+                  }
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-xs font-black text-white shadow-lg"
+                >
+                  صفحه بعدی ({PERSIAN_DIGITS(livePosition.page + 1)}) ←
+                </button>
+              )}
+
+              {mode === "juz" && livePosition.juz < 30 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void loadContent("juz", {
+                      surah: selectedSurah,
+                      page: selectedPage,
+                      juz: livePosition.juz + 1,
+                      hizb: selectedHizb,
+                    })
+                  }
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3 text-xs font-black text-white shadow-lg"
+                >
+                  جزء بعدی ({PERSIAN_DIGITS(livePosition.juz + 1)}) ←
+                </button>
+              )}
+
+              {mode === "hizb" && livePosition.hizb < 120 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void loadContent("hizb", {
+                      surah: selectedSurah,
+                      page: selectedPage,
+                      juz: selectedJuz,
+                      hizb: livePosition.hizb + 1,
+                    })
+                  }
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-600 py-3 text-xs font-black text-white shadow-lg"
+                >
+                  حزب بعدی ({PERSIAN_DIGITS(livePosition.hizb + 1)}) ←
+                </button>
+              )}
+
+              {mode === "surah" && livePosition.surah < 114 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void loadContent("surah", {
+                      surah: livePosition.surah + 1,
+                      page: selectedPage,
+                      juz: selectedJuz,
+                      hizb: selectedHizb,
+                    })
+                  }
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-xs font-black text-white shadow-lg"
+                >
+                  سوره بعدی ({SURAH_NAMES[livePosition.surah + 1]}) ←
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
+
 

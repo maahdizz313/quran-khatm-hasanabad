@@ -1,5 +1,6 @@
 ﻿import type { Metadata, Viewport } from "next";
 import InstallPwaBanner from "@/components/InstallPwaBanner";
+import BottomNav from "@/components/BottomNav";
 import "./globals.css";
 
 const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
@@ -99,9 +100,11 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
-        {children}
+        <div className="flex-1 pb-20">{children}</div>
+        <BottomNav />
         <InstallPwaBanner />
       </body>
     </html>
   );
 }
+
