@@ -1,4 +1,5 @@
 "use client";
+import NooraLogo from "@/components/NooraLogo";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,7 +29,7 @@ export default function DesktopNav() {
             🕌
           </span>
           <div className="leading-tight">
-            <div className="text-sm font-black text-white">آیه به آیه تا آسمان</div>
+            <div className="text-sm font-black text-white">نورا</div>
             <div className="text-[10px] font-bold text-amber-300/90">
               پایگاه بسیج حسن‌آباد خالصه
             </div>

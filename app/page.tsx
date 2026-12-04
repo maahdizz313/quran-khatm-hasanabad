@@ -1,4 +1,5 @@
 "use client";
+import NooraLogo from "@/components/NooraLogo";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -258,7 +259,7 @@ export default function HomePage() {
           <section className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-sm lg:text-base font-black text-amber-200">
-                بخش‌ها و خدمات کاربردی سوپراپلیکیشن
+                بخش‌ها و خدمات کاربردی سامانه جامع
               </h2>
               <a
                 href="https://eitaa.com/hasanabadchekhabar"

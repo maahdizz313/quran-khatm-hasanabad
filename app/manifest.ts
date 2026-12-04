@@ -1,8 +1,8 @@
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "آیه به آیه تا آسمان • ختم قرآن کریم",
+    name: "نورا • ختم قرآن کریم",
     short_name: "ختم قرآن",
     description: "پویش ختم آیه‌ای قرآن کریم • پایگاه بسیج شهیدان حسن‌آباد خالصه",
     start_url: "/",
