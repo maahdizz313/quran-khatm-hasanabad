@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS = [
   { href: "/", label: "خانه", icon: "🏠" },
   { href: "/tilawat", label: "قرآن", icon: "📖" },
-  { href: "/awqat", label: "اوقات شرعی", icon: "🕌" },
+  { href: "/awqat", label: "تقویم", icon: "🕌" },
   { href: "/dua", label: "ادعیه", icon: "🤲" },
   { href: "/ibadat", label: "ذکرشمار", icon: "📿" },
 ];
