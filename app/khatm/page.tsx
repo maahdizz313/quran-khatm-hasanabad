@@ -151,24 +151,44 @@ export default function KhatmPage() {
     void loadStats();
 
     const initSession = async () => {
+      requestInProgress.current = true;
       setLoadingVerse(true);
-      try {
-        const res = await fetch("/api/verses/history", { cache: "no-store" });
-        const data = await res.json();
-        const pastVerses: ApiVerse[] =
-          res.ok && data.success && Array.isArray(data.verses) ? data.verses : [];
+      setError("");
+      setShowTranslation(false);
 
-        if (pastVerses.length > 0) {
-          setVerseHistory(pastVerses);
-          setCurrentIndex(pastVerses.length - 1);
-          setLoadingVerse(false);
-        } else {
-          setLoadingVerse(false);
-          void getNextVerse();
+      try {
+        const [historyRes, nextRes] = await Promise.all([
+          fetch("/api/verses/history", { cache: "no-store" }).catch(() => null),
+          fetch("/api/verses/next", { method: "POST", cache: "no-store" }),
+        ]);
+
+        let pastVerses: ApiVerse[] = [];
+        if (historyRes && historyRes.ok) {
+          const historyData = await historyRes.json().catch(() => null);
+          if (historyData?.success && Array.isArray(historyData.verses)) {
+            pastVerses = historyData.verses;
+          }
         }
-      } catch {
+
+        const nextData = await nextRes.json();
+        if (!nextRes.ok || !nextData.success || !nextData.verse) {
+          throw new Error(nextData.message || "دریافت آیه جدید ناموفق بود.");
+        }
+
+        const newVerse = nextData.verse as ApiVerse;
+        const alreadyInHistory =
+          pastVerses.length > 0 &&
+          pastVerses[pastVerses.length - 1].assignment_id === newVerse.assignment_id;
+
+        const combined = alreadyInHistory ? pastVerses : [...pastVerses, newVerse];
+        setVerseHistory(combined);
+        setCurrentIndex(combined.length - 1);
+        setTimeout(() => void loadStats(), 250);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "خطا در دریافت آیه");
+      } finally {
+        requestInProgress.current = false;
         setLoadingVerse(false);
-        void getNextVerse();
       }
     };
 
