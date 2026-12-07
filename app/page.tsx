@@ -426,6 +426,35 @@ export default function HomePage() {
               </a>
             </div>
 
+            {/* بنر ویژه بازی رقابتی سفیران صبح */}
+            <Link
+              href="/safiran"
+              className="group relative flex items-center justify-between overflow-hidden rounded-2xl border-2 border-amber-400/50 bg-gradient-to-l from-amber-500/25 via-purple-900/60 to-emerald-950/50 px-3.5 py-2.5 shadow-[0_6px_20px_rgba(251,191,36,0.18)] transition hover:scale-[1.01] active:scale-98"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 bg-amber-500/20 text-xl shadow-inner group-hover:scale-110 transition-transform">
+                  🚀
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="truncate text-xs sm:text-sm font-black text-amber-200">
+                      {"پاسداران خیمه: عملیات فجر"}
+                    </h3>
+                    <span className="rounded-full bg-emerald-500/25 border border-emerald-400/40 px-1.5 py-0.2 text-[9px] font-black text-emerald-300">
+                      {"جدید"}
+                    </span>
+                  </div>
+                  <p className="truncate text-[10px] font-bold text-purple-100/80">
+                    {"بازی استراتژیک دفاع از خیمه نور • ویژه نوجوانان"}
+                  </p>
+                </div>
+              </div>
+
+              <span className="shrink-0 rounded-xl bg-amber-500/20 border border-amber-300/40 px-2.5 py-1 text-[10px] font-black text-amber-200 group-hover:bg-amber-400 group-hover:text-black transition">
+                {"ورود به بازی ←"}
+              </span>
+            </Link>
+
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
               {FEATURE_CARDS.map((card) => (
                 <Link
