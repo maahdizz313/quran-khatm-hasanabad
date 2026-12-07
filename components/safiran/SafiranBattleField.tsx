@@ -281,7 +281,20 @@ export default function SafiranBattleField({
   const draggingCardRef = useRef<DefenderType | null>(null);
   const [recycleMode, setRecycleMode] = useState(false);
   const [isPortraitMobile, setIsPortraitMobile] = useState(false);
+  const isPortraitMobileRef = useRef(false);
   const [desktopPhoneFrame, setDesktopPhoneFrame] = useState(false);
+
+  // تبدیل مختصات صفحه نمایش به مختصات داخلی کانتینر چرخیده (۹۰ درجه ساعتگرد)
+  const mapClientToStage = (clientX: number, clientY: number) => {
+    if (!isPortraitMobileRef.current || typeof window === "undefined") {
+      return { x: clientX, y: clientY };
+    }
+    const vw = window.innerWidth;
+    return {
+      x: clientY,
+      y: vw - clientX,
+    };
+  };
   const [defeatedCount, setDefeatedCount] = useState(0);
   const [ultimateCharge, setUltimateCharge] = useState(20);
 
@@ -402,7 +415,8 @@ export default function SafiranBattleField({
   useEffect(() => {
     const checkOrientation = () => {
       if (typeof window === "undefined") return;
-      const portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+      const portrait = window.innerWidth < 820 && window.innerHeight > window.innerWidth;
+      isPortraitMobileRef.current = portrait;
       setIsPortraitMobile(portrait);
     };
     checkOrientation();
@@ -1940,15 +1954,18 @@ export default function SafiranBattleField({
     if (!draggingCard) return;
 
     const handleWindowPointerMove = (e: PointerEvent) => {
-      setDragPos({ x: e.clientX, y: e.clientY });
+      const stagePt = mapClientToStage(e.clientX, e.clientY);
+      setDragPos(stagePt);
       const canvas = canvasRef.current;
       if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
+      const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
+      const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
+      const stageW = isPortraitMobileRef.current ? rect.height : rect.width;
+      const stageH = isPortraitMobileRef.current ? rect.width : rect.height;
 
-      if (px >= 0 && px <= rect.width && py >= 0 && py <= rect.height) {
+      if (px >= 0 && px <= stageW && py >= 0 && py <= stageH) {
         const { wx, wy } = unprojectGround(px, py);
         if (wx >= 0 && wx <= 1 && wy >= 0 && wy <= lanesCount) {
           hoverTileRef.current = {
@@ -1975,10 +1992,12 @@ export default function SafiranBattleField({
       }
 
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
+      const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
+      const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
+      const stageW = isPortraitMobileRef.current ? rect.height : rect.width;
+      const stageH = isPortraitMobileRef.current ? rect.width : rect.height;
 
-      if (px >= 0 && px <= rect.width && py >= 0 && py <= rect.height) {
+      if (px >= 0 && px <= stageW && py >= 0 && py <= stageH) {
         const { wx, wy } = unprojectGround(px, py);
         if (wx >= 0 && wx <= 1 && wy >= 0 && wy <= lanesCount) {
           const col = Math.min(colsCount - 1, Math.max(0, Math.floor(wx * colsCount)));
@@ -2054,8 +2073,8 @@ export default function SafiranBattleField({
     if (!canvas || !s.running) return;
 
     const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
+    const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
+    const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
 
     for (let i = s.orbs.length - 1; i >= 0; i--) {
       const orb = s.orbs[i];
@@ -2158,7 +2177,9 @@ export default function SafiranBattleField({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const { wx, wy } = unprojectGround(e.clientX - rect.left, e.clientY - rect.top);
+    const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
+    const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
+    const { wx, wy } = unprojectGround(px, py);
 
     if (wx >= 0 && wx <= 1 && wy >= 0 && wy <= lanesCount) {
       hoverTileRef.current = {
@@ -2201,8 +2222,23 @@ export default function SafiranBattleField({
   return (
     <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center bg-[#02040a] text-slate-100 select-none overflow-hidden">
       <div
+        style={
+          isPortraitMobile
+            ? {
+                position: "fixed",
+                top: 0,
+                left: "100vw",
+                width: "100vh",
+                height: "100vw",
+                transform: "rotate(90deg)",
+                transformOrigin: "top left",
+              }
+            : undefined
+        }
         className={
-          desktopPhoneFrame
+          isPortraitMobile
+            ? "flex flex-col overflow-hidden bg-[#050814]"
+            : desktopPhoneFrame
             ? "relative flex h-[410px] w-[880px] max-w-full flex-col overflow-hidden rounded-[2rem] border-4 border-slate-700 bg-[#050814] shadow-[0_0_80px_rgba(251,191,36,0.28)]"
             : "flex h-full w-full flex-col bg-[#050814]"
         }
@@ -2264,11 +2300,7 @@ export default function SafiranBattleField({
           </div>
         )}
 
-        {isPortraitMobile && (
-          <div className="bg-amber-500/20 border-b border-amber-400/40 px-3 py-1.5 text-center text-[11px] font-black text-amber-200">
-            {"📱 برای دید کامل سه‌بعدی، گوشی را افقی (Landscape) بچرخانید"}
-          </div>
-        )}
+
 
         <div className="flex items-center justify-between gap-2 border-b border-amber-400/30 bg-[#0b132b]/95 px-3 py-1.5 backdrop-blur-md">
           <div className="flex items-center gap-2">
@@ -2363,7 +2395,7 @@ export default function SafiranBattleField({
                       setRecycleMode(false);
                       draggingCardRef.current = key;
                       setDraggingCard(key);
-                      setDragPos({ x: e.clientX, y: e.clientY });
+                      setDragPos(mapClientToStage(e.clientX, e.clientY));
                     }}
                     className={`flex w-full flex-col items-center rounded-xl border-2 p-1 text-center transition-all touch-none select-none ${
                       isBeingDragged
