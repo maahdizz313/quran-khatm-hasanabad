@@ -292,7 +292,7 @@ export default function SafiranBattleField({
         walkPhase: 0,
         armDetached: false,
       },
-    ],
+    ] as EnemyUnit[],
     projectiles: [] as Projectile3D[],
     particles: [] as Particle3D[],
     orbs: [] as NoorOrb3D[],
