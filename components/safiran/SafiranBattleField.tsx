@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MissionConfig } from "@/lib/safiran-missions";
 import { DefenderSvg } from "./SafiranArt";
+import { safiranAudio } from "@/lib/safiran-audio";
 import {
   drawDetailedDefender,
   drawDetailedEnemy,
@@ -272,19 +273,21 @@ export default function SafiranBattleField({
   }, [mission.id]);
 
   const [showStoryIntro, setShowStoryIntro] = useState<boolean>(true);
-  const [tutorialStep, setTutorialStep] = useState<0 | 1 | 2>(isFirstTime ? 1 : 0);
+  const [tutorialStep, setTutorialStep] = useState<0 | 1 | 2>(0);
   const [energy, setEnergy] = useState(110);
   const [tentHp, setTentHp] = useState(100);
   const [score, setScore] = useState(initialScore);
+  const [selectedCard, setSelectedCard] = useState<DefenderType>("torch");
   const [draggingCard, setDraggingCard] = useState<DefenderType | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const draggingCardRef = useRef<DefenderType | null>(null);
   const [recycleMode, setRecycleMode] = useState(false);
   const [isPortraitMobile, setIsPortraitMobile] = useState(false);
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 800, h: 400 });
   const isPortraitMobileRef = useRef(false);
   const [desktopPhoneFrame, setDesktopPhoneFrame] = useState(false);
 
-  // تبدیل مختصات صفحه نمایش به مختصات داخلی کانتینر چرخیده (۹۰ درجه ساعتگرد)
+  // تبدیل دقیق مختصات لمس صفحه به مختصات داخلی کانتینر چرخیده (۹۰ درجه ساعتگرد)
   const mapClientToStage = (clientX: number, clientY: number) => {
     if (!isPortraitMobileRef.current || typeof window === "undefined") {
       return { x: clientX, y: clientY };
@@ -323,19 +326,21 @@ export default function SafiranBattleField({
     const { top, bottom } = getBoardVerticalBounds(H, lanes);
 
     const normDepth = wy / Math.max(1, lanes);
-    const basePersp = lanes === 1 ? 0.94 : 0.88;
-    const spanPersp = lanes === 1 ? 0.10 : 0.18;
+    const basePersp = lanes === 1 ? 0.92 : 0.86;
+    const spanPersp = lanes === 1 ? 0.08 : 0.16;
     const persp = basePersp + normDepth * spanPersp;
 
     const screenYBase = top + normDepth * (bottom - top);
-    const maxSpanW = Math.min(W * 0.64, 520);
+    const maxSpanW = Math.min(W * 0.68, 520);
     const rowW = maxSpanW * persp;
     const rowStartX = W * 0.46 - rowW * 0.46;
 
+    // مقیاس متناسب با ارتفاع صفحه (H) تا کاراکترها در گوشی کشیده یا بزرگ نشوند
+    const heightFactor = Math.min(1.08, Math.max(0.76, H / 365));
     const screenX = rowStartX + wx * rowW;
-    const screenY = screenYBase - wz * persp;
+    const screenY = screenYBase - wz * persp * heightFactor;
 
-    return { x: screenX, y: screenY, scale: persp * 1.15 };
+    return { x: screenX, y: screenY, scale: persp * heightFactor };
   };
 
   const unprojectGround = (px: number, py: number) => {
@@ -345,11 +350,11 @@ export default function SafiranBattleField({
     const normDepth = (py - top) / Math.max(1, bottom - top);
     const wy = normDepth * lanes;
 
-    const basePersp = lanes === 1 ? 0.94 : 0.88;
-    const spanPersp = lanes === 1 ? 0.10 : 0.18;
+    const basePersp = lanes === 1 ? 0.92 : 0.86;
+    const spanPersp = lanes === 1 ? 0.08 : 0.16;
     const persp = basePersp + normDepth * spanPersp;
 
-    const maxSpanW = Math.min(W * 0.64, 520);
+    const maxSpanW = Math.min(W * 0.68, 520);
     const rowW = maxSpanW * persp;
     const rowStartX = W * 0.46 - rowW * 0.46;
     const wx = (px - rowStartX) / Math.max(1, rowW);
@@ -415,9 +420,12 @@ export default function SafiranBattleField({
   useEffect(() => {
     const checkOrientation = () => {
       if (typeof window === "undefined") return;
-      const portrait = window.innerWidth < 820 && window.innerHeight > window.innerWidth;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const portrait = vw < 820 && vh > vw;
       isPortraitMobileRef.current = portrait;
       setIsPortraitMobile(portrait);
+      setViewportSize({ w: vw, h: vh });
     };
     checkOrientation();
     window.addEventListener("resize", checkOrientation);
@@ -823,17 +831,15 @@ export default function SafiranBattleField({
       lastTime = now;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
-      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(300, canvas.clientWidth);
+      const H = Math.max(180, canvas.clientHeight);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const targetW = Math.max(300, Math.floor(rect.width * dpr));
-      const targetH = Math.max(180, Math.floor(rect.height * dpr));
+      const targetW = Math.floor(W * dpr);
+      const targetH = Math.floor(H * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
       }
-
-      const W = rect.width;
-      const H = rect.height;
       cameraRef.current = { W, H, lanes: lanesCount, cols: colsCount };
 
       const s = simRef.current;
@@ -867,7 +873,7 @@ export default function SafiranBattleField({
               s.waveFlash = 0.65;
               spawn3DShockwave(tileWx, tileWy, "#f97316", 68);
               spawn3DParticles(tileWx, tileWy, 16, "#fde047", 26);
-              playTone("boom");
+              safiranAudio.play("boom");
 
               for (let ei = s.enemies.length - 1; ei >= 0; ei--) {
                 const en = s.enemies[ei];
@@ -915,7 +921,7 @@ export default function SafiranBattleField({
                   s.score += pts;
                   s.ultimateCharge = Math.min(100, s.ultimateCharge + 12);
                   addFloating(en.lane, en.x, `+${PERSIAN_DIGITS(pts)}`, "#6ee7b7");
-                  playTone("boom");
+                  safiranAudio.play("boom");
                 }
               }
             }
@@ -1100,6 +1106,16 @@ export default function SafiranBattleField({
               (def.type === "torch" ? 22 : def.type === "ilm" ? 20 : 34) *
               (1 + (def.level - 1) * 0.42);
 
+            if (projColor === "super") {
+              safiranAudio.play("shoot_super");
+            } else if (projColor === "ilm") {
+              safiranAudio.play("shoot_ilm");
+            } else if (projColor === "cyan") {
+              safiranAudio.play("shoot_lightning");
+            } else {
+              safiranAudio.play("shoot_torch");
+            }
+
             for (const tLane of targetLanes) {
               s.projectiles.push({
                 id: nextEntityId.current++,
@@ -1128,8 +1144,19 @@ export default function SafiranBattleField({
             const wasAboveHalf = target.hp > target.maxHp * 0.5;
             const dmg = Math.round(proj.damage);
             target.hp -= dmg;
+            if (proj.color === "super") {
+              safiranAudio.play("hit_super");
+            } else if (proj.color === "ilm") {
+              safiranAudio.play("hit_ilm");
+            } else if (proj.color === "cyan") {
+              safiranAudio.play("hit_lightning");
+            } else {
+              safiranAudio.play("hit_torch");
+            }
+
             if (wasAboveHalf && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
               spawnDetachedArm(target.x / 100, target.lane + 0.5, target.kind);
+              safiranAudio.play("limb_detach");
               addFloating(target.lane, target.x, "💥 قطع دست!", "#fda4af");
             }
             target.hitFlash = 0.18;
@@ -1175,7 +1202,7 @@ export default function SafiranBattleField({
               spawn3DParticles(target.x / 100, target.lane + 0.5, 16, "#fb7185", target.kind === "boss" ? 20 : 12);
               spawn3DShockwave(target.x / 100, target.lane + 0.5, "#fbbf24", target.kind === "boss" ? 64 : 38);
               addFloating(target.lane, target.x, `+${PERSIAN_DIGITS(pts)}`, "#fef08a");
-              playTone("boom");
+              safiranAudio.play("boom");
             }
             continue;
           }
@@ -1199,7 +1226,7 @@ export default function SafiranBattleField({
               spawn3DShockwave(en.x / 100, en.lane + 0.5, "#38bdf8", 44);
               spawn3DParticles(en.x / 100, en.lane + 0.5, 16, "#fde047", 14);
               addFloating(en.lane, en.x, `🏹 +${PERSIAN_DIGITS(pts)}`, "#7dd3fc");
-              playTone("boom");
+              safiranAudio.play("boom");
             }
           }
 
@@ -1242,7 +1269,7 @@ export default function SafiranBattleField({
               if (dIdx !== -1) s.defenders.splice(dIdx, 1);
               spawn3DParticles((blockingDef.col + 0.5) / colsCount, blockingDef.lane + 0.5, 16, "#f43f5e", 14);
               spawn3DShockwave((blockingDef.col + 0.5) / colsCount, blockingDef.lane + 0.5, "#f43f5e", 40);
-              playTone("boom");
+              safiranAudio.play("boom");
             }
           } else {
             en.x += effSpeed * dt;
@@ -1257,7 +1284,7 @@ export default function SafiranBattleField({
               s.screenShake = 8;
               spawn3DShockwave(0.98, en.lane + 0.5, "#fde047", 54);
               addFloating(en.lane, 90, "🏹 تیر توبه شلیک شد!", "#fde047");
-              playTone("noorWave");
+              safiranAudio.play("noorWave");
               if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([35, 25, 45]);
               continue;
             }
@@ -1275,7 +1302,7 @@ export default function SafiranBattleField({
               s.screenShake = 8;
               spawn3DShockwave(1.06, en.lane + 0.5, "#f43f5e", 52);
               addFloating(en.lane, 94, `-${PERSIAN_DIGITS(damageToTent)}٪`, "#fda4af");
-              playTone("lose");
+              safiranAudio.play("lose");
               if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(120);
 
               if (s.tentHp <= 0) {
@@ -1291,7 +1318,7 @@ export default function SafiranBattleField({
         if (s.running && !anyArrowFiring && s.spawnedCount >= mission.wavesCount && s.enemies.length === 0) {
           s.running = false;
           const bonus = Math.round(s.tentHp * 3 + s.energy);
-          playTone("win");
+          safiranAudio.play("win");
           onWin(Math.floor(s.score + bonus));
         }
       }
@@ -1854,7 +1881,7 @@ export default function SafiranBattleField({
       }
       ctx.globalAlpha = 1;
 
-      ctx.font = "bold 12px Tahoma, sans-serif";
+      const activeFont = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily || "sans-serif" : "sans-serif"; ctx.font = `700 12px ${activeFont}`;
       ctx.textAlign = "center";
       for (const ft of s.floatingTexts) {
         const fPos = project3D(ft.x / 100, ft.lane + 0.5, ft.zOffset);
@@ -1930,7 +1957,7 @@ export default function SafiranBattleField({
 
       // برچسب شماره مرحله
       ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 10px Tahoma, sans-serif";
+      ctx.font = `700 10px ${typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily || "sans-serif" : "sans-serif"}`;
       ctx.textAlign = "right";
       ctx.fillText(`مرحله ${PERSIAN_DIGITS(mission.id)}`, progX - 8, progY + 10);
 
@@ -1947,7 +1974,7 @@ export default function SafiranBattleField({
     if (tutorialStep === 0) {
       simRef.current.paused = false;
     }
-    playTone("place");
+    safiranAudio.play("place");
   };
 
   useEffect(() => {
@@ -1960,10 +1987,14 @@ export default function SafiranBattleField({
       if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
-      const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
-      const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
-      const stageW = isPortraitMobileRef.current ? rect.height : rect.width;
-      const stageH = isPortraitMobileRef.current ? rect.width : rect.height;
+      const stageW = canvas.clientWidth;
+      const stageH = canvas.clientHeight;
+      const px = isPortraitMobileRef.current
+        ? ((e.clientY - rect.top) / Math.max(1, rect.height)) * stageW
+        : e.clientX - rect.left;
+      const py = isPortraitMobileRef.current
+        ? ((rect.right - e.clientX) / Math.max(1, rect.width)) * stageH
+        : e.clientY - rect.top;
 
       if (px >= 0 && px <= stageW && py >= 0 && py <= stageH) {
         const { wx, wy } = unprojectGround(px, py);
@@ -1992,10 +2023,14 @@ export default function SafiranBattleField({
       }
 
       const rect = canvas.getBoundingClientRect();
-      const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
-      const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
-      const stageW = isPortraitMobileRef.current ? rect.height : rect.width;
-      const stageH = isPortraitMobileRef.current ? rect.width : rect.height;
+      const stageW = canvas.clientWidth;
+      const stageH = canvas.clientHeight;
+      const px = isPortraitMobileRef.current
+        ? ((e.clientY - rect.top) / Math.max(1, rect.height)) * stageW
+        : e.clientX - rect.left;
+      const py = isPortraitMobileRef.current
+        ? ((rect.right - e.clientX) / Math.max(1, rect.width)) * stageH
+        : e.clientY - rect.top;
 
       if (px >= 0 && px <= stageW && py >= 0 && py <= stageH) {
         const { wx, wy } = unprojectGround(px, py);
@@ -2019,7 +2054,7 @@ export default function SafiranBattleField({
                 spawn3DParticles(tileWx, tileWy, 18, "#facc15", 12);
                 addFloating(lane, (col + 0.5) * colStepPct, `⬆ سطح ${PERSIAN_DIGITS(existing.level)}`, "#a7f3d0");
                 setEnergy(Math.floor(s.energy));
-                playTone("upgrade");
+                safiranAudio.play("upgrade");
               }
             }
           } else {
@@ -2047,7 +2082,7 @@ export default function SafiranBattleField({
               }
 
               setEnergy(Math.floor(s.energy));
-              playTone("place");
+              safiranAudio.play("place");
               if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(14);
             }
           }
@@ -2073,8 +2108,14 @@ export default function SafiranBattleField({
     if (!canvas || !s.running) return;
 
     const rect = canvas.getBoundingClientRect();
-    const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
-    const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
+    const stageW = canvas.clientWidth;
+    const stageH = canvas.clientHeight;
+    const px = isPortraitMobileRef.current
+      ? ((e.clientY - rect.top) / Math.max(1, rect.height)) * stageW
+      : e.clientX - rect.left;
+    const py = isPortraitMobileRef.current
+      ? ((rect.right - e.clientX) / Math.max(1, rect.width)) * stageH
+      : e.clientY - rect.top;
 
     for (let i = s.orbs.length - 1; i >= 0; i--) {
       const orb = s.orbs[i];
@@ -2085,7 +2126,7 @@ export default function SafiranBattleField({
         spawn3DParticles(orb.x / 100, orb.lane + 0.5, 16, "#facc15", 12);
         spawn3DShockwave(orb.x / 100, orb.lane + 0.5, "#fde047", 36);
         addFloating(orb.lane, orb.x, `✨ +${PERSIAN_DIGITS(orb.value)}`, "#fef08a");
-        playTone("upgrade");
+        safiranAudio.play("upgrade");
         setEnergy(Math.floor(s.energy));
         return;
       }
@@ -2103,7 +2144,7 @@ export default function SafiranBattleField({
         }
         en.hitFlash = 0.16;
         spawn3DParticles(en.x / 100, en.lane + 0.5, 16, "#38bdf8", 8);
-        playTone("zap");
+        safiranAudio.play("zap");
         if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(10);
 
         if (tutorialStep === 2) {
@@ -2120,7 +2161,7 @@ export default function SafiranBattleField({
           s.ultimateCharge = Math.min(100, s.ultimateCharge + (en.kind === "boss" ? 35 : 12));
           spawn3DShockwave(en.x / 100, en.lane + 0.5, "#38bdf8", 40);
           addFloating(en.lane, en.x, `⚡ +${PERSIAN_DIGITS(pts)}`, "#bae6fd");
-          playTone("boom");
+          safiranAudio.play("boom");
         } else {
           addFloating(en.lane, en.x, "⚡", "#fef08a");
         }
@@ -2147,7 +2188,7 @@ export default function SafiranBattleField({
           addFloating(lane, (col + 0.5) * colStepPct, `♻ +${PERSIAN_DIGITS(refund)}`, "#a7f3d0");
           setRecycleMode(false);
           setEnergy(Math.floor(s.energy));
-          playTone("place");
+          safiranAudio.play("place");
           return;
         }
 
@@ -2163,12 +2204,35 @@ export default function SafiranBattleField({
         spawn3DParticles(tileWx, tileWy, 18, "#facc15", 12);
         addFloating(lane, (col + 0.5) * colStepPct, `⬆ سطح ${PERSIAN_DIGITS(existing.level)}`, "#a7f3d0");
         setEnergy(Math.floor(s.energy));
-        playTone("upgrade");
+        safiranAudio.play("upgrade");
         return;
       }
 
       if (recycleMode) {
         setRecycleMode(false);
+        return;
+      }
+
+      // پشتیبانی از کاشت با لمس مستقیم خانه خالی (علاوه بر کشیدن و رها کردن) برای موبایل
+      const spec = DEFENDER_CATALOG[selectedCard];
+      if (s.energy >= spec.cost) {
+        s.energy -= spec.cost;
+        s.defenders.push({
+          id: `${lane}-${col}-${Date.now()}`,
+          lane,
+          col,
+          type: selectedCard,
+          level: 1,
+          hp: spec.maxHp,
+          maxHp: spec.maxHp,
+          cooldown: 0.25,
+          recoil: 0,
+          fuseTimer: selectedCard === "isar" ? 0.35 : undefined,
+        });
+        spawn3DShockwave(tileWx, tileWy, spec.accentColor, 34);
+        spawn3DParticles(tileWx, tileWy, 14, spec.accentColor, 10);
+        setEnergy(Math.floor(s.energy));
+        safiranAudio.play("place");
       }
     }
   };
@@ -2177,8 +2241,14 @@ export default function SafiranBattleField({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const px = isPortraitMobileRef.current ? e.clientY - rect.top : e.clientX - rect.left;
-    const py = isPortraitMobileRef.current ? rect.right - e.clientX : e.clientY - rect.top;
+    const stageW = canvas.clientWidth;
+    const stageH = canvas.clientHeight;
+    const px = isPortraitMobileRef.current
+      ? ((e.clientY - rect.top) / Math.max(1, rect.height)) * stageW
+      : e.clientX - rect.left;
+    const py = isPortraitMobileRef.current
+      ? ((rect.right - e.clientX) / Math.max(1, rect.width)) * stageH
+      : e.clientY - rect.top;
     const { wx, wy } = unprojectGround(px, py);
 
     if (wx >= 0 && wx <= 1 && wy >= 0 && wy <= lanesCount) {
@@ -2199,7 +2269,7 @@ export default function SafiranBattleField({
     s.waveFlash = 1;
     s.screenShake = 10;
     setUltimateCharge(0);
-    playTone("noorWave");
+    safiranAudio.play("noorWave");
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([40, 30, 60]);
 
     for (let i = s.enemies.length - 1; i >= 0; i--) {
@@ -2227,9 +2297,9 @@ export default function SafiranBattleField({
             ? {
                 position: "fixed",
                 top: 0,
-                left: "100vw",
-                width: "100vh",
-                height: "100vw",
+                left: `${viewportSize.w}px`,
+                width: `${viewportSize.h}px`,
+                height: `${viewportSize.w}px`,
                 transform: "rotate(90deg)",
                 transformOrigin: "top left",
               }
@@ -2302,7 +2372,7 @@ export default function SafiranBattleField({
 
 
 
-        <div className="flex items-center justify-between gap-2 border-b border-amber-400/30 bg-[#0b132b]/95 px-3 py-1.5 backdrop-blur-md">
+        <div className="flex items-center justify-between gap-1.5 border-b border-amber-400/30 bg-[#0b132b]/95 px-2 py-1 sm:px-3 sm:py-1.5 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <span className="rounded-xl border border-amber-400/50 bg-gradient-to-b from-amber-500/30 to-amber-900/40 px-2.5 py-1 text-xs font-black text-amber-300 tabular-nums">
               {"✨ "}{PERSIAN_DIGITS(energy)}
@@ -2321,7 +2391,7 @@ export default function SafiranBattleField({
             </span>
           </div>
 
-          <div className="text-center truncate max-w-[40%]">
+          <div className="hidden xs:block sm:block text-center truncate max-w-[34%] sm:max-w-[40%]">
             {tutorialStep === 1 ? (
               <span className="text-[11px] font-black text-amber-300 animate-pulse">
                 {"👆 گام ۱: کارت «مناره نور» را بکش و روی خانه طلایی رها کن!"}
@@ -2376,8 +2446,8 @@ export default function SafiranBattleField({
           </div>
         </div>
 
-        <div className="flex flex-1 min-h-0 flex-row gap-2 p-2">
-          <div className="flex w-24 sm:w-28 shrink-0 flex-col justify-between gap-1.5 rounded-2xl border border-amber-400/25 bg-gradient-to-b from-[#132044] to-[#090f24] p-1.5 shadow-xl">
+        <div className="flex flex-1 min-h-0 flex-row gap-1.5 p-1 sm:gap-2 sm:p-2">
+          <div className="flex w-[74px] sm:w-28 shrink-0 flex-col justify-between gap-1 rounded-xl sm:rounded-2xl border border-amber-400/25 bg-gradient-to-b from-[#132044] to-[#090f24] p-1 sm:p-1.5 shadow-xl">
             <div className="space-y-1.5 overflow-y-auto no-scrollbar">
               {unlockedTypes.map((key) => {
                 const card = DEFENDER_CATALOG[key];
@@ -2393,6 +2463,7 @@ export default function SafiranBattleField({
                       if (!canAfford) return;
                       e.preventDefault();
                       setRecycleMode(false);
+                      setSelectedCard(key);
                       draggingCardRef.current = key;
                       setDraggingCard(key);
                       setDragPos(mapClientToStage(e.clientX, e.clientY));
