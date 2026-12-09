@@ -73,7 +73,8 @@ export function updateUnitHudSprite(
   sprite: THREE.Sprite | undefined,
   name: string,
   hp: number,
-  maxHp: number
+  maxHp: number,
+  isUnderAttack = false
 ) {
   if (!sprite || !sprite.userData?.canvas) return;
   const safeHp = Math.max(0, Math.round(hp));
@@ -85,14 +86,21 @@ export function updateUnitHudSprite(
     lastName: string;
     lastHp: number;
     lastMaxHp: number;
+    lastUnderAttack?: boolean;
   };
 
-  if (data.lastName === name && data.lastHp === safeHp && data.lastMaxHp === safeMax) {
+  if (
+    data.lastName === name &&
+    data.lastHp === safeHp &&
+    data.lastMaxHp === safeMax &&
+    Boolean(data.lastUnderAttack) === isUnderAttack
+  ) {
     return;
   }
   data.lastName = name;
   data.lastHp = safeHp;
   data.lastMaxHp = safeMax;
+  data.lastUnderAttack = isUnderAttack;
 
   const ctx = data.canvas.getContext("2d");
   if (!ctx) return;
@@ -100,54 +108,70 @@ export function updateUnitHudSprite(
   const h = data.canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // ۱. پلاک اسم شخصیت با پس‌زمینه شاد و خوانا
-  const pillW = 248;
-  const pillH = 38;
-  const pillX = (w - pillW) / 2;
-  const pillY = 4;
-
-  ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 16);
-  ctx.fillStyle = data.isEnemy ? "rgba(136, 19, 55, 0.9)" : "rgba(6, 95, 70, 0.9)";
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = data.isEnemy ? "#fda4af" : "#fde047";
-  ctx.stroke();
-
-  ctx.font = "bold 21px Tahoma, Arial, sans-serif";
+  // ۱. اندازه‌گیری عرض واقعی متن و تنظیم کادر اسم متناسب با آن
+  const labelText = !data.isEnemy && isUnderAttack ? `⚔️ ${name}` : name;
+  ctx.font = "bold 19px Tahoma, Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(name, w / 2, pillY + pillH / 2 + 1);
 
-  // ۲. نوار جان رنگی زیر پلاک اسم
-  const barW = 210;
-  const barH = 22;
+  const measuredTextW = ctx.measureText(labelText).width;
+  const pillW = Math.max(96, Math.min(252, Math.ceil(measuredTextW + 30)));
+  const pillH = 36;
+  const pillX = (w - pillW) / 2;
+  const pillY = 5;
+
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 14);
+  ctx.fillStyle = data.isEnemy
+    ? "rgba(136, 19, 55, 0.92)"
+    : isUnderAttack
+    ? "rgba(153, 27, 27, 0.94)"
+    : "rgba(6, 95, 70, 0.92)";
+  ctx.fill();
+  ctx.lineWidth = isUnderAttack ? 3 : 2.5;
+  ctx.strokeStyle = data.isEnemy
+    ? "#fda4af"
+    : isUnderAttack
+    ? "#fca5a5"
+    : "#fde047";
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(labelText, w / 2, pillY + pillH / 2 + 1);
+
+  // ۲. نوار جان متناسب با عرض کادر اسم (نه بیش از حد عریض و نه خیلی باریک)
+  const barW = Math.max(112, Math.min(206, Math.max(pillW - 6, 126)));
+  const barH = 24;
   const barX = (w - barW) / 2;
-  const barY = 48;
+  const barY = 47;
   const ratio = Math.max(0, Math.min(1, safeHp / safeMax));
 
   ctx.beginPath();
-  ctx.roundRect(barX, barY, barW, barH, 11);
-  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.roundRect(barX, barY, barW, barH, 12);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
   ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = isUnderAttack ? 3 : 2.5;
+  ctx.strokeStyle = isUnderAttack ? "#fb7185" : "#ffffff";
   ctx.stroke();
 
   if (ratio > 0) {
     const innerPad = 3;
     const fillW = Math.max(8, (barW - innerPad * 2) * ratio);
     ctx.beginPath();
-    ctx.roundRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2, 8);
-    ctx.fillStyle =
-      ratio > 0.55 ? "#22c55e" : ratio > 0.25 ? "#facc15" : "#fb7185";
+    ctx.roundRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2, 9);
+    ctx.fillStyle = isUnderAttack
+      ? "#f43f5e"
+      : ratio > 0.55
+      ? "#22c55e"
+      : ratio > 0.25
+      ? "#facc15"
+      : "#fb7185";
     ctx.fill();
   }
 
   ctx.font = "bold 15px Tahoma, Arial, sans-serif";
   ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
   ctx.lineWidth = 3;
   const hpText = `${toFaNum(safeHp)}/${toFaNum(safeMax)}`;
   ctx.strokeText(hpText, w / 2, barY + barH / 2 + 1);
@@ -181,74 +205,122 @@ function createExpressiveFace(opts: {
   irisColor: number;
   eyeScale?: number;
   spacing?: number;
-  browStyle: "heroic" | "cheerful" | "wise" | "sleepy" | "sly" | "angry";
+  browStyle?: "sleepy" | "sly" | "angry" | "heroic" | "cheerful" | "wise";
   browColor?: number;
   hasEyelids?: boolean;
+  skinColor?: number;
+  mouthStyle?: "yawn" | "smirk" | "snarl" | "stern";
 }): THREE.Group {
   const face = new THREE.Group();
-  face.name = "expressiveFace";
-  const sc = opts.eyeScale ?? 1.0;
-  const sp = opts.spacing ?? 0.085;
+  const eyeScale = opts.eyeScale ?? 1;
+  const spacing = opts.spacing ?? 0.08;
+  const skinColor = opts.skinColor ?? 0x94a3b8;
+  const mouthStyle = opts.mouthStyle ?? "stern";
 
-  const scleraMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const irisMat = new THREE.MeshBasicMaterial({ color: opts.irisColor });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+  const scleraMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.16,
+    metalness: 0.02,
+  });
+  const irisMat = new THREE.MeshStandardMaterial({
+    color: opts.irisColor,
+    emissive: opts.irisColor,
+    emissiveIntensity: 0.28,
+    roughness: 0.25,
+  });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050811 });
+  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const browMat = new THREE.MeshStandardMaterial({
-    color: opts.browColor ?? 0xfef08a,
-    emissive: opts.browColor ?? 0xf59e0b,
-    emissiveIntensity: 0.25,
-    roughness: 0.4,
+    color: opts.browColor ?? 0x1e293b,
+    roughness: 0.75,
+  });
+  const lidMat = new THREE.MeshStandardMaterial({
+    color: skinColor,
+    roughness: 0.65,
   });
 
   for (const side of [-1, 1]) {
-    const eyeUnit = new THREE.Group();
-    eyeUnit.position.set(0, 0, side * sp);
-    eyeUnit.scale.setScalar(sc);
+    const zPos = side * spacing;
 
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 12), scleraMat);
-    eyeUnit.add(sclera);
+    // کره چشم با حدقه طبیعی
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.044 * eyeScale, 12, 10), scleraMat);
+    sclera.scale.set(0.75, 1.0, 1.0);
+    sclera.position.set(0, 0.022, zPos);
+    face.add(sclera);
 
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), irisMat);
-    iris.position.set(0.034, 0, 0);
-    eyeUnit.add(iris);
+    // عنبیه رنگی
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.026 * eyeScale, 10, 8), irisMat);
+    iris.scale.set(0.6, 1.0, 1.0);
+    iris.position.set(0.024 * eyeScale, 0.022, zPos);
+    face.add(iris);
 
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), pupilMat);
-    pupil.position.set(0.05, 0, 0);
-    eyeUnit.add(pupil);
+    // مردمک تیره
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.015 * eyeScale, 8, 8), pupilMat);
+    pupil.scale.set(0.5, 1.0, 1.0);
+    pupil.position.set(0.035 * eyeScale, 0.022, zPos);
+    face.add(pupil);
 
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), scleraMat);
-    glint.position.set(0.056, 0.014, side * 0.01);
-    eyeUnit.add(glint);
+    // برق زنده نگاه (Catchlight)
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0065 * eyeScale, 6, 6), glintMat);
+    glint.position.set(0.039 * eyeScale, 0.031 * eyeScale, zPos + side * 0.008);
+    face.add(glint);
 
+    // پلک متحرک
     if (opts.hasEyelids) {
-      const lid = new THREE.Mesh(
-        new THREE.SphereGeometry(0.06, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
-        jewelMat(0x7e22ce, 0x9333ea, 0.25)
-      );
-      lid.rotation.z = -0.25;
-      lid.name = side === -1 ? "leftLid" : "rightLid";
-      eyeUnit.add(lid);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.048 * eyeScale, 0.046 * eyeScale, 0.088 * eyeScale), lidMat);
+      lid.name = side < 0 ? "leftLid" : "rightLid";
+      lid.position.set(0.016 * eyeScale, 0.042 * eyeScale, zPos);
+      face.add(lid);
     }
 
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.088), browMat);
-    brow.position.set(0.044, 0.066, 0);
+    // ابروی حالت‌دار
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.02, 0.092 * eyeScale), browMat);
+    brow.position.set(0.022, 0.068 * eyeScale, zPos);
     if (opts.browStyle === "angry") {
-      brow.rotation.x = side * 0.36;
-      brow.position.y = 0.056;
+      brow.rotation.x = side * 0.34;
     } else if (opts.browStyle === "sly") {
-      brow.rotation.x = side * 0.28;
+      brow.rotation.x = side * 0.22;
+      brow.position.y += side > 0 ? 0.008 : -0.004;
     } else if (opts.browStyle === "heroic") {
-      brow.rotation.x = side * 0.18;
-    } else if (opts.browStyle === "sleepy") {
-      brow.rotation.x = -side * 0.16;
-      brow.position.y = 0.058;
+      brow.rotation.x = side * 0.16;
+      brow.position.y += 0.004;
     } else if (opts.browStyle === "cheerful") {
-      brow.rotation.x = -side * 0.14;
-      brow.position.y = 0.072;
+      brow.rotation.x = -side * 0.12;
+      brow.position.y += 0.008;
+    } else if (opts.browStyle === "wise") {
+      brow.rotation.x = -side * 0.06;
+      brow.position.y += 0.005;
+    } else {
+      brow.rotation.x = -side * 0.16;
     }
-    eyeUnit.add(brow);
+    face.add(brow);
+  }
 
-    face.add(eyeUnit);
+  // بینی برجسته متناسب با شخصیت
+  const noseMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.6 });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), noseMat);
+  nose.scale.set(1.35, 0.95, 0.85);
+  nose.position.set(0.034, -0.014, 0);
+  face.add(nose);
+
+    // خط چانه و لب پایین ظریف و هم‌رنگ پوست (بدون نوار تیره زیر بینی)
+  const chinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
+  if (mouthStyle === "snarl") {
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.028, 0.12), chinMat);
+    jaw.position.set(0.024, -0.068, 0);
+    face.add(jaw);
+
+    const toothMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 });
+    for (const side of [-1, 1]) {
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.028, 6), toothMat);
+      fang.position.set(0.038, -0.048, side * 0.042);
+      face.add(fang);
+    }
+  } else {
+    const chin = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), chinMat);
+    chin.scale.set(0.85, 0.65, 1.35);
+    chin.position.set(0.022, -0.068, 0);
+    face.add(chin);
   }
 
   return face;
@@ -872,7 +944,7 @@ export function buildEnemy3DMesh(kind: Enemy3DType): THREE.Group {
   const isHeavy = kind === "boss" || kind === "naomidi";
 
   const hoverRing = new THREE.Mesh(
-    new THREE.RingGeometry(isHeavy ? 0.32 : 0.24, isHeavy ? 0.4 : 0.31, 16),
+    new THREE.RingGeometry(isHeavy ? 0.32 : 0.24, isHeavy ? 0.4 : 0.31, 20),
     new THREE.MeshBasicMaterial({
       color:
         kind === "boss"
@@ -884,8 +956,7 @@ export function buildEnemy3DMesh(kind: Enemy3DType): THREE.Group {
           : 0xc084fc,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.45,
     })
   );
   hoverRing.rotation.x = -Math.PI / 2;
@@ -906,179 +977,362 @@ export function buildEnemy3DMesh(kind: Enemy3DType): THREE.Group {
   body.position.y = hipBaseY - 0.03;
 
   if (kind === "ghofl") {
-    const chubbyGeo = new THREE.SphereGeometry(0.29, 14, 12);
-    const chubby = new THREE.Mesh(chubbyGeo, jewelMat(0x8b5cf6, 0xa855f7, 0.32));
-    chubby.scale.set(0.95, 1.08, 1.05);
-    chubby.position.y = 0.28;
-    chubby.add(goldenEdge(chubbyGeo, 0xfde047, 0.65));
-    chubby.name = "enemyCoreMesh";
-    body.add(chubby);
+    // دیو غفلت: پیکره تنومند با پوست ارغوانی-خاکستری، جلیقه چرمی، گوش‌های تیز و کلاه خواب پارچه‌ای
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0x7c5dfa,
+      emissive: 0x4c1d95,
+      emissiveIntensity: 0.14,
+      roughness: 0.62,
+      metalness: 0.06,
+    });
+    const vestMat = new THREE.MeshStandardMaterial({
+      color: 0x581c87,
+      roughness: 0.78,
+      metalness: 0.08,
+    });
+    const leatherMat = new THREE.MeshStandardMaterial({
+      color: 0x78350f,
+      roughness: 0.72,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.35,
+      metalness: 0.7,
+    });
+
+    // شکم و تنه عضلانی-تپل طبیعی (بدون خطوط توری)
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), skinMat);
+    torso.scale.set(0.96, 1.05, 1.06);
+    torso.position.y = 0.25;
+    torso.name = "enemyCoreMesh";
+    body.add(torso);
+
+    // جلیقه چرمی و کمربند با سگک برنجی
+    const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.28, 16), vestMat);
+    vest.position.y = 0.26;
+    body.add(vest);
+
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.055, 16), leatherMat);
+    belt.position.y = 0.14;
+    body.add(belt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.075, 0.09), brassMat);
+    buckle.position.set(0.27, 0.14, 0);
+    body.add(buckle);
+
+    // سر مجزا با فک و گوش‌های نوک‌تیز
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 16, 14), skinMat);
+    head.scale.set(1.04, 0.96, 1.02);
+    head.position.set(0.03, 0.56, 0);
+    body.add(head);
+
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.14, 8), skinMat);
+      ear.position.set(0.01, 0.58, side * 0.22);
+      ear.rotation.x = side * 1.15;
+      ear.rotation.z = -0.25;
+      body.add(ear);
+
+      // گونه‌های سرخ و خواب‌آلود
+      const cheek = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032, 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 })
+      );
+      cheek.position.set(0.19, 0.52, side * 0.105);
+      body.add(cheek);
+    }
 
     const face = createExpressiveFace({
-      irisColor: 0x7e22ce,
-      eyeScale: 1.08,
-      spacing: 0.088,
+      irisColor: 0x6d28d9,
+      eyeScale: 1.04,
+      spacing: 0.082,
       browStyle: "sleepy",
-      browColor: 0xfde047,
+      browColor: 0x3b0764,
       hasEyelids: true,
+      skinColor: 0x7c5dfa,
+      mouthStyle: "yawn",
     });
-    face.position.set(0.24, 0.32, 0);
+    face.position.set(0.205, 0.57, 0);
     body.add(face);
 
+    // کلاه خواب پارچه‌ای نرم و چین‌دار
     const capGroup = new THREE.Group();
-    capGroup.position.set(-0.02, 0.54, 0);
+    capGroup.position.set(0.01, 0.72, 0);
     capGroup.name = "sleepCap";
     const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.22, 0.032, 8, 20),
-      jewelMat(0xd97706, 0xf59e0b, 0.35)
+      new THREE.TorusGeometry(0.185, 0.032, 10, 22),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 })
     );
     rim.rotation.x = Math.PI / 2;
     const cone1 = new THREE.Mesh(
-      new THREE.ConeGeometry(0.21, 0.34, 12),
-      jewelMat(0x7e22ce, 0x9333ea, 0.35)
+      new THREE.ConeGeometry(0.18, 0.34, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.72 })
     );
     cone1.position.set(-0.06, 0.14, 0);
-    cone1.rotation.z = 0.42;
+    cone1.rotation.z = 0.45;
     const pom = new THREE.Mesh(
-      new THREE.SphereGeometry(0.062, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      new THREE.SphereGeometry(0.055, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 })
     );
-    pom.position.set(-0.22, 0.24, 0);
+    pom.position.set(-0.21, 0.25, 0);
     pom.name = "capPom";
     capGroup.add(rim, cone1, pom);
     body.add(capGroup);
 
+    // دست‌های کامل (بازو + ساعد + مشت)
+    const backArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.18, 6, 8), skinMat);
+    backArm.position.set(0.04, 0.3, -0.27);
+    backArm.rotation.z = 0.35;
+    body.add(backArm);
+
     const frontArm = new THREE.Group();
     frontArm.name = "frontArm";
-    frontArm.position.set(0.14, 0.24, 0.24);
-    const hand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 10, 10),
-      jewelMat(0x9333ea, 0xa855f7, 0.35)
-    );
-    hand.position.x = 0.12;
-    frontArm.add(hand);
+    frontArm.position.set(0.08, 0.34, 0.26);
+    const armSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.18, 6, 8), skinMat);
+    armSeg.position.set(0.08, -0.06, 0);
+    armSeg.rotation.z = -0.85;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), skinMat);
+    hand.position.set(0.18, -0.11, 0);
+    frontArm.add(armSeg, hand);
     body.add(frontArm);
   } else if (kind === "tardid") {
-    const cloakGeo = new THREE.ConeGeometry(0.27, 0.64, 8);
-    const cloak = new THREE.Mesh(cloakGeo, jewelMat(0x4f46e5, 0x6366f1, 0.35));
-    cloak.position.y = 0.32;
-    cloak.add(goldenEdge(cloakGeo, 0x38bdf8, 0.85));
-    cloak.name = "enemyCoreMesh";
-    body.add(cloak);
+    // شبح تردید: جادوگر سایه با ردای لایه‌لایه مخملی، یقه ایستاده، صورت مرموز و عصای فانوس‌دار
+    const robeMat = new THREE.MeshStandardMaterial({
+      color: 0x312e81,
+      emissive: 0x1e1b4b,
+      emissiveIntensity: 0.2,
+      roughness: 0.68,
+      metalness: 0.08,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0x06b6d4,
+      emissive: 0x0891b2,
+      emissiveIntensity: 0.25,
+      roughness: 0.4,
+    });
+    const faceSkinMat = new THREE.MeshStandardMaterial({
+      color: 0xc4b5fd,
+      roughness: 0.58,
+    });
 
-    const headGeo = new THREE.SphereGeometry(0.19, 12, 12);
-    const head = new THREE.Mesh(headGeo, jewelMat(0x6d28d9, 0x8b5cf6, 0.35));
-    head.position.y = 0.66;
+    // ردای بلند و خوش‌فرم جادوگر
+    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.66, 16), robeMat);
+    robe.position.y = 0.33;
+    robe.name = "enemyCoreMesh";
+    body.add(robe);
+
+    // شال و یقه ایستاده دور گردن
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.036, 8, 18), trimMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.57;
+    body.add(collar);
+
+    // سر و صورت سایه‌دار جادوگر
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12), faceSkinMat);
+    head.scale.set(0.98, 1.06, 0.94);
+    head.position.set(0.02, 0.68, 0);
     body.add(head);
 
     const face = createExpressiveFace({
       irisColor: 0x06b6d4,
       eyeScale: 0.96,
-      spacing: 0.075,
+      spacing: 0.072,
       browStyle: "sly",
-      browColor: 0x67e8f9,
+      browColor: 0x1e1b4b,
+      skinColor: 0xc4b5fd,
+      mouthStyle: "smirk",
     });
-    face.position.set(0.16, 0.66, 0);
+    face.position.set(0.165, 0.69, 0);
     body.add(face);
 
-    const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.32, 0.025, 16),
-      jewelMat(0x312e81, 0x4f46e5, 0.35)
+    // کلاه جادوگری با لبه منحنی و نوار طلایی
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.33, 0.024, 20), robeMat);
+    brim.position.set(0.01, 0.81, 0);
+    const hatBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.175, 0.185, 0.045, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.65 })
     );
-    brim.position.y = 0.8;
-    const hatCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.17, 0.36, 10),
-      jewelMat(0x4338ca, 0x6366f1, 0.4)
-    );
-    hatCone.position.set(-0.03, 0.97, 0);
-    hatCone.rotation.z = 0.18;
-    body.add(brim, hatCone);
+    hatBand.position.set(0.01, 0.84, 0);
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.38, 14), robeMat);
+    hatCone.position.set(-0.03, 1.01, 0);
+    hatCone.rotation.z = 0.22;
+    body.add(brim, hatBand, hatCone);
 
+    // عصای چوبی گره‌دار با فانوس کریستالی
     const frontArm = new THREE.Group();
     frontArm.name = "frontArm";
-    frontArm.position.set(0.12, 0.4, 0.22);
+    frontArm.position.set(0.1, 0.42, 0.22);
     const staff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.025, 0.56, 8),
-      jewelMat(0x92400e, 0xd97706, 0.35)
+      new THREE.CylinderGeometry(0.02, 0.026, 0.62, 10),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 })
     );
-    staff.position.set(0.18, -0.05, 0);
-    staff.rotation.z = -0.25;
+    staff.position.set(0.18, -0.04, 0);
+    staff.rotation.z = -0.24;
     const lantern = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.085, 0),
-      new THREE.MeshBasicMaterial({ color: 0xf0abfc })
+      new THREE.OctahedronGeometry(0.078, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+      })
     );
-    lantern.position.set(0.28, 0.16, 0);
+    lantern.position.set(0.28, 0.21, 0);
     lantern.name = "lanternOrb";
     frontArm.add(staff, lantern);
     body.add(frontArm);
   } else if (kind === "naomidi") {
-    const torsoGeo = new THREE.DodecahedronGeometry(0.36, 0);
-    const torso = new THREE.Mesh(torsoGeo, jewelMat(0x475569, 0xf97316, 0.38));
-    torso.scale.set(0.95, 1.15, 1.18);
-    torso.position.y = 0.38;
-    torso.add(goldenEdge(torsoGeo, 0xfdba74, 0.9));
+    // غول ناامیدی: جنگجوی زره‌پوش سنگین‌وزن با شانه‌بند فولادی، فک قدرتمند، دندان نیش و گرز آهنی
+    const armorDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      emissive: 0x9a3412,
+      emissiveIntensity: 0.16,
+      roughness: 0.48,
+      metalness: 0.55,
+    });
+    const ironPlateMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      roughness: 0.42,
+      metalness: 0.65,
+    });
+    const bruteSkinMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.65,
+    });
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      roughness: 0.38,
+      metalness: 0.72,
+    });
+
+    // بالاتنه عضلانی و سینه‌بند زره‌پوش
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.56, 12), armorDarkMat);
+    torso.scale.set(0.95, 1.0, 1.24);
+    torso.position.y = 0.36;
     torso.name = "enemyCoreMesh";
     body.add(torso);
 
-    for (const zSide of [-0.36, 0.36]) {
-      const pauldronGeo = new THREE.SphereGeometry(0.18, 10, 8);
-      const pauldron = new THREE.Mesh(pauldronGeo, jewelMat(0x64748b, 0xd97706, 0.35));
-      pauldron.position.set(0, 0.6, zSide);
-      pauldron.add(goldenEdge(pauldronGeo, 0xfacc15));
+    // صفحه سینه برنزی
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.42), bronzeMat);
+    chestPlate.position.set(0.26, 0.4, 0);
+    body.add(chestPlate);
+
+    // شانه‌بندهای چندلایه فولادی
+    for (const zSide of [-0.38, 0.38]) {
+      const pauldron = new THREE.Mesh(
+        new THREE.SphereGeometry(0.185, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        ironPlateMat
+      );
+      pauldron.position.set(0.02, 0.56, zSide);
+      pauldron.rotation.x = zSide > 0 ? 0.28 : -0.28;
       body.add(pauldron);
+
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.12, 6), bronzeMat);
+      spike.position.set(0.02, 0.72, zSide * 1.12);
+      spike.rotation.x = zSide > 0 ? 0.35 : -0.35;
+      body.add(spike);
     }
 
-    const headGeo = new THREE.BoxGeometry(0.28, 0.26, 0.3);
-    const head = new THREE.Mesh(headGeo, jewelMat(0x334155, 0xea580c, 0.35));
-    head.position.set(0.08, 0.76, 0);
-    head.add(goldenEdge(headGeo, 0xfdba74));
+    // سر و فک پهن غول با کلاه‌خود شاخ‌دار
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.27, 0.3), bruteSkinMat);
+    head.position.set(0.07, 0.77, 0);
     body.add(head);
+
+    const browHelm = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.09, 0.33), ironPlateMat);
+    browHelm.position.set(0.07, 0.88, 0);
+    body.add(browHelm);
+
+    for (const side of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.18, 8), bronzeMat);
+      horn.position.set(0.08, 0.96, side * 0.17);
+      horn.rotation.x = side * 0.45;
+      horn.rotation.z = -0.25;
+      body.add(horn);
+    }
 
     const face = createExpressiveFace({
       irisColor: 0xf97316,
-      eyeScale: 0.96,
-      spacing: 0.085,
+      eyeScale: 0.95,
+      spacing: 0.086,
       browStyle: "angry",
-      browColor: 0xfdba74,
+      browColor: 0x1e293b,
+      skinColor: 0x64748b,
+      mouthStyle: "snarl",
     });
     face.position.set(0.21, 0.77, 0);
     body.add(face);
 
+    // دست راست و گرز سنگین آهنی
     const frontArm = new THREE.Group();
     frontArm.name = "frontArm";
-    frontArm.position.set(0.14, 0.46, 0.36);
-    const clubGeo = new THREE.CylinderGeometry(0.1, 0.045, 0.56, 7);
-    const club = new THREE.Mesh(clubGeo, jewelMat(0x334155, 0xf97316, 0.4));
-    club.position.set(0.24, -0.05, 0);
-    club.rotation.z = -1.1;
-    club.add(goldenEdge(clubGeo, 0xfdba74));
-    frontArm.add(club);
+    frontArm.position.set(0.12, 0.48, 0.38);
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.2, 6, 8), bruteSkinMat);
+    forearm.position.set(0.1, -0.05, 0);
+    forearm.rotation.z = -0.95;
+    const clubShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.34, 8), bronzeMat);
+    clubShaft.position.set(0.24, -0.08, 0);
+    clubShaft.rotation.z = -1.15;
+    const clubHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.28, 8), ironPlateMat);
+    clubHead.position.set(0.42, -0.14, 0);
+    clubHead.rotation.z = -1.15;
+    frontArm.add(forearm, clubShaft, clubHead);
     body.add(frontArm);
   } else {
-    const armorGeo = new THREE.CylinderGeometry(0.24, 0.32, 0.64, 8);
-    const armor = new THREE.Mesh(armorGeo, jewelMat(0xe11d48, 0xf43f5e, 0.38));
+    // فرمانده تاریکی (Boss): سردار زره‌پوش زرشکی و طلایی با شنل، کلاه‌خود جنگی، تاج و شمشیر پهن
+    const crimsonArmorMat = new THREE.MeshStandardMaterial({
+      color: 0x9f1239,
+      emissive: 0x881337,
+      emissiveIntensity: 0.22,
+      roughness: 0.38,
+      metalness: 0.55,
+    });
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.25,
+      roughness: 0.3,
+      metalness: 0.8,
+    });
+    const warlordSkinMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      roughness: 0.55,
+    });
+
+    const armor = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.64, 14), crimsonArmorMat);
     armor.position.y = 0.34;
-    armor.add(goldenEdge(armorGeo, 0xfacc15, 0.95));
     armor.name = "enemyCoreMesh";
     body.add(armor);
 
-    const capeGeo = new THREE.BoxGeometry(0.05, 0.62, 0.46);
-    const cape = new THREE.Mesh(capeGeo, jewelMat(0xbe123c, 0xe11d48, 0.35));
+    // کمربند و حمایل طلایی روی زره
+    const sash = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.12), goldTrimMat);
+    sash.position.set(0.26, 0.35, 0);
+    sash.rotation.x = 0.45;
+    body.add(sash);
+
+    // شنل مواج فرمانده
+    const cape = new THREE.Mesh(
+      new THREE.BoxGeometry(0.045, 0.64, 0.48),
+      new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.72 })
+    );
     cape.position.set(-0.28, 0.34, 0);
-    cape.rotation.z = 0.28;
+    cape.rotation.z = 0.26;
     cape.name = "royalCape";
     body.add(cape);
 
-    const helmGeo = new THREE.CylinderGeometry(0.2, 0.22, 0.28, 10);
-    const helm = new THREE.Mesh(helmGeo, jewelMat(0x312e81, 0xf43f5e, 0.35));
-    helm.position.y = 0.78;
-    helm.add(goldenEdge(helmGeo, 0xfacc15));
+    // سر، کلاه‌خود باز و تاج سلطنتی طلایی
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 12), warlordSkinMat);
+    head.position.set(0.02, 0.78, 0);
+    body.add(head);
+
+    const helm = new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.35, metalness: 0.7 })
+    );
+    helm.position.set(0, 0.8, 0);
     body.add(helm);
 
-    const crownGeo = new THREE.CylinderGeometry(0.22, 0.18, 0.14, 8);
-    const crown = new THREE.Mesh(crownGeo, jewelMat(0xf59e0b, 0xfacc15, 0.52));
-    crown.position.y = 0.97;
-    crown.add(goldenEdge(crownGeo, 0xfef9c3));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.175, 0.13, 8), goldTrimMat);
+    crown.position.set(0, 0.98, 0);
     body.add(crown);
 
     const face = createExpressiveFace({
@@ -1086,19 +1340,33 @@ export function buildEnemy3DMesh(kind: Enemy3DType): THREE.Group {
       eyeScale: 1.0,
       spacing: 0.08,
       browStyle: "angry",
-      browColor: 0xfde047,
+      browColor: 0x1e1b4b,
+      skinColor: 0xcbd5e1,
+      mouthStyle: "stern",
     });
-    face.position.set(0.19, 0.78, 0);
+    face.position.set(0.185, 0.78, 0);
     body.add(face);
 
+    // شمشیر پهن فرمانده با قبضه طلایی
     const frontArm = new THREE.Group();
     frontArm.name = "frontArm";
-    frontArm.position.set(0.14, 0.44, 0.28);
-    const bladeGeo = new THREE.BoxGeometry(0.62, 0.08, 0.04);
-    const blade = new THREE.Mesh(bladeGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    blade.position.set(0.32, 0.06, 0);
+    frontArm.position.set(0.14, 0.46, 0.28);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.08), goldTrimMat);
+    guard.position.set(0.14, 0.0, 0);
+    guard.rotation.z = 0.35;
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.075, 0.028),
+      new THREE.MeshStandardMaterial({
+        color: 0xe0f2fe,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.35,
+        roughness: 0.2,
+        metalness: 0.85,
+      })
+    );
+    blade.position.set(0.42, 0.1, 0);
     blade.rotation.z = 0.35;
-    frontArm.add(blade);
+    frontArm.add(guard, blade);
     body.add(frontArm);
   }
 
@@ -1258,6 +1526,7 @@ export function updateEnemyGait3D(
       }
     }
   }
+
 }
 
 export function buildSeveredArm3DMesh(kind: Enemy3DType): THREE.Group {
@@ -1293,65 +1562,95 @@ export function buildTawbahArrow3DMesh(): THREE.Group {
 export function buildTentCitadel3DMesh(lanesCount: number): THREE.Group {
   const citadel = new THREE.Group();
 
-  const platformGeo = new THREE.BoxGeometry(1.75, 0.24, lanesCount + 0.85);
-  const platform = new THREE.Mesh(platformGeo, jewelMat(0x10b981, 0x34d399, 0.32));
-  platform.position.y = 0.12;
-  platform.add(goldenEdge(platformGeo, 0xfde047, 0.92));
-  citadel.add(platform);
+  // سکوی مرمرین و فیروزه‌ای پلکانی آرمان‌شهر
+  const baseGeo = new THREE.BoxGeometry(2.1, 0.22, lanesCount + 1.1);
+  const basePlat = new THREE.Mesh(baseGeo, jewelMat(0xf8fafc, 0xe0f2fe, 0.25));
+  basePlat.position.y = 0.11;
+  basePlat.add(goldenEdge(baseGeo, 0xfacc15, 0.9));
+  citadel.add(basePlat);
 
-  const stepGeo = new THREE.CylinderGeometry(0.92, 1.05, 0.14, 8);
-  const step = new THREE.Mesh(stepGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.35));
-  step.position.y = 0.3;
-  step.add(goldenEdge(stepGeo, 0xfacc15, 0.9));
-  citadel.add(step);
+  const midGeo = new THREE.BoxGeometry(1.55, 0.24, lanesCount + 0.45);
+  const midPlat = new THREE.Mesh(midGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.3));
+  midPlat.position.set(0.18, 0.32, 0);
+  midPlat.add(goldenEdge(midGeo, 0xfde047, 0.88));
+  citadel.add(midPlat);
 
-  const domeGeo = new THREE.SphereGeometry(0.76, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58);
-  const dome = new THREE.Mesh(domeGeo, jewelMat(0x38bdf8, 0x7dd3fc, 0.42));
-  dome.position.y = 0.78;
-  dome.add(goldenEdge(domeGeo, 0xfde047, 0.85));
-  citadel.add(dome);
+  // باغچه‌های سرسبز معلق در دو طرف دروازه شهر
+  for (const zGarden of [-(lanesCount * 0.36), lanesCount * 0.36]) {
+    const gardenGeo = new THREE.BoxGeometry(0.65, 0.12, 0.85);
+    const garden = new THREE.Mesh(gardenGeo, jewelMat(0x10b981, 0x34d399, 0.28));
+    garden.position.set(-0.22, 0.48, zGarden);
+    garden.add(goldenEdge(gardenGeo, 0xfef08a, 0.85));
+    citadel.add(garden);
+  }
 
-  const drumGeo = new THREE.CylinderGeometry(0.74, 0.78, 0.46, 8);
-  const drum = new THREE.Mesh(drumGeo, jewelMat(0x059669, 0x10b981, 0.35));
-  drum.position.y = 0.58;
-  drum.add(goldenEdge(drumGeo, 0xfacc15, 0.85));
-  citadel.add(drum);
+  // طاق دروازه نورانی ورود به آرمان‌شهر
+  const archLeft = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.95, 0.22),
+    jewelMat(0xffffff, 0xfef9c3, 0.25)
+  );
+  archLeft.position.set(-0.45, 0.68, -0.42);
+  citadel.add(archLeft);
 
+  const archRight = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.95, 0.22),
+    jewelMat(0xffffff, 0xfef9c3, 0.25)
+  );
+  archRight.position.set(-0.45, 0.68, 0.42);
+  citadel.add(archRight);
+
+  const archCrownGeo = new THREE.BoxGeometry(0.34, 0.22, 1.12);
+  const archCrown = new THREE.Mesh(archCrownGeo, jewelMat(0xf59e0b, 0xfbbf24, 0.35));
+  archCrown.position.set(-0.45, 1.22, 0);
+  archCrown.add(goldenEdge(archCrownGeo, 0xfef08a, 0.95));
+  citadel.add(archCrown);
+
+  const portalGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, 0.82),
+    new THREE.MeshBasicMaterial({ color: 0xfef9c3, side: THREE.DoubleSide })
+  );
+  portalGlow.rotation.y = Math.PI / 2;
+  portalGlow.position.set(-0.42, 0.65, 0);
+  citadel.add(portalGlow);
+
+  // برج‌های بلورین و آسمان‌خراش‌های سفید-طلایی آرمان‌شهر
+  const towerSpecs: Array<[number, number, number, number, number]> = [
+    [0.25, 0, 0.38, 1.85, 0xffffff],
+    [0.12, -1.05, 0.26, 1.48, 0xe0f2fe],
+    [0.12, 1.05, 0.26, 1.48, 0xe0f2fe],
+    [0.52, -0.58, 0.24, 1.62, 0xfef3c7],
+    [0.52, 0.58, 0.24, 1.62, 0xfef3c7],
+  ];
+
+  for (const [tx, tz, tr, th, col] of towerSpecs) {
+    const tGeo = new THREE.CylinderGeometry(tr * 0.72, tr, th, 6);
+    const tower = new THREE.Mesh(tGeo, jewelMat(col, 0xbae6fd, 0.28));
+    tower.position.set(tx, 0.35 + th * 0.5, tz);
+    tower.add(goldenEdge(tGeo, 0xfacc15, 0.88));
+    citadel.add(tower);
+
+    const crystalTop = new THREE.Mesh(
+      new THREE.OctahedronGeometry(tr * 0.62, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    crystalTop.position.set(tx, 0.35 + th + 0.24, tz);
+    citadel.add(crystalTop);
+  }
+
+  // حلقه نور معلق بر فراز برج مرکزی آرمان‌شهر
   const haloRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.62, 0.022, 8, 24),
+    new THREE.TorusGeometry(0.58, 0.026, 8, 28),
     new THREE.MeshBasicMaterial({ color: 0xfde047 })
   );
   haloRing.rotation.x = Math.PI / 2;
-  haloRing.position.y = 1.15;
+  haloRing.position.set(0.25, 2.38, 0);
   citadel.add(haloRing);
 
-  const doorway = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.52, 0.38),
-    new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
-  );
-  doorway.position.set(-0.68, 0.54, 0);
-  citadel.add(doorway);
-
-  for (const zSide of [-0.95, 0.95]) {
-    const minGeo = new THREE.CylinderGeometry(0.09, 0.13, 1.65, 8);
-    const minaret = new THREE.Mesh(minGeo, jewelMat(0x0284c7, 0x38bdf8, 0.38));
-    minaret.position.set(-0.15, 0.95, zSide);
-    minaret.add(goldenEdge(minGeo, 0xfde047, 0.9));
-    citadel.add(minaret);
-
-    const finial = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.11, 0),
-      new THREE.MeshBasicMaterial({ color: 0xfde047 })
-    );
-    finial.position.set(-0.15, 1.92, zSide);
-    citadel.add(finial);
-  }
-
   const spire = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.18, 0),
+    new THREE.OctahedronGeometry(0.22, 0),
     new THREE.MeshBasicMaterial({ color: 0xfef08a })
   );
-  spire.position.y = 1.78;
+  spire.position.set(0.25, 2.65, 0);
   spire.name = "flag";
   citadel.add(spire);
 
@@ -1371,16 +1670,136 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
   courtMesh.position.set(0.5, -0.07, 0);
   env.add(courtMesh);
 
-  // جویبار آبی زلال و شاد در حاشیه باغ
-  for (const zStream of [-(zHalf + 1.15), zHalf + 1.15]) {
-    const streamGeo = new THREE.BoxGeometry(18, 0.04, 0.62);
-    const stream = new THREE.Mesh(streamGeo, jewelMat(0x38bdf8, 0x7dd3fc, 0.42, 0.94));
-    stream.position.set(0.5, 0.01, zStream);
-    stream.add(goldenEdge(streamGeo, 0xfef08a, 0.75));
-    env.add(stream);
-  }
+      // رودخانه‌های آرام با سنگ‌چینی منظم دو طرف ساحل
+  const createFlowingWaterTexture = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "#075985");
+      grad.addColorStop(0.28, "#0284c7");
+      grad.addColorStop(0.5, "#38bdf8");
+      grad.addColorStop(0.72, "#0284c7");
+      grad.addColorStop(1, "#075985");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 64);
 
-  // سروهای سرسبز باغ با میوه‌های طلایی
+      ctx.strokeStyle = "rgba(224, 242, 254, 0.28)";
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 14; i++) {
+        const rx = (i * 41) % 256;
+        const ry = 12 + ((i * 17) % 40);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.bezierCurveTo(rx + 16, ry - 2, rx + 32, ry + 2, rx + 48, ry);
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(7, 1);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  const flowingWaterTex = createFlowingWaterTexture();
+  env.userData.waterTexture = flowingWaterTex;
+
+  const stonePalette = [
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.04 }),
+    new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.88, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.82, metalness: 0.04 }),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.86, metalness: 0.05 }),
+  ];
+  const curbBaseMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
+  const stoneGeo = new THREE.DodecahedronGeometry(0.16, 1);
+
+  for (const [sIdx, zStream] of [-(zHalf + 1.15), zHalf + 1.15].entries()) {
+    // بستر سنگی زیر آب
+    const bedMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.03, 0.68),
+      new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.92 })
+    );
+    bedMesh.position.set(0.5, 0.002, zStream);
+    env.add(bedMesh);
+
+    // سطح آب آرام و شفاف
+    const waterGeo = new THREE.PlaneGeometry(20, 0.62, 24, 2);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.MeshStandardMaterial({
+      map: flowingWaterTex,
+      roughness: 0.34,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.name = `flowingStream_${sIdx}`;
+    waterMesh.position.set(0.5, 0.024, zStream);
+    env.add(waterMesh);
+
+    // سنگ‌چینی منظم و پیوسته در هر دو لبه رودخانه
+    for (const [bIdx, bankOffset] of [-0.36, 0.36].entries()) {
+      const bankZ = zStream + bankOffset;
+
+      // پایه ملات و سنگ زیرین برای پیوستگی دیواره
+      const curbBase = new THREE.Mesh(
+        new THREE.BoxGeometry(20, 0.045, 0.22),
+        curbBaseMat
+      );
+      curbBase.position.set(0.5, 0.022, bankZ);
+      env.add(curbBase);
+
+      // چیدمان سنگ‌های رودخانه‌ای کنار هم
+      let idx = 0;
+      for (let sx = -9.3; sx <= 9.6; sx += 0.35) {
+        const seed = idx * 7 + bIdx * 13 + sIdx * 19;
+        const stone = new THREE.Mesh(stoneGeo, stonePalette[seed % stonePalette.length]);
+        const scaleX = 1.05 + ((seed % 4) * 0.08);
+        const scaleY = 0.46 + ((seed % 3) * 0.06);
+        const scaleZ = 0.82 + ((seed % 5) * 0.05);
+        stone.scale.set(scaleX, scaleY, scaleZ);
+        stone.rotation.set(
+          ((seed % 3) - 1) * 0.08,
+          (seed * 0.65) % (Math.PI * 2),
+          ((seed % 5) - 2) * 0.06
+        );
+        stone.position.set(
+          sx + ((seed % 3) - 1) * 0.02,
+          0.052,
+          bankZ + ((seed % 3) - 1) * 0.015
+        );
+        env.add(stone);
+        idx++;
+      }
+    }
+
+    // موج‌های ملایم و آرام روی سطح آب
+    for (let r = 0; r < 5; r++) {
+      const ripple = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.045),
+        new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          roughness: 0.45,
+          transparent: true,
+          opacity: 0.38,
+        })
+      );
+      ripple.rotation.x = -Math.PI / 2;
+      ripple.name = `streamRipple_${sIdx}_${r}`;
+      ripple.userData = {
+        startX: -8.5 + r * 3.8 + sIdx * 1.4,
+        z: zStream + ((r % 3) - 1) * 0.13,
+        speed: 0.38 + (r % 2) * 0.08,
+      };
+      ripple.position.set(ripple.userData.startX, 0.028, ripple.userData.z);
+      env.add(ripple);
+    }
+  }
+// سروهای سرسبز باغ با میوه‌های طلایی
   const treePositions: Array<[number, number, number]> = [
     [-4.6, -(zHalf + 2.1), 1.15],
     [-1.4, -(zHalf + 2.3), 1.32],
@@ -1557,151 +1976,407 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
   }
   env.add(motesGroup);
 
+    // گل‌های رنگارنگ بهاری در حاشیه زمین و کنار جویبارها
+  const flowerPalette = [0xf43f5e, 0xfacc15, 0xec4899, 0xa855f7, 0xf97316];
+  const flowerCoords: Array<[number, number, number]> = [
+    [-4.3, -(zHalf + 0.58), 0],
+    [-3.1, -(zHalf + 0.65), 1],
+    [-1.8, -(zHalf + 0.55), 2],
+    [-0.4, -(zHalf + 0.62), 3],
+    [1.1, -(zHalf + 0.56), 4],
+    [2.6, -(zHalf + 0.64), 0],
+    [3.9, -(zHalf + 0.58), 1],
+    [-4.1, zHalf + 0.58, 2],
+    [-2.5, zHalf + 0.64, 1],
+    [-0.9, zHalf + 0.56, 0],
+    [0.8, zHalf + 0.62, 4],
+    [2.3, zHalf + 0.57, 3],
+    [3.7, zHalf + 0.63, 1],
+    [-4.8, -1.4, 1],
+    [-4.9, 1.3, 2],
+  ];
+
+  flowerCoords.forEach(([fx, fz, cIdx], idx) => {
+    const fGroup = new THREE.Group();
+    fGroup.position.set(fx, 0.02, fz);
+    fGroup.rotation.y = idx * 0.9;
+
+    // برگ‌های پایه گل
+    const leafGeo = new THREE.ConeGeometry(0.14, 0.06, 5);
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.position.y = 0.03;
+    fGroup.add(leaf);
+
+    // ساقه سبز
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.028, 0.28, 6),
+      leafMat
+    );
+    stem.position.y = 0.14;
+    fGroup.add(stem);
+
+    // گلبرگ‌های رنگی
+    const petalColor = flowerPalette[cIdx % flowerPalette.length];
+    const petalMat = new THREE.MeshStandardMaterial({
+      color: petalColor,
+      emissive: petalColor,
+      emissiveIntensity: 0.18,
+      roughness: 0.4,
+    });
+    for (let p = 0; p < 5; p++) {
+      const ang = (p / 5) * Math.PI * 2;
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 5), petalMat);
+      petal.scale.set(1.2, 0.45, 0.9);
+      petal.position.set(Math.cos(ang) * 0.085, 0.29, Math.sin(ang) * 0.085);
+      petal.rotation.y = -ang;
+      fGroup.add(petal);
+    }
+
+    // پرچم طلایی وسط گل
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.052, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    center.position.y = 0.305;
+    fGroup.add(center);
+
+    env.add(fGroup);
+  });
+
+      // پرنده‌های طبیعی که هر چند ثانیه یک‌بار در آسمان دوردست (بالای افق) عبور می‌کنند
+  const birdConfigs = [
+    {
+      zBase: -6.4,
+      zWave: 0.45,
+      height: 3.85,
+      cycleDuration: 19.0,
+      passDuration: 7.5,
+      timeOffset: 3.0,
+      direction: 1,
+      scale: 0.95,
+      bodyColor: 0xcbd5e1,
+      wingColor: 0x64748b,
+      bellyColor: 0xe2e8f0,
+      beakColor: 0xd97706,
+    },
+    {
+      zBase: -6.9,
+      zWave: 0.4,
+      height: 4.15,
+      cycleDuration: 19.0,
+      passDuration: 7.5,
+      timeOffset: 3.65,
+      direction: 1,
+      scale: 0.85,
+      bodyColor: 0xa16207,
+      wingColor: 0x451a03,
+      bellyColor: 0xd97706,
+      beakColor: 0xf59e0b,
+    },
+    {
+      zBase: -5.9,
+      zWave: 0.35,
+      height: 3.65,
+      cycleDuration: 24.0,
+      passDuration: 8.0,
+      timeOffset: 13.5,
+      direction: -1,
+      scale: 0.9,
+      bodyColor: 0x334155,
+      wingColor: 0x1e293b,
+      bellyColor: 0xdbeafe,
+      beakColor: 0x92400e,
+    },
+  ];
+
+  birdConfigs.forEach((cfg, bIdx) => {
+    const bird = new THREE.Group();
+    bird.name = `gardenBird_${bIdx}`;
+    bird.userData = cfg;
+    bird.scale.setScalar(cfg.scale);
+    bird.visible = false;
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: cfg.bodyColor,
+      roughness: 0.8,
+      metalness: 0.04,
+    });
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: cfg.wingColor,
+      roughness: 0.78,
+      metalness: 0.05,
+    });
+    const bellyMat = new THREE.MeshStandardMaterial({
+      color: cfg.bellyColor,
+      roughness: 0.82,
+      metalness: 0.02,
+    });
+    const beakMat = new THREE.MeshStandardMaterial({
+      color: cfg.beakColor,
+      roughness: 0.5,
+    });
+    const eyeMat = new THREE.MeshStandardMaterial({
+      color: 0x090d16,
+      roughness: 0.25,
+    });
+
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bodyMat);
+    torso.scale.set(1.75, 0.82, 0.85);
+    bird.add(torso);
+
+    const breast = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), bellyMat);
+    breast.scale.set(1.45, 0.72, 0.78);
+    breast.position.set(0.03, -0.025, 0);
+    bird.add(breast);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.068, 9, 8), bodyMat);
+    head.position.set(0.19, 0.055, 0);
+    bird.add(head);
+
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.085, 6), beakMat);
+    beak.rotation.z = -Math.PI / 2;
+    beak.position.set(0.28, 0.048, 0);
+    bird.add(beak);
+
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), eyeMat);
+      eye.position.set(0.215, 0.068, side * 0.052);
+      bird.add(eye);
+    }
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.016, 0.09), wingMat);
+    tail.position.set(-0.22, 0.025, 0);
+    tail.rotation.z = 0.14;
+    bird.add(tail);
+
+    for (const side of [-1, 1]) {
+      const wingPivot = new THREE.Group();
+      wingPivot.name = side < 0 ? "leftWing" : "rightWing";
+      wingPivot.position.set(0.02, 0.03, side * 0.075);
+
+      const innerWing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.17), bodyMat);
+      innerWing.position.set(-0.01, 0, side * 0.085);
+      wingPivot.add(innerWing);
+
+      const outerPivot = new THREE.Group();
+      outerPivot.name = "wingTip";
+      outerPivot.position.set(-0.01, 0, side * 0.165);
+
+      const outerFeather = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.014, 0.16), wingMat);
+      outerFeather.position.set(-0.02, 0, side * 0.08);
+      outerFeather.rotation.y = side * -0.18;
+      outerPivot.add(outerFeather);
+
+      wingPivot.add(outerPivot);
+      bird.add(wingPivot);
+    }
+
+    env.add(bird);
+  });
+// پروانه‌های نورانی کوچک بالای گل‌ها
+  const butterflySpecs = [
+    { baseX: -2.8, baseZ: -(zHalf + 0.6), color: 0xfde047, phase: 0.4 },
+    { baseX: 1.5, baseZ: -(zHalf + 0.58), color: 0xf472b6, phase: 2.1 },
+    { baseX: -1.2, baseZ: zHalf + 0.6, color: 0x38bdf8, phase: 3.8 },
+    { baseX: 2.7, baseZ: zHalf + 0.58, color: 0xfde047, phase: 5.0 },
+  ];
+
+  butterflySpecs.forEach((bf, idx) => {
+    const bGroup = new THREE.Group();
+    bGroup.name = `gardenButterfly_${idx}`;
+    bGroup.userData = bf;
+    bGroup.position.set(bf.baseX, 0.55, bf.baseZ);
+
+    const wMat = new THREE.MeshBasicMaterial({ color: bf.color, side: THREE.DoubleSide });
+    const lw = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.11), wMat);
+    lw.name = "leftWing";
+    lw.position.z = -0.045;
+    bGroup.add(lw);
+
+    const rw = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.11), wMat);
+    rw.name = "rightWing";
+    rw.position.z = 0.045;
+    bGroup.add(rw);
+
+    env.add(bGroup);
+  });
+
   return env;
 }
 
 export function updateSanctuaryEnv3D(env: THREE.Group | undefined, time: number, dt: number) {
-  if (!env) return;
+      if (!env) return;
 
-  const sun = env.getObjectByName("dawnShamsaSun");
-  if (sun) {
-    const r1 = sun.getObjectByName("shamsaRing1");
-    if (r1) r1.rotation.z += dt * 0.32;
+  // حرکت بسیار آرام و دلنشین آب رودخانه
+  const waterTex = env.userData.waterTexture as THREE.CanvasTexture | undefined;
+  if (waterTex) {
+    waterTex.offset.x = -(time * 0.11) % 1;
   }
 
-  const clouds = env.getObjectByName("joyfulClouds");
-  if (clouds) {
-    for (const c of clouds.children) {
-      c.position.x += dt * 0.14;
-      if (c.position.x > 10.5) c.position.x = -10.5;
-    }
-  }
+  env.children.forEach((child) => {
+    if (child.name.startsWith("streamRipple_")) {
+      const rip = child.userData as { startX: number; z: number; speed: number };
+      const span = 19;
+      const curX = ((rip.startX + time * rip.speed + 9.5) % span) - 9.5;
+      child.position.set(curX, 0.028 + Math.sin(time * 2.2 + curX) * 0.002, rip.z);
+    } else if (child.name.startsWith("gardenBird_")) {
+      const cfg = child.userData as {
+        zBase: number;
+        zWave: number;
+        height: number;
+        cycleDuration: number;
+        passDuration: number;
+        timeOffset: number;
+        direction: number;
+      };
 
-  const motes = env.getObjectByName("ascendingLightMotes");
-  if (motes) {
-    for (const child of motes.children) {
-      const spd = (child.userData.speed as number) || 0.3;
-      const ph = (child.userData.phase as number) || 0;
-      child.position.y += dt * spd;
-      child.position.x += Math.sin(time * 1.5 + ph) * dt * 0.15;
-      child.rotation.y += dt * 2.0;
-      if (child.position.y > 4.4) {
-        child.position.y = 0.2;
+      const cyclePos = (time + cfg.timeOffset) % cfg.cycleDuration;
+      if (cyclePos > cfg.passDuration) {
+        child.visible = false;
+        return;
       }
+
+      child.visible = true;
+      const progress = cyclePos / cfg.passDuration; // 0..1
+      const spanX = 11.5;
+      const nx = cfg.direction > 0
+        ? -spanX + progress * (spanX * 2)
+        : spanX - progress * (spanX * 2);
+      const nz = cfg.zBase + Math.sin(progress * Math.PI * 2) * cfg.zWave;
+      const ny = cfg.height + Math.sin(time * 2.0 + cfg.timeOffset) * 0.14;
+
+      child.position.set(nx, ny, nz);
+      child.rotation.y = cfg.direction > 0 ? 0 : Math.PI;
+      child.rotation.z = Math.sin(time * 1.8 + cfg.timeOffset) * 0.08;
+
+      const flap = Math.sin(time * 8.2 + cfg.timeOffset * 2) * 0.44;
+      const tipLag = Math.sin(time * 8.2 + cfg.timeOffset * 2 - 0.65) * 0.32;
+
+      const lw = child.getObjectByName("leftWing");
+      const rw = child.getObjectByName("rightWing");
+      if (lw) {
+        lw.rotation.x = flap;
+        const lTip = lw.getObjectByName("wingTip");
+        if (lTip) lTip.rotation.x = tipLag;
+      }
+      if (rw) {
+        rw.rotation.x = -flap;
+        const rTip = rw.getObjectByName("wingTip");
+        if (rTip) rTip.rotation.x = -tipLag;
+      }
+    } else if (child.name.startsWith("gardenButterfly_")) {
+      const bf = child.userData as { baseX: number; baseZ: number; phase: number };
+      child.position.set(
+        bf.baseX + Math.sin(time * 1.9 + bf.phase) * 0.45,
+        0.52 + Math.abs(Math.sin(time * 3.4 + bf.phase)) * 0.25,
+        bf.baseZ + Math.cos(time * 1.6 + bf.phase) * 0.28
+      );
+      child.rotation.y = Math.sin(time * 2 + bf.phase) * 1.2;
+      const flap = Math.sin(time * 18 + bf.phase) * 0.75;
+      const lw = child.getObjectByName("leftWing");
+      const rw = child.getObjectByName("rightWing");
+      if (lw) lw.rotation.x = flap;
+      if (rw) rw.rotation.x = -flap;
     }
-  }
+  });
 }
 
-// پرتابه نیزه نور خورشیدی پرقدرت و جذاب برای مناره نور و برج‌ها
 export function buildProjectile3DMesh(
-  variant: "amber" | "cyan" | "super" | "ilm"
+  colorOrKind: number | "ilm" | "amber" | "cyan" | "super" | string = 0xfde047,
+  kind?: string | boolean,
+  level: number = 1
 ): THREE.Group {
+  const colorMap: Record<string, number> = {
+    amber: 0xfde047,
+    cyan: 0x38bdf8,
+    ilm: 0x8b5cf6,
+    super: 0xf97316,
+  };
+
+  const resolvedColor =
+    typeof colorOrKind === "number"
+      ? colorOrKind
+      : (colorMap[colorOrKind] ?? 0xfde047);
+
+  const isIlm = colorOrKind === "ilm" || kind === "ilm" || kind === true;
+  const isSuper = colorOrKind === "super";
+
   const group = new THREE.Group();
-  const radialTex = getRadialGlowTex();
+  const scale = (isSuper ? 1.25 : 1) + Math.max(0, level - 1) * 0.12;
+  group.scale.setScalar(scale);
 
-  const mainColor =
-    variant === "super"
-      ? 0x38bdf8
-      : variant === "ilm"
-      ? 0x06b6d4
-      : variant === "cyan"
-      ? 0xc084fc
-      : 0xf59e0b;
-
-  const coreColor =
-    variant === "amber" || variant === "super" ? 0xfef08a : 0xffffff;
-
-  // ۱. بدنه کشیده نیزه لیزری نورانی (رو به چپ -X)
-  const beamLen = variant === "super" ? 0.72 : 0.54;
-  const beamRadius = variant === "super" ? 0.065 : 0.045;
-  const lanceShaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(beamRadius * 0.45, beamRadius, beamLen, 10),
-    new THREE.MeshBasicMaterial({ color: coreColor })
-  );
-  lanceShaft.rotation.z = Math.PI / 2;
-  group.add(lanceShaft);
-
-  // ۲. نوک الماسی درخشان نیزه نور
-  const tip = new THREE.Mesh(
-    new THREE.ConeGeometry(beamRadius * 1.85, 0.24, 6),
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 10, 8),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
-  tip.rotation.z = Math.PI / 2;
-  tip.position.x = -beamLen * 0.5 - 0.08;
-  group.add(tip);
+  group.add(core);
 
-  // ۳. هاله درخشش اطراف نوک نیزه
-  const headGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: radialTex || undefined,
-      color: mainColor,
-      transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  headGlow.scale.set(variant === "super" ? 0.78 : 0.56, variant === "super" ? 0.78 : 0.56, 1);
-  headGlow.position.x = -beamLen * 0.35;
-  group.add(headGlow);
-
-  // ۴. حلقه انرژی چرخان دور نیزه نور
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(variant === "super" ? 0.22 : 0.16, 0.02, 8, 20),
+  const aura = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 10, 8),
     new THREE.MeshBasicMaterial({
-      color: mainColor,
+      color: resolvedColor,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.78,
     })
   );
-  ring.rotation.y = Math.PI / 2;
-  ring.name = "energyRing";
-  group.add(ring);
+  group.add(aura);
 
-  // ۵. دنباله ستاره‌ای درخشان پشت پرتابه
-  for (let t = 1; t <= 5; t++) {
-    const trail = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.085 - t * 0.013, 0),
-      new THREE.MeshBasicMaterial({
-        color: t % 2 === 0 ? coreColor : mainColor,
-        transparent: true,
-        opacity: 0.78 - t * 0.13,
-      })
+  const tail = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.34, 8),
+    new THREE.MeshBasicMaterial({
+      color: resolvedColor,
+      transparent: true,
+      opacity: 0.55,
+    })
+  );
+  tail.rotation.z = -Math.PI / 2;
+  tail.position.x = 0.18;
+  group.add(tail);
+
+  if (isIlm || isSuper) {
+    const waveRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.2, 0.025, 6, 16),
+      new THREE.MeshBasicMaterial({ color: resolvedColor })
     );
-    trail.position.x = beamLen * 0.4 + t * 0.13;
-    group.add(trail);
+    waveRing.rotation.y = Math.PI / 2;
+    group.add(waveRing);
   }
 
   return group;
 }
 
-// جرقه انفجار نور در دهانه لوله مناره نور هنگام شلیک (Muzzle Flash)
-export function buildMuzzleFlash3DMesh(colorHex: number): THREE.Group {
-  const g = new THREE.Group();
-  const radialTex = getRadialGlowTex();
+export function buildMuzzleFlash3DMesh(
+  color: number = 0xfef08a,
+  scale: number = 1
+): THREE.Group {
+  const flash = new THREE.Group();
+  flash.scale.setScalar(scale);
 
-  const flashSprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: radialTex || undefined,
-      color: colorHex,
+  const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.18, 0),
+    new THREE.MeshBasicMaterial({
+      color,
       transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      opacity: 0.9,
     })
   );
-  flashSprite.scale.set(0.68, 0.68, 1);
-  g.add(flashSprite);
+  flash.add(star);
 
-  const starCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.14, 0),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.12, 0.26, 14),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+    })
   );
-  g.add(starCore);
+  ring.rotation.y = Math.PI / 2;
+  flash.add(ring);
 
-  return g;
+  return flash;
 }
-
 export function buildNoorSkyBeam3DMesh(): THREE.Group {
   const group = new THREE.Group();
   const radialTex = getRadialGlowTex();

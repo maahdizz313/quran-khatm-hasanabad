@@ -1,8 +1,12 @@
 "use client";
 
+
+import AudioSettingsControl from "@/components/safiran/AudioSettingsControl";
+import { setSafiranSfxMuted } from "@/lib/safiran-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SAFIRAN_MISSIONS, type MissionConfig } from "@/lib/safiran-missions";
+import { safiranMusic } from "@/lib/safiran/safiranMusic";
 import SafiranBattleField from "@/components/safiran/SafiranBattleField";
 import SafiranCharacterShowcase from "@/components/safiran/SafiranCharacterShowcase";
 import { DefenderSvg } from "@/components/safiran/SafiranArt";
@@ -150,6 +154,26 @@ export default function SafiranPage() {
     [muted]
   );
 
+    useEffect(() => {
+    const startAudioOnGesture = () => {
+      safiranMusic.unlockAndStart();
+    };
+    window.addEventListener("pointerdown", startAudioOnGesture);
+    window.addEventListener("keydown", startAudioOnGesture);
+    return () => {
+      window.removeEventListener("pointerdown", startAudioOnGesture);
+      window.removeEventListener("keydown", startAudioOnGesture);
+      safiranMusic.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    safiranMusic.setMuted(muted); setSafiranSfxMuted(muted); if (!muted) safiranMusic.unlockAndStart();
+  }, [muted]);
+
+  useEffect(() => {
+    safiranMusic.setMood(phase === "playing" ? "battle" : "hub");
+  }, [phase]);
   const dailyChallenge = useMemo(() => getDeterministicDailyChallenge(), []);
   const cityModifiers = useMemo(() => computeCityModifiers(buildingLevels), [buildingLevels]);
 
@@ -1061,6 +1085,8 @@ export default function SafiranPage() {
           </div>
         )}
       </div>
+    
+      <AudioSettingsControl muted={muted} onToggleMute={() => setMuted((m) => !m)} />
     </div>
   );
 }

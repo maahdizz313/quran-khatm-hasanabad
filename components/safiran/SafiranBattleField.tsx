@@ -42,6 +42,7 @@ type DefenderUnit = {
   maxHp: number;
   cooldown: number;
   recoil: number;
+  hitFlash?: number;
   fuseTimer?: number;
   mesh?: THREE.Group;
   hudSprite?: THREE.Sprite;
@@ -276,6 +277,8 @@ export default function SafiranBattleField({
   const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
   const [sageAlert, setSageAlert] = useState<string | null>(null);
+  const [gameSpeed, setGameSpeed] = useState<1 | 2>(1);
+  const gameSpeedRef = useRef<1 | 2>(1);
   const isSageBlocking = Boolean((coachStep > 0 || sageAlert) && !sageMinimized);
 
   useEffect(() => {
@@ -340,7 +343,7 @@ export default function SafiranBattleField({
     tawbahArrows: Array.from({ length: lanesCount }, (_, idx) => ({
       lane: idx,
       status: "ready" as const,
-      x: 99,
+      x: 105,
     })) as TawbahArrowState[],
     enemies: [
       {
@@ -560,65 +563,27 @@ export default function SafiranBattleField({
       scene.add(snow);
     }
 
-    // درختان سه‌بعدی پیرامون دشت
-    const treeCoords = [
-      [-6.5, -3.5],
-      [-2.5, -4.4],
-      [2.2, -4.5],
-      [6.8, -3.6],
-      [-6.4, 3.6],
-      [6.6, 3.5],
-    ];
-    for (const [tx, tz] of treeCoords) {
-      const tGroup = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.22, 0.9, 8),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.8 })
-      );
-      trunk.position.y = 0.25;
-      trunk.castShadow = true;
-      const crown = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.75, 1),
-        new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.65 })
-      );
-      crown.position.y = 1.05;
-      crown.castShadow = true;
-      tGroup.add(trunk, crown);
-      tGroup.position.set(tx, -0.2, tz);
-      scene.add(tGroup);
-    }
-
-    // سکوی صخره‌ای زیر کل جدول بازی
-    const stoneBase = new THREE.Mesh(
-      new THREE.BoxGeometry(colsCount + 0.35, 0.34, lanesCount + 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.85 })
-    );
-    stoneBase.position.set(0, -0.17, 0);
-    stoneBase.receiveShadow = true;
-    scene.add(stoneBase);
-
-    // کاشی‌های چمنزار شطرنجی سه‌بعدی برجسته (۸ ستون × N لاین)
-    const tileMeshes: THREE.Mesh[] = [];
-    const tileGeo = new THREE.BoxGeometry(0.96, 0.1, 0.96);
-    for (let r = 0; r < lanesCount; r++) {
-      for (let c = 0; c < colsCount; c++) {
-        const isLight = (r + c) % 2 === 0;
+        const tileMeshes: THREE.Mesh[] = [];
+    const tileGeo = new THREE.BoxGeometry(0.95, 0.14, 0.95);
+    for (let lane = 0; lane < lanesCount; lane++) {
+      for (let col = 0; col < colsCount; col++) {
+        const isEven = (lane + col) % 2 === 0;
         const tileMat = new THREE.MeshStandardMaterial({
-          color: isLight ? 0x4ade80 : 0x22c55e,
-          roughness: 0.65,
+          color: isEven ? 0x22c55e : 0x4ade80,
+          roughness: 0.42,
+          metalness: 0.05,
         });
         const tile = new THREE.Mesh(tileGeo, tileMat);
-        tile.position.set(colToWorldX(c), 0, laneToWorldZ(r));
+        tile.position.set(colToWorldX(col), 0.02, laneToWorldZ(lane));
         tile.receiveShadow = true;
-        tile.userData = { lane: r, col: c, baseColor: isLight ? 0x4ade80 : 0x22c55e };
+        tile.userData = { lane, col, baseColor: isEven ? 0x22c55e : 0x4ade80 };
         scene.add(tile);
         tileMeshes.push(tile);
       }
     }
-
     // ارگ و بارگاه سه‌بعدی خیمه نور در سمت راست (+X)
     const citadel = buildTentCitadel3DMesh(lanesCount);
-    citadel.position.set(colsCount * 0.5 + 0.85, -0.05, 0);
+    citadel.position.set(colsCount * 0.5 + 1.48, -0.05, 0);
     scene.add(citadel);
     const sacredEnv = buildSacredSanctuaryEnvironment3D(lanesCount);
     // حذف اشکال ساده قدیمی صحنه (درختان و کوه‌های اسباب‌بازی) و جایگزینی با معماری کریستالی
@@ -638,7 +603,7 @@ export default function SafiranBattleField({
     const s = simRef.current;
     for (const arrow of s.tawbahArrows) {
       const aMesh = buildTawbahArrow3DMesh();
-      aMesh.position.set(colsCount * 0.5 + 0.05, 0.25, laneToWorldZ(arrow.lane));
+      aMesh.position.set(colsCount * 0.5 + 0.46, 0.26, laneToWorldZ(arrow.lane));
       scene.add(aMesh);
       arrow.mesh = aMesh;
     }
@@ -649,7 +614,7 @@ export default function SafiranBattleField({
       const hud = createUnitHudSprite(en.name, en.hp, en.maxHp, true);
       eMesh.add(hud);
       en.hudSprite = hud;
-      eMesh.position.set(pctToWorldX(en.x), 0.05, laneToWorldZ(en.lane));
+      eMesh.position.set(pctToWorldX(en.x), 0.14, laneToWorldZ(en.lane));
       scene.add(eMesh);
       en.mesh = eMesh;
     }
@@ -1116,25 +1081,42 @@ export default function SafiranBattleField({
           }
         }
 
-        // حرکت تیر توبه سه‌بعدی در لاین
+                // حرکت تیر توبه سه‌بعدی در لاین (کاهش ۵۰٪ از حداکثر جان دشمنان مسیر)
         for (const arrow of s.tawbahArrows) {
           if (arrow.mesh) {
             arrow.mesh.position.y = 0.28 + Math.sin(s.time * 4 + arrow.lane) * 0.04;
           }
           if (arrow.status !== "firing") continue;
-          arrow.x -= 88 * dt;
+          const arrowState = arrow as TawbahArrowState & { hitIds?: Set<number> };
+          if (!arrowState.hitIds) arrowState.hitIds = new Set<number>();
+
+          arrow.x -= 82 * dt;
           if (arrow.mesh) arrow.mesh.position.x = pctToWorldX(arrow.x);
           spawn3DBurst(pctToWorldX(arrow.x), 0.3, laneToWorldZ(arrow.lane), 0xfde047, 2);
 
           for (let ei = s.enemies.length - 1; ei >= 0; ei--) {
             const en = s.enemies[ei];
-            if (en.lane === arrow.lane && Math.abs(en.x - arrow.x) <= 7) {
-              if (en.mesh) scene.remove(en.mesh);
-              s.enemies.splice(ei, 1);
-              s.defeatedCount += 1;
-              s.score += en.kind === "boss" ? 400 : 50;
-              spawn3DBurst(pctToWorldX(en.x), 0.5, laneToWorldZ(en.lane), 0x38bdf8, 16);
-              safiranAudio.play("boom");
+            if (
+              en.lane === arrow.lane &&
+              Math.abs(en.x - arrow.x) <= 6.5 &&
+              !arrowState.hitIds.has(en.id)
+            ) {
+              arrowState.hitIds.add(en.id);
+              const halfMaxHpDamage = Math.max(1, Math.ceil(en.maxHp * 0.5));
+              en.hp -= halfMaxHpDamage;
+              en.hitFlash = 0.3;
+              en.hitColor = 0xfde047;
+              en.knockback = 0.85;
+              spawn3DBurst(pctToWorldX(en.x), 0.55, laneToWorldZ(en.lane), 0x38bdf8, 12);
+              safiranAudio.play("zap");
+
+              if (en.hp <= 0) {
+                if (en.mesh) scene.remove(en.mesh);
+                s.enemies.splice(ei, 1);
+                s.defeatedCount += 1;
+                s.score += en.kind === "boss" ? 400 : 50;
+                safiranAudio.play("boom");
+              }
             }
           }
 
@@ -1171,7 +1153,15 @@ export default function SafiranBattleField({
           );
 
           if (blockingDef) {
+            // نگه داشتن مهاجم در فاصله مناسب روبه‌روی مدافع تا داخل بدن هم نروند
+            const defCenterX = (blockingDef.col + 0.5) * colStepPct;
+            const meleeStandX = defCenterX - Math.max(5.4, colStepPct * 0.56);
+            if (en.x > meleeStandX) {
+              en.x = THREE.MathUtils.lerp(en.x, meleeStandX, Math.min(1, dt * 14));
+            }
+
             blockingDef.hp -= (en.kind === "boss" ? 42 : 26) * dt;
+            blockingDef.hitFlash = 0.24;
             if (blockingDef.hp <= 0) {
               if (blockingDef.mesh) scene.remove(blockingDef.mesh);
               const dIdx = s.defenders.indexOf(blockingDef);
@@ -1180,7 +1170,24 @@ export default function SafiranBattleField({
               safiranAudio.play("boom");
             }
           } else {
-            en.x += effSpeed * dt;
+            let nextX = en.x + effSpeed * dt;
+
+            // جلوگیری از عبور دشمن‌های پشت‌سری از روی دشمن جلویی در همان لاین
+            const minEnemyGapPct = Math.max(4.8, colStepPct * 0.5);
+            let nearestAheadX = Infinity;
+            for (const other of s.enemies) {
+              if (other.id !== en.id && other.hp > 0 && other.lane === en.lane && other.x > prevX) {
+                if (other.x < nearestAheadX) {
+                  nearestAheadX = other.x;
+                }
+              }
+            }
+            if (nearestAheadX < Infinity) {
+              const maxAllowedX = nearestAheadX - minEnemyGapPct;
+              nextX = Math.max(prevX, Math.min(nextX, maxAllowedX));
+            }
+
+            en.x = nextX;
           }
 
           const forwardDxPct = Math.max(0, en.x - prevX);
@@ -1193,7 +1200,19 @@ export default function SafiranBattleField({
           if (en.hudSprite) updateUnitHudSprite(en.hudSprite, en.name, en.hp, en.maxHp);
           if (en.mesh) {
             en.mesh.position.x = pctToWorldX(en.x);
-            const targetZ = laneToWorldZ(en.lane);
+            let crowdZOffset = 0;
+            for (const other of s.enemies) {
+              if (
+                other.id !== en.id &&
+                other.hp > 0 &&
+                other.lane === en.lane &&
+                Math.abs(other.x - en.x) < colStepPct * 0.72
+              ) {
+                crowdZOffset = (Math.abs(en.id) % 2 === 0 ? 1 : -1) * 0.21;
+                break;
+              }
+            }
+            const targetZ = laneToWorldZ(en.lane) + crowdZOffset;
             en.mesh.position.z = THREE.MathUtils.lerp(en.mesh.position.z, targetZ, Math.min(1, dt * 8));
             updateEnemyGait3D(
               en.mesh,
@@ -1203,6 +1222,7 @@ export default function SafiranBattleField({
               s.time,
               en.hitFlash
             );
+            if (en.mesh && en.mesh.position.y < 0.135) en.mesh.position.y = 0.135;
 
             // روشن شدن رنگی کل کاراکتر در لحظه برخورد تیر یا کند شدن با صاعقه
             en.mesh.traverse((child) => {
@@ -1223,18 +1243,18 @@ export default function SafiranBattleField({
             });
           }
 
-          if (en.x >= 96) {
+          if (en.x >= 100) {
             const laneArrow = s.tawbahArrows.find((a) => a.lane === en.lane);
             if (laneArrow && laneArrow.status === "ready") {
               laneArrow.status = "firing";
-              laneArrow.x = 98;
+              laneArrow.x = 104;
               s.screenShake = 0.22;
               safiranAudio.play("noorWave");
               continue;
             }
             if (laneArrow && laneArrow.status === "firing") continue;
 
-            if (en.x >= 99) {
+            if (en.x >= 105) {
               if (en.mesh) scene.remove(en.mesh);
               s.enemies.splice(i, 1);
               s.defeatedCount += 1;
@@ -1386,6 +1406,15 @@ export default function SafiranBattleField({
             ctx3d.scene.remove(existing.mesh);
             const upgradedMesh = buildDefender3DMesh(existing.type, existing.level);
             upgradedMesh.position.set(colToWorldX(col), 0.05, laneToWorldZ(lane));
+            const upHud = createUnitHudSprite(
+              `${DEFENDER_CATALOG[existing.type].name} ★${PERSIAN_DIGITS(existing.level)}`,
+              existing.hp,
+              existing.maxHp,
+              false
+            );
+            upHud.position.y = 1.24;
+            upgradedMesh.add(upHud);
+            existing.hudSprite = upHud;
             ctx3d.scene.add(upgradedMesh);
             existing.mesh = upgradedMesh;
           }
@@ -1403,6 +1432,9 @@ export default function SafiranBattleField({
     s.energy -= spec.cost;
     const dMesh = buildDefender3DMesh(cardType, 1);
     dMesh.position.set(colToWorldX(col), 0.05, laneToWorldZ(lane));
+    const dHud = createUnitHudSprite(spec.name, spec.maxHp, spec.maxHp, false);
+    dHud.position.y = 1.24;
+    dMesh.add(dHud);
     ctx3d.scene.add(dMesh);
 
     s.defenders.push({
@@ -1415,8 +1447,10 @@ export default function SafiranBattleField({
       maxHp: spec.maxHp,
       cooldown: 0.25,
       recoil: 0,
+      hitFlash: 0,
       fuseTimer: cardType === "isar" ? 0.35 : undefined,
       mesh: dMesh,
+      hudSprite: dHud,
     });
 
     spawn3DBurst(colToWorldX(col), 0.45, laneToWorldZ(lane), 0xfde047, 12);
@@ -1813,6 +1847,21 @@ export default function SafiranBattleField({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+                        <button
+              type="button"
+              onClick={() => {
+                const next = gameSpeed === 1 ? 2 : 1;
+                setGameSpeed(next);
+                gameSpeedRef.current = next;
+              }}
+              className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
+                gameSpeed === 2
+                  ? "border-amber-200 bg-amber-400 text-slate-950"
+                  : "border-white/25 bg-white/10 text-white"
+              }`}
+            >
+              {gameSpeed === 2 ? "⏩ ۲×" : "▶ ۱×"}
+            </button>
             <button
               type="button"
               disabled={ultimateCharge < 100}

@@ -1,3 +1,57 @@
+let sfxUserVolume = 0.65;
+let sfxGlobalMuted = false;
+let sfxMasterGain: GainNode | null = null;
+let sfxMasterCtx: AudioContext | null = null;
+
+if (typeof window !== "undefined") {
+  try {
+    const savedSfx = window.localStorage.getItem("safiran_sfx_vol");
+    if (savedSfx !== null && !Number.isNaN(Number(savedSfx))) {
+      sfxUserVolume = Math.max(0, Math.min(1, Number(savedSfx)));
+    }
+  } catch {}
+}
+
+function getSfxDestination(ctx: AudioContext): AudioNode {
+  if (!sfxMasterGain || sfxMasterCtx !== ctx) {
+    sfxMasterCtx = ctx;
+    sfxMasterGain = ctx.createGain();
+    sfxMasterGain.gain.value = sfxGlobalMuted ? 0 : sfxUserVolume;
+    sfxMasterGain.connect(getSfxDestination(ctx));
+  }
+  return sfxMasterGain;
+}
+
+export function getSafiranSfxVolume(): number {
+  return sfxUserVolume;
+}
+
+export function setSafiranSfxVolume(vol: number) {
+  sfxUserVolume = Math.max(0, Math.min(1, vol));
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("safiran_sfx_vol", String(sfxUserVolume));
+    }
+  } catch {}
+  if (sfxMasterGain && sfxMasterCtx) {
+    sfxMasterGain.gain.setTargetAtTime(
+      sfxGlobalMuted ? 0 : sfxUserVolume,
+      sfxMasterCtx.currentTime,
+      0.03
+    );
+  }
+}
+
+export function setSafiranSfxMuted(mute: boolean) {
+  sfxGlobalMuted = mute;
+  if (sfxMasterGain && sfxMasterCtx) {
+    sfxMasterGain.gain.setTargetAtTime(
+      mute ? 0 : sfxUserVolume,
+      sfxMasterCtx.currentTime,
+      0.03
+    );
+  }
+}
 export type SafiranSoundType =
   | "place"
   | "upgrade"
@@ -67,10 +121,10 @@ class SafiranSoundEngine {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(520 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(175 * jitter, now + 0.11);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.11);
       return;
@@ -86,11 +140,11 @@ class SafiranSoundEngine {
       osc.frequency.exponentialRampToValueAtTime(210 * jitter, now + 0.15);
       osc2.frequency.setValueAtTime(1140 * jitter, now);
       osc2.frequency.exponentialRampToValueAtTime(380 * jitter, now + 0.15);
-      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.setValueAtTime(0.054, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.connect(gain);
       osc2.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc2.start(now);
       osc.stop(now + 0.15);
@@ -104,10 +158,10 @@ class SafiranSoundEngine {
       osc.type = "square";
       osc.frequency.setValueAtTime(980 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(290 * jitter, now + 0.09);
-      gain.gain.setValueAtTime(0.085, now);
+      gain.gain.setValueAtTime(0.038, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.09);
       return;
@@ -120,10 +174,10 @@ class SafiranSoundEngine {
       osc.frequency.setValueAtTime(640 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(960 * jitter, now + 0.06);
       osc.frequency.exponentialRampToValueAtTime(420 * jitter, now + 0.14);
-      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.setValueAtTime(0.045, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.14);
       return;
@@ -135,10 +189,10 @@ class SafiranSoundEngine {
       osc.type = "sine";
       osc.frequency.setValueAtTime(240 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.063, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.08);
       return;
@@ -150,10 +204,10 @@ class SafiranSoundEngine {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(320 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
-      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.setValueAtTime(0.081, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.16);
 
@@ -167,7 +221,7 @@ class SafiranSoundEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       noise.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(getSfxDestination(ctx));
       noise.start(now);
       return;
     }
@@ -178,10 +232,10 @@ class SafiranSoundEngine {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(1250 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(320, now + 0.11);
-      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.setValueAtTime(0.04, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.11);
       return;
@@ -193,10 +247,10 @@ class SafiranSoundEngine {
       osc.type = "sine";
       osc.frequency.setValueAtTime(880 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(540, now + 0.11);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.11);
       return;
@@ -208,10 +262,10 @@ class SafiranSoundEngine {
       osc.type = "square";
       osc.frequency.setValueAtTime(340, now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
-      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.setValueAtTime(0.058, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.14);
       return;
@@ -223,10 +277,10 @@ class SafiranSoundEngine {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(860 * jitter, now);
       osc.frequency.exponentialRampToValueAtTime(220, now + 0.1);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.1);
       return;
@@ -238,10 +292,10 @@ class SafiranSoundEngine {
       osc.type = "sine";
       osc.frequency.setValueAtTime(165, now);
       osc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
-      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.setValueAtTime(0.099, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.24);
 
@@ -255,7 +309,7 @@ class SafiranSoundEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       noise.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(getSfxDestination(ctx));
       noise.start(now);
       return;
     }
@@ -266,10 +320,10 @@ class SafiranSoundEngine {
       osc.type = "sine";
       osc.frequency.setValueAtTime(340, now);
       osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.063, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.11);
       return;
@@ -285,7 +339,7 @@ class SafiranSoundEngine {
         gain.gain.setValueAtTime(0.12, now + idx * 0.05);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.14);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(getSfxDestination(ctx));
         osc.start(now + idx * 0.05);
         osc.stop(now + idx * 0.05 + 0.14);
       });
@@ -298,10 +352,10 @@ class SafiranSoundEngine {
       osc.type = "sine";
       osc.frequency.setValueAtTime(320, now);
       osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
-      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.setValueAtTime(0.081, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.38);
       return;
@@ -317,7 +371,7 @@ class SafiranSoundEngine {
         gain.gain.setValueAtTime(0.16, now + idx * 0.09);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(getSfxDestination(ctx));
         osc.start(now + idx * 0.09);
         osc.stop(now + idx * 0.09 + 0.25);
       });
@@ -330,10 +384,10 @@ class SafiranSoundEngine {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.exponentialRampToValueAtTime(95, now + 0.32);
-      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.setValueAtTime(0.068, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.34);
     }
