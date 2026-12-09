@@ -27,8 +27,12 @@ function drawNamePill(
   accentColor: string,
   textColor = "#f8fafc"
 ) {
-  const fontSize = Math.max(8, Math.round(9 * sc));
-  ctx.font = `bold ${fontSize}px Tahoma, sans-serif`;
+  const uiFont =
+    typeof document !== "undefined"
+      ? getComputedStyle(document.body).fontFamily || "sans-serif"
+      : "sans-serif";
+  const fontSize = Math.max(8, Math.round(8.5 * sc));
+  ctx.font = `700 ${fontSize}px ${uiFont}`;
   const textW = ctx.measureText(text).width;
   const padX = 5 * sc;
   const boxW = textW + padX * 2;
@@ -531,7 +535,7 @@ export function drawDetailedDefender(
     ctx.fillStyle = "#fde047";
     ctx.strokeStyle = "#451a03";
     ctx.lineWidth = 2.4;
-    ctx.font = "bold 10px sans-serif";
+    ctx.font = `700 10px ${typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily || "sans-serif" : "sans-serif"}`;
     ctx.textAlign = "center";
     ctx.strokeText(`★${level}`, top.x, top.y - 22 * sc);
     ctx.fillText(`★${level}`, top.x, top.y - 22 * sc);
@@ -788,7 +792,7 @@ export function drawDetailedEnemy(
     if (!armSevered) {
       const zFloat = Math.sin(time * 4) * 3 * sc;
       ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 9px sans-serif";
+      ctx.font = `700 9px ${typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily || "sans-serif" : "sans-serif"}`;
       ctx.fillText("zZ", bodyPos.x + 13 * sc, headY - 9 * sc + zFloat);
     }
   }
@@ -867,7 +871,7 @@ export function drawDetailedEnemy(
     }
 
     ctx.fillStyle = "#fde047";
-    ctx.font = "bold 11px sans-serif";
+    ctx.font = `700 11px ${typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily || "sans-serif" : "sans-serif"}`;
     ctx.fillText("؟", 10 * sc, headY - 16 * sc);
     ctx.restore();
   }

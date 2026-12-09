@@ -5,50 +5,105 @@ import Link from "next/link";
 import { SAFIRAN_MISSIONS, type MissionConfig } from "@/lib/safiran-missions";
 import SafiranBattleField from "@/components/safiran/SafiranBattleField";
 import SafiranCharacterShowcase from "@/components/safiran/SafiranCharacterShowcase";
+import { DefenderSvg } from "@/components/safiran/SafiranArt";
+import SageGuideOverlay, { SageAvatarSvg } from "@/components/safiran/SageGuideOverlay";
+import {
+  UTOPIA_BUILDINGS,
+  MORAL_COUNTERS,
+  getBuildingUpgradeCost,
+  computeCityModifiers,
+  getDeterministicDailyChallenge,
+  getCompetitiveLeaderboard,
+} from "@/lib/safiran/utopiaEngine";
 
-type LeaderboardEntry = {
-  id: string;
+type HeroKey = "torch" | "salawat" | "shield" | "lightning" | "ilm" | "taqwa" | "isar";
+type GamePhase = "welcome_steps" | "hub" | "playing" | "endless_summary" | "dossier" | "gameover";
+type HubTab = "utopia" | "counters" | "leaderboard" | "story";
+
+const ALL_HERO_CARDS: Array<{
+  key: HeroKey;
   name: string;
-  base: string;
-  score: number;
-  levelCleared: number;
-  isMe?: boolean;
-};
-
-type GamePhase = "menu" | "playing" | "dossier" | "gameover";
+  cost: number;
+  tag: string;
+}> = [
+  { key: "torch", name: "برج نور", cost: 50, tag: "شلیک" },
+  { key: "salawat", name: "گل صلوات", cost: 40, tag: "انرژی" },
+  { key: "shield", name: "سپر صبر", cost: 55, tag: "دفاع" },
+  { key: "lightning", name: "برق امید", cost: 85, tag: "کُندساز" },
+  { key: "ilm", name: "کتاب علم", cost: 75, tag: "نفوذی" },
+  { key: "taqwa", name: "نگین تقوا", cost: 70, tag: "هاله" },
+  { key: "isar", name: "بمب ایثار", cost: 95, tag: "انفجار" },
+];
 
 const PERSIAN_DIGITS = (value: number | string) =>
   String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
-const INITIAL_BOARD: LeaderboardEntry[] = [
-  { id: "b1", name: "امیرحسین رضایی", base: "حسن‌آباد خالصه", score: 6840, levelCleared: 6 },
-  { id: "b2", name: "محمدطاها کریمی", base: "حسن‌آباد خالصه", score: 5120, levelCleared: 5 },
-  { id: "b3", name: "علی‌اصغر محمدی", base: "حسن‌آباد خالصه", score: 3790, levelCleared: 4 },
-  { id: "b4", name: "ابوالفضل حسینی", base: "حسن‌آباد خالصه", score: 2450, levelCleared: 3 },
-  { id: "b5", name: "مهدی قاسمی", base: "حسن‌آباد خالصه", score: 1380, levelCleared: 2 },
+const ONBOARDING_STEPS = [
+  {
+    step: 1,
+    title: "مراقب خیمه نور باش!",
+    text: "دشمن‌ها از چپ میان؛ نذار به خیمه برسن.",
+  },
+  {
+    step: 2,
+    title: "نورهای زرد رو بگیر",
+    text: "روی گوی‌های زرد آسمونی بزن تا انرژی بگیری.",
+  },
+  {
+    step: 3,
+    title: "قهرمان بکار و قوی‌ترش کن",
+    text: "قهرمان رو توی خونه سبز بکار؛ دوباره روش بزنی قوی‌تر می‌شه!",
+  },
 ];
 
 export default function SafiranPage() {
-  const [phase, setPhase] = useState<GamePhase>("menu");
+  const [phase, setPhase] = useState<GamePhase>("hub");
+  const [welcomeIdx, setWelcomeIdx] = useState<number>(0);
+  const [hubSageMinimized, setHubSageMinimized] = useState<boolean>(true);
+  const [isNewUserSession, setIsNewUserSession] = useState<boolean>(false);
+
+  const [activeTab, setActiveTab] = useState<HubTab>("utopia");
+  const [gameMode, setGameMode] = useState<"story" | "endless" | "daily">("endless");
+  const [selectedDeck, setSelectedDeck] = useState<HeroKey[]>([
+    "torch",
+    "salawat",
+    "shield",
+    "lightning",
+  ]);
+  const [showDeckPicker, setShowDeckPicker] = useState<boolean>(false);
+
   const [activeMission, setActiveMission] = useState<MissionConfig>(SAFIRAN_MISSIONS[0]);
   const [selectedSeasonIdx, setSelectedSeasonIdx] = useState<number>(0);
-  const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const [showShowcaseModal, setShowShowcaseModal] = useState(false);
-  const [devUnlockAll, setDevUnlockAll] = useState(false);
 
-  const [score, setScore] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
+  const [utopiaGems, setUtopiaGems] = useState<number>(0);
+  const [buildingLevels, setBuildingLevels] = useState<Record<string, number>>({
+    minaret: 0,
+    bazaar: 0,
+    academy: 0,
+    citadel: 0,
+    observatory: 0,
+  });
+  const [bestWave, setBestWave] = useState<number>(0);
+  const [bestScore, setBestScore] = useState<number>(0);
+  const [lastEndlessResult, setLastEndlessResult] = useState<{
+    waveReached: number;
+    score: number;
+    gemsEarned: number;
+    dailyCompleted?: boolean;
+    isNewRecord: boolean;
+  } | null>(null);
+
   const [completedIds, setCompletedIds] = useState<number[]>([]);
-  const [salawatDone, setSalawatDone] = useState(0);
-  const [quranVersesRead, setQuranVersesRead] = useState(0);
+  const [quranVersesRead, setQuranVersesRead] = useState<number>(0);
+  const [claimedQuranVerses, setClaimedQuranVerses] = useState<number>(0);
   const [checkingQuran, setCheckingQuran] = useState(false);
   const [muted, setMuted] = useState(false);
 
+  const [score, setScore] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [playerName, setPlayerName] = useState("");
-  const [playerBase, setPlayerBase] = useState("حسن‌آباد خالصه");
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(INITIAL_BOARD);
   const [savedToast, setSavedToast] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
@@ -73,81 +128,45 @@ export default function SafiranPage() {
         gain.connect(ctx.destination);
         const now = ctx.currentTime;
 
-        if (type === "place") {
+        if (type === "upgrade" || type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(1040, now + 0.18);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else {
           osc.type = "sine";
           osc.frequency.setValueAtTime(440, now);
-          osc.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
           gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-          osc.start(now);
-          osc.stop(now + 0.09);
-        } else if (type === "upgrade") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(560, now);
-          osc.frequency.exponentialRampToValueAtTime(1120, now + 0.16);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-          osc.start(now);
-          osc.stop(now + 0.18);
-        } else if (type === "zap") {
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.09);
-          gain.gain.setValueAtTime(0.09, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.start(now);
           osc.stop(now + 0.1);
-        } else if (type === "boom") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
-          gain.gain.setValueAtTime(0.09, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-          osc.start(now);
-          osc.stop(now + 0.16);
-        } else if (type === "noorWave") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(380, now);
-          osc.frequency.exponentialRampToValueAtTime(1280, now + 0.35);
-          gain.gain.setValueAtTime(0.15, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.start(now);
-          osc.stop(now + 0.4);
-        } else if (type === "win") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(523, now);
-          osc.frequency.setValueAtTime(659, now + 0.11);
-          osc.frequency.setValueAtTime(784, now + 0.22);
-          osc.frequency.setValueAtTime(1046, now + 0.33);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-          osc.start(now);
-          osc.stop(now + 0.52);
-        } else if (type === "lose") {
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(190, now);
-          osc.frequency.exponentialRampToValueAtTime(55, now + 0.36);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
-          osc.start(now);
-          osc.stop(now + 0.38);
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
     },
     [muted]
   );
 
-  const seasons = useMemo(() => {
-    return Array.from(new Set(SAFIRAN_MISSIONS.map((m) => m.season)));
-  }, []);
+  const dailyChallenge = useMemo(() => getDeterministicDailyChallenge(), []);
+  const cityModifiers = useMemo(() => computeCityModifiers(buildingLevels), [buildingLevels]);
 
-  const currentSeasonName = seasons[selectedSeasonIdx] || seasons[0];
+  const totalCityLevel = useMemo(
+    () => Object.values(buildingLevels).reduce((acc, v) => acc + (v || 0), 0),
+    [buildingLevels]
+  );
 
-  const visibleMissions = useMemo(() => {
-    return SAFIRAN_MISSIONS.filter((m) => m.season === currentSeasonName);
-  }, [currentSeasonName]);
+  const utopiaIlluminationPct = useMemo(
+    () => Math.min(100, Math.round((totalCityLevel / (UTOPIA_BUILDINGS.length * 10)) * 100)),
+    [totalCityLevel]
+  );
+
+  const leaderboard = useMemo(
+    () => getCompetitiveLeaderboard(playerName, bestWave, totalCityLevel),
+    [playerName, bestWave, totalCityLevel]
+  );
 
   const refreshQuranProgress = useCallback(async () => {
     setCheckingQuran(true);
@@ -161,116 +180,216 @@ export default function SafiranPage() {
           window.localStorage.setItem("noora_safiran_quran", String(count));
         } catch {}
       }
-    } catch {
-      // ignore
-    } finally {
+    } catch {} finally {
       setCheckingQuran(false);
     }
   }, []);
 
+  const resetAllLocalData = useCallback(() => {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith("noora_")) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+      window.localStorage.setItem("noora_safiran_fresh_v5", "1");
+    } catch {}
+
+    setUtopiaGems(0);
+    setBuildingLevels({
+      minaret: 0,
+      bazaar: 0,
+      academy: 0,
+      citadel: 0,
+      observatory: 0,
+    });
+    setBestWave(0);
+    setBestScore(0);
+    setCompletedIds([]);
+    setClaimedQuranVerses(0);
+    setPlayerName("");
+    setSelectedDeck(["torch", "salawat", "shield", "lightning"]);
+    setIsNewUserSession(true);
+    setWelcomeIdx(0);
+    setPhase("welcome_steps");
+  }, []);
+
   useEffect(() => {
     try {
-      const savedBest = Number(window.localStorage.getItem("noora_safiran_best") || "0");
-      if (savedBest > 0) setBestScore(savedBest);
+      const alreadyFresh = window.localStorage.getItem("noora_safiran_fresh_v5");
+      if (!alreadyFresh) {
+        resetAllLocalData();
+        void refreshQuranProgress();
+        return;
+      }
 
-      const savedCompleted = window.localStorage.getItem("noora_safiran_completed");
-      if (savedCompleted) {
-        const parsed = JSON.parse(savedCompleted);
-        if (Array.isArray(parsed)) {
-          setCompletedIds(parsed);
-          // انتخاب خودکار فصلی که بازیکن در آن قرار دارد
-          const nextUnfinished = SAFIRAN_MISSIONS.find((m) => !parsed.includes(m.id));
-          if (nextUnfinished) {
-            const uniqueSeasons = Array.from(new Set(SAFIRAN_MISSIONS.map((m) => m.season)));
-            const sIdx = uniqueSeasons.indexOf(nextUnfinished.season);
-            if (sIdx !== -1) setSelectedSeasonIdx(sIdx);
-          }
+      const savedDeck = window.localStorage.getItem("noora_safiran_deck");
+      if (savedDeck) {
+        const parsed = JSON.parse(savedDeck);
+        if (Array.isArray(parsed) && parsed.length === 4) {
+          setSelectedDeck(parsed);
         }
       }
 
-      const savedSalawat = Number(window.localStorage.getItem("noora_safiran_salawat") || "0");
-      if (savedSalawat > 0) setSalawatDone(savedSalawat);
+      const savedGems = window.localStorage.getItem("noora_utopia_gems");
+      if (savedGems !== null) setUtopiaGems(Number(savedGems));
+
+      const savedBuildings = window.localStorage.getItem("noora_utopia_buildings");
+      if (savedBuildings) setBuildingLevels(JSON.parse(savedBuildings));
+
+      const savedWave = Number(window.localStorage.getItem("noora_utopia_best_wave") || "0");
+      setBestWave(savedWave);
+
+      const savedBest = Number(window.localStorage.getItem("noora_safiran_best") || "0");
+      setBestScore(savedBest);
+
+      const savedCompleted = window.localStorage.getItem("noora_safiran_completed");
+      if (savedCompleted) setCompletedIds(JSON.parse(savedCompleted));
 
       const savedQuran = Number(window.localStorage.getItem("noora_safiran_quran") || "0");
       if (savedQuran > 0) setQuranVersesRead(savedQuran);
 
+      const savedClaimed = Number(window.localStorage.getItem("noora_utopia_claimed_quran") || "0");
+      if (savedClaimed > 0) setClaimedQuranVerses(savedClaimed);
+
       const savedName = window.localStorage.getItem("noora_safiran_name");
       if (savedName) setPlayerName(savedName);
 
-      const savedBase = window.localStorage.getItem("noora_safiran_base");
-      if (savedBase) setPlayerBase(savedBase);
-
-      const savedBoard = window.localStorage.getItem("noora_safiran_board");
-      if (savedBoard) {
-        const parsed = JSON.parse(savedBoard);
-        if (Array.isArray(parsed) && parsed.length > 0) setLeaderboard(parsed);
+      if (savedWave === 0 && !savedCompleted) {
+        setIsNewUserSession(true);
+        setWelcomeIdx(0);
+        setPhase("welcome_steps");
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
     void refreshQuranProgress();
-  }, [refreshQuranProgress]);
+  }, [refreshQuranProgress, resetAllLocalData]);
 
-  const isMissionUnlocked = useCallback(
-    (mission: MissionConfig) => {
-      if (devUnlockAll) return true;
-      if (mission.id === 1) return true;
-      // شرط اجباری اول: مرحله قبلی حتماً باید فتح شده باشد
-      const prevCleared = completedIds.includes(mission.id - 1);
-      if (!prevCleared) return false;
-
-      // شرط ویژه همان مرحله (در صورت وجود)
-      const req = mission.unlock;
-      if (req.type === "free" || req.type === "prev_mission") return true;
-      if (req.type === "salawat") return salawatDone >= req.count;
-      if (req.type === "quran") return quranVersesRead >= req.verses;
-      return false;
-    },
-    [devUnlockAll, completedIds, salawatDone, quranVersesRead]
-  );
-
-  // پیدا کردن اولین مرحله بازِ فتح‌نشده برای دکمه «ادامه سریع» در بالای صفحه
-  const recommendedMission = useMemo(() => {
-    const unfinishedUnlocked = SAFIRAN_MISSIONS.find(
-      (m) => !completedIds.includes(m.id) && isMissionUnlocked(m)
-    );
-    if (unfinishedUnlocked) return unfinishedUnlocked;
-    const firstLocked = SAFIRAN_MISSIONS.find((m) => !completedIds.includes(m.id));
-    return firstLocked || SAFIRAN_MISSIONS[SAFIRAN_MISSIONS.length - 1];
-  }, [completedIds, isMissionUnlocked]);
-
-  const handleSalawatClick = () => {
-    setSalawatDone((prev) => {
-      const next = prev + 1;
-      try {
-        window.localStorage.setItem("noora_safiran_salawat", String(next));
-      } catch {}
-      playTone("place");
+  const toggleHeroInDeck = (key: HeroKey) => {
+    playTone("place");
+    setSelectedDeck((prev) => {
+      let next: HeroKey[];
+      if (prev.includes(key)) {
+        if (prev.length <= 1) return prev;
+        next = prev.filter((k) => k !== key);
+      } else if (prev.length < 4) {
+        next = [...prev, key];
+      } else {
+        next = [...prev.slice(1), key];
+      }
+      if (next.length === 4) {
+        try {
+          window.localStorage.setItem("noora_safiran_deck", JSON.stringify(next));
+        } catch {}
+      }
       return next;
     });
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(18);
   };
 
-  const startMission = (mission: MissionConfig, keepScore = false) => {
-    if (!isMissionUnlocked(mission)) return;
-    setActiveMission(mission);
-    if (!keepScore) setScore(0);
-    setSelectedOption(null);
-    setQuizAnswered(false);
-    setSavedToast(false);
+  const handleUpgradeBuilding = (bId: string, cost: number, maxLevel: number) => {
+    const cur = buildingLevels[bId] || 0;
+    if (cur >= maxLevel || utopiaGems < cost) return;
+
+    const nextGems = utopiaGems - cost;
+    const nextLevels = { ...buildingLevels, [bId]: cur + 1 };
+    setUtopiaGems(nextGems);
+    setBuildingLevels(nextLevels);
+    playTone("upgrade");
+
+    try {
+      window.localStorage.setItem("noora_utopia_gems", String(nextGems));
+      window.localStorage.setItem("noora_utopia_buildings", JSON.stringify(nextLevels));
+    } catch {}
+  };
+
+  const unclaimedVerses = Math.max(0, quranVersesRead - claimedQuranVerses);
+  const handleClaimQuranGems = () => {
+    if (unclaimedVerses <= 0) return;
+    const reward = unclaimedVerses * 8;
+    const nextGems = utopiaGems + reward;
+    setUtopiaGems(nextGems);
+    setClaimedQuranVerses(quranVersesRead);
+    playTone("win");
+    try {
+      window.localStorage.setItem("noora_utopia_gems", String(nextGems));
+      window.localStorage.setItem("noora_utopia_claimed_quran", String(quranVersesRead));
+    } catch {}
+  };
+
+  const startEndlessBattle = (mode: "endless" | "daily") => {
+    if (selectedDeck.length !== 4) {
+      setShowDeckPicker(true);
+      return;
+    }
+    setGameMode(mode);
+    setActiveMission(SAFIRAN_MISSIONS[SAFIRAN_MISSIONS.length - 1]);
+    setScore(0);
     setPhase("playing");
     playTone("upgrade");
   };
 
-  const handleBattleWin = useCallback(
+  const handleEndlessEnd = useCallback(
+    (result: { waveReached: number; score: number; gemsEarned: number; dailyCompleted?: boolean }) => {
+      const isNewRecord = result.waveReached > bestWave;
+      const nextBestWave = Math.max(bestWave, result.waveReached);
+      const nextBestScore = Math.max(bestScore, result.score);
+      const totalGemsEarned = Math.max(15, result.gemsEarned);
+      const nextGems = utopiaGems + totalGemsEarned;
+
+      setBestWave(nextBestWave);
+      setBestScore(nextBestScore);
+      setUtopiaGems(nextGems);
+      setIsNewUserSession(false);
+      setLastEndlessResult({
+        ...result,
+        gemsEarned: totalGemsEarned,
+        isNewRecord,
+      });
+      setPhase("endless_summary");
+
+      try {
+        window.localStorage.setItem("noora_utopia_best_wave", String(nextBestWave));
+        window.localStorage.setItem("noora_safiran_best", String(nextBestScore));
+        window.localStorage.setItem("noora_utopia_gems", String(nextGems));
+      } catch {}
+    },
+    [bestWave, bestScore, utopiaGems]
+  );
+
+  const seasons = useMemo(() => Array.from(new Set(SAFIRAN_MISSIONS.map((m) => m.season))), []);
+  const currentSeasonName = seasons[selectedSeasonIdx] || seasons[0];
+  const visibleMissions = useMemo(
+    () => SAFIRAN_MISSIONS.filter((m) => m.season === currentSeasonName),
+    [currentSeasonName]
+  );
+
+  const startStoryMission = (mission: MissionConfig) => {
+    if (selectedDeck.length !== 4) {
+      setShowDeckPicker(true);
+      return;
+    }
+    setGameMode("story");
+    setActiveMission(mission);
+    setScore(0);
+    setSelectedOption(null);
+    setQuizAnswered(false);
+    setPhase("playing");
+    playTone("upgrade");
+  };
+
+  const handleStoryWin = useCallback(
     (finalTotal: number) => {
       setScore(finalTotal);
-      setBestScore((b) => {
-        const nb = Math.max(b, finalTotal);
+      setIsNewUserSession(false);
+      const bonusGems = 35;
+      setUtopiaGems((g) => {
+        const ng = g + bonusGems;
         try {
-          window.localStorage.setItem("noora_safiran_best", String(nb));
+          window.localStorage.setItem("noora_utopia_gems", String(ng));
         } catch {}
-        return nb;
+        return ng;
       });
       setCompletedIds((prev) => {
         const updated = prev.includes(activeMission.id) ? prev : [...prev, activeMission.id];
@@ -284,74 +403,11 @@ export default function SafiranPage() {
     [activeMission.id]
   );
 
-  const handleBattleLose = useCallback((finalTotal: number) => {
-    setScore(finalTotal);
-    setPhase("gameover");
-  }, []);
-
-  const handleAnswerQuiz = (optIdx: number) => {
-    if (quizAnswered) return;
-    setSelectedOption(optIdx);
-    setQuizAnswered(true);
-
-    if (optIdx === activeMission.correctIndex) {
-      playTone("win");
-      setScore((s) => {
-        const updated = s + 250;
-        setBestScore((b) => {
-          const nb = Math.max(b, updated);
-          try {
-            window.localStorage.setItem("noora_safiran_best", String(nb));
-          } catch {}
-          return nb;
-        });
-        return updated;
-      });
-    } else {
-      playTone("lose");
-    }
-  };
-
-  const handleSaveRecord = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = playerName.trim() || "منتظر گمنام";
-    const cleanBase = playerBase.trim() || "حسن‌آباد خالصه";
-
-    try {
-      window.localStorage.setItem("noora_safiran_name", cleanName);
-      window.localStorage.setItem("noora_safiran_base", cleanBase);
-    } catch {}
-
-    setLeaderboard((prev) => {
-      const filtered = prev.filter((item) => !item.isMe);
-      const updated: LeaderboardEntry[] = [
-        ...filtered,
-        {
-          id: "me-" + Date.now(),
-          name: cleanName,
-          base: cleanBase,
-          score,
-          levelCleared: completedIds.length || activeMission.id,
-          isMe: true,
-        },
-      ]
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 10);
-
-      try {
-        window.localStorage.setItem("noora_safiran_board", JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-
-    setSavedToast(true);
-  };
-
-  const handleShare = async () => {
-    const text = `🛡️ در بازی استراتژیک «پاسداران خیمه: عملیات فجر» سامانه نورا به امتیاز ${PERSIAN_DIGITS(score)} رسیدم و مرحله #${PERSIAN_DIGITS(activeMission.id)} رو فتح کردم!\nمی‌تونی رکوردم رو بزنی؟ 👇\n${typeof window !== "undefined" ? window.location.origin + "/safiran" : ""}`;
+  const handleShareRecord = async () => {
+    const text = `🏙️ توی بازی «سفیران: شهر نور» تا موج ${PERSIAN_DIGITS(bestWave)} رفتم! می‌تونی رکوردم رو بزنی؟ 👇\n${typeof window !== "undefined" ? window.location.origin + "/safiran" : ""}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "پاسداران خیمه • عملیات فجر", text });
+        await navigator.share({ title: "سفیران • شهر نور", text });
       } else {
         await navigator.clipboard.writeText(text);
         setCopiedShare(true);
@@ -360,529 +416,646 @@ export default function SafiranPage() {
     } catch {}
   };
 
-  const nextMission = SAFIRAN_MISSIONS.find((m) => m.id === activeMission.id + 1);
   return (
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#060918] text-slate-100 antialiased selection:bg-amber-400 selection:text-black pb-16"
+      className="min-h-[100dvh] overflow-x-hidden bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 text-slate-800 antialiased pb-20"
     >
-      <div className="mx-auto max-w-md px-4 pt-4 space-y-4">
-        {/* نوار بالای ساده و خلوت */}
-        <header className="flex items-center justify-between gap-2">
+      <div className="mx-auto w-full max-w-lg px-3 pt-3 space-y-3">
+        {/* نوار بالای ساده و تمیز */}
+        <header className="flex items-center justify-between gap-2 rounded-2xl border-2 border-white bg-white/95 px-2.5 py-2 shadow-sm">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-white/25 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sm font-black text-sky-900"
+            title="خانه"
           >
-            <span>{"\u2192"}</span>
-            <span>{"خانه"}</span>
+            {"→"}
           </Link>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setDevUnlockAll((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
-                devUnlockAll
-                  ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
-                  : "border-white/10 bg-white/5 text-slate-300 hover:border-white/25"
-              }`}
-            >
-              <span>{devUnlockAll ? "🔓" : "🔒"}</span>
-              <span>{devUnlockAll ? "حالت عادی" : "همه مراحل"}</span>
-            </button>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-900 tabular-nums">
+              <span>{"✨"}</span>
+              <span>{PERSIAN_DIGITS(utopiaGems)}</span>
+            </span>
 
             <button
               type="button"
               onClick={() => setShowShowcaseModal(true)}
-              className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+              className="inline-flex items-center gap-1 rounded-xl bg-sky-100 px-2.5 py-1 text-xs font-black text-sky-900"
             >
-              <span>{"📖"}</span>
-              <span>{"کاراکترها"}</span>
+              <span>{"🦸"}</span>
+              <span>{"قهرمان‌ها"}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setShowLeaderboardModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+              onClick={() => {
+                setWelcomeIdx(0);
+                setPhase("welcome_steps");
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-900"
+              title="آموزش"
             >
-              <span>{"🏆"}</span>
-              <span>{"جدول برترین‌ها"}</span>
+              {"؟"}
             </button>
 
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
-              aria-label={muted ? "روشن کردن صدا" : "قطع صدا"}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm text-slate-300 transition hover:border-white/25"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-xs"
+              title="صدا"
             >
               {muted ? "🔇" : "🔊"}
             </button>
           </div>
         </header>
 
-        {phase === "menu" && (
-          <div className="space-y-5">
-            {/* کارت اصلی معرفی + دکمه شروع سریع مرحله جاری */}
-            <div className="rounded-3xl border border-amber-400/30 bg-gradient-to-b from-[#111a38] to-[#0b1024] p-5 shadow-xl space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-lg font-black text-white">
-                    {"پاسداران خیمه: عملیات فجر"}
-                  </h1>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {"پیشرفت شما: "}
-                    <span className="font-bold text-emerald-300">
-                      {PERSIAN_DIGITS(completedIds.length)} {" از "} {PERSIAN_DIGITS(SAFIRAN_MISSIONS.length)} {" مرحله"}
-                    </span>
-                    {" • رکورد: "}
-                    <span className="font-bold text-amber-300">
-                      {PERSIAN_DIGITS(bestScore)}
-                    </span>
-                  </p>
-                </div>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-400/30 text-2xl">
-                  {"🛡️"}
-                </span>
-              </div>
-
-              {isMissionUnlocked(recommendedMission) ? (
-                <button
-                  type="button"
-                  onClick={() => startMission(recommendedMission, false)}
-                  className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3.5 text-right text-white shadow-lg transition hover:brightness-110 active:scale-[0.99]"
-                >
-                  <div>
-                    <span className="block text-[10px] font-bold text-amber-100/90">
-                      {"آماده نبرد • مرحله "} {PERSIAN_DIGITS(recommendedMission.id)}
-                    </span>
-                    <span className="text-sm font-black">
-                      {recommendedMission.title}
-                    </span>
-                  </div>
-                  <span className="rounded-xl bg-black/25 px-3 py-1.5 text-xs font-black">
-                    {"شروع ◄"}
-                  </span>
-                </button>
-              ) : recommendedMission.unlock.type === "salawat" ? (
-                <div className="rounded-2xl border border-emerald-400/35 bg-emerald-950/35 p-3 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-emerald-200">
-                      {"مرحله "} {PERSIAN_DIGITS(recommendedMission.id)} {": "} {recommendedMission.title}
-                    </span>
-                    <span className="text-amber-300 tabular-nums">
-                      {PERSIAN_DIGITS(Math.min(recommendedMission.unlock.count, salawatDone))} / {PERSIAN_DIGITS(recommendedMission.unlock.count)} {" صلوات"}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSalawatClick}
-                    className="w-full rounded-xl bg-emerald-600 py-2 text-xs font-black text-white transition hover:bg-emerald-500 active:scale-95"
-                  >
-                    {"📿 فرستادن صلوات برای بازگشایی مرحله (+۱)"}
-                  </button>
-                </div>
-              ) : recommendedMission.unlock.type === "quran" ? (
-                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-950/35 p-3 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-cyan-200">
-                      {"مرحله "} {PERSIAN_DIGITS(recommendedMission.id)} {": "} {recommendedMission.title}
-                    </span>
-                    <span className="text-amber-300 tabular-nums">
-                      {PERSIAN_DIGITS(Math.min(recommendedMission.unlock.verses, quranVersesRead))} / {PERSIAN_DIGITS(recommendedMission.unlock.verses)} {" آیه"}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href="/khatm"
-                      className="flex items-center justify-center rounded-xl bg-cyan-600 py-2 text-xs font-black text-white hover:bg-cyan-500"
-                    >
-                      {"📖 رفتن به ختم قرآن"}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void refreshQuranProgress()}
-                      className="rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
-                    >
-                      {checkingQuran ? "در حال بررسی..." : "🔄 بررسی آیات"}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
+        {/* خوش‌آمدگویی ۳ قدمی */}
+        {phase === "welcome_steps" && (
+          <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
+            <div className="flex items-center justify-center gap-1.5">
+              {ONBOARDING_STEPS.map((st, idx) => (
+                <span
+                  key={st.step}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === welcomeIdx ? "w-7 bg-amber-400" : "w-2 bg-slate-200"
+                  }`}
+                />
+              ))}
             </div>
 
-            {/* انتخاب‌گر ساده فصل‌ها (۴ فصل) */}
-            <div className="space-y-3">
-              <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-white/5 p-1">
-                {seasons.map((season, idx) => {
-                  const shortLabel = `فصل ${PERSIAN_DIGITS(idx + 1)}`;
-                  const active = selectedSeasonIdx === idx;
-                  return (
+            <div className="mx-auto flex flex-col items-center gap-1">
+              <SageAvatarSvg talking={true} size={115} />
+              <span className="rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-black text-amber-900">
+                {"بابا دانا"}
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              <h2 className="text-lg font-black text-slate-900">
+                {ONBOARDING_STEPS[welcomeIdx].title}
+              </h2>
+              <p className="text-xs font-bold leading-6 text-slate-600">
+                {ONBOARDING_STEPS[welcomeIdx].text}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPhase("hub")}
+                className="rounded-2xl bg-slate-100 px-4 py-3 text-xs font-bold text-slate-500"
+              >
+                {"رد کردن"}
+              </button>
+
+              {welcomeIdx < ONBOARDING_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTone("place");
+                    setWelcomeIdx((i) => i + 1);
+                  }}
+                  className="flex-1 rounded-2xl bg-amber-400 py-3 text-sm font-black text-slate-950 shadow"
+                >
+                  {"بعدی ◄"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPhase("hub")}
+                  className="flex-1 rounded-2xl bg-emerald-500 py-3 text-sm font-black text-white shadow-lg"
+                >
+                  {"شروع بازی ◄"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {phase === "hub" && (
+          <div className="space-y-3">
+            {/* کارت اصلی لابی بازی — خلوت، شاد و بدون متن اضافه */}
+            <div className="rounded-3xl border-2 border-white bg-white/95 p-4 shadow-xl space-y-3.5">
+              {/* بنر عنوان و رکورد */}
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-sky-500 via-cyan-500 to-teal-500 p-3.5 text-white shadow-md">
+                <div>
+                  <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-black">
+                    {"☀️ شهر نور • سطح "} {PERSIAN_DIGITS(totalCityLevel)}
+                  </span>
+                  <h1 className="mt-1 text-lg font-black tracking-tight">
+                    {"سفیران نور"}
+                  </h1>
+                </div>
+
+                <div className="rounded-2xl bg-white/20 px-3.5 py-1.5 text-center backdrop-blur-xs">
+                  <span className="block text-[9.5px] font-bold text-amber-100">{"رکورد موج"}</span>
+                  <span className="text-xl font-black text-amber-300 tabular-nums">
+                    {PERSIAN_DIGITS(bestWave)}
+                  </span>
+                </div>
+              </div>
+
+              {/* ترکیب ۴ قهرمان — نمایش فشرده و لمسی */}
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-800">
+                    {"🃏 ۴ قهرمان من"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeckPicker((v) => !v)}
+                    className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-sky-800 shadow-xs border border-sky-200"
+                  >
+                    {showDeckPicker ? "بستن ▲" : "تغییر ✎"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {selectedDeck.map((k) => {
+                    const info = ALL_HERO_CARDS.find((h) => h.key === k)!;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setShowDeckPicker((v) => !v)}
+                        className="flex flex-col items-center rounded-xl border border-emerald-300 bg-white py-1.5 px-1 shadow-2xs"
+                      >
+                        <div className="scale-90">
+                          <DefenderSvg type={k} level={1} />
+                        </div>
+                        <span className="text-[10px] font-black text-slate-900 truncate max-w-full">
+                          {info.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {showDeckPicker && (
+                  <div className="grid grid-cols-4 gap-1.5 border-t border-sky-200 pt-2">
+                    {ALL_HERO_CARDS.map((hero) => {
+                      const isPicked = selectedDeck.includes(hero.key);
+                      return (
+                        <button
+                          key={hero.key}
+                          type="button"
+                          onClick={() => toggleHeroInDeck(hero.key)}
+                          className={`flex flex-col items-center rounded-xl border-2 p-1 text-center transition ${
+                            isPicked
+                              ? "border-emerald-500 bg-emerald-50"
+                              : "border-slate-200 bg-white opacity-65"
+                          }`}
+                        >
+                          <div className="scale-75 -my-1">
+                            <DefenderSvg type={hero.key} level={1} />
+                          </div>
+                          <span className="text-[9.5px] font-black text-slate-900 truncate max-w-full">
+                            {hero.name}
+                          </span>
+                          <span className="text-[8.5px] font-bold text-slate-500">{hero.tag}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* دو دکمه اصلی شروع بازی */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={selectedDeck.length !== 4}
+                  onClick={() => startEndlessBattle("endless")}
+                  className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
+                >
+                  <span className="text-xl">{"⚔️"}</span>
+                  <span className="mt-0.5 text-sm font-black">{"شروع بازی"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={selectedDeck.length !== 4}
+                  onClick={() => startEndlessBattle("daily")}
+                  className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
+                >
+                  <span className="text-xl">{"⚡"}</span>
+                  <span className="mt-0.5 text-sm font-black">{"چالش امروز"}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* ۴ تب ساده پایین */}
+            <div className="grid grid-cols-4 gap-1 rounded-2xl border-2 border-white bg-white/90 p-1 shadow-xs">
+              {[
+                { id: "utopia", label: "🏙️ شهر" },
+                { id: "counters", label: "⚔️ راهنما" },
+                { id: "leaderboard", label: "🏆 رتبه‌ها" },
+                { id: "story", label: "📜 مراحل" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id as HubTab)}
+                  className={`rounded-xl py-2 text-xs font-black transition ${
+                    activeTab === t.id
+                      ? "bg-amber-400 text-slate-950 shadow-xs"
+                      : "text-slate-600"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* محتوای تب‌ها — مختصر و کاربردی */}
+            {activeTab === "utopia" && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2.5">
+                  <span className="text-xs font-black text-emerald-900">
+                    {unclaimedVerses > 0
+                      ? `📖 ${PERSIAN_DIGITS(unclaimedVerses)} آیه جدید (+${PERSIAN_DIGITS(unclaimedVerses * 8)} ✨)`
+                      : "📖 سکه رایگان با ختم قرآن"}
+                  </span>
+                  {unclaimedVerses > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleClaimQuranGems}
+                      className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white"
+                    >
+                      {"دریافت"}
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <Link
+                        href="/khatm"
+                        className="rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-black text-white"
+                      >
+                        {"ختم"}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void refreshQuranProgress()}
+                        className="rounded-xl bg-white px-2 py-1.5 text-xs border border-emerald-200"
+                      >
+                        {checkingQuran ? "..." : "🔄"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  {UTOPIA_BUILDINGS.map((b) => {
+                    const lvl = buildingLevels[b.id] || 0;
+                    const isMax = lvl >= b.maxLevel;
+                    const cost = getBuildingUpgradeCost(b, lvl);
+                    const canAfford = !isMax && utopiaGems >= cost;
+
+                    return (
+                      <div
+                        key={b.id}
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="text-xs font-black text-slate-900">{b.title}</h3>
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
+                              {PERSIAN_DIGITS(lvl)}/{PERSIAN_DIGITS(b.maxLevel)}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-bold text-emerald-700">
+                            {b.effectLabel(lvl)}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleUpgradeBuilding(b.id, cost, b.maxLevel)}
+                          className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black ${
+                            isMax
+                              ? "bg-emerald-100 text-emerald-800"
+                              : canAfford
+                              ? "bg-amber-400 text-slate-950 shadow-xs"
+                              : "bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {isMax ? "کامل ✓" : `✨ ${PERSIAN_DIGITS(cost)}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "counters" && (
+              <div className="space-y-2">
+                {MORAL_COUNTERS.map((item) => (
+                  <div
+                    key={item.viceKey}
+                    className="flex items-center justify-between rounded-2xl border border-white bg-white/95 px-3 py-2.5 shadow-xs"
+                  >
+                    <span className="rounded-xl bg-rose-50 px-2.5 py-1 text-xs font-black text-rose-900">
+                      {item.viceName}
+                    </span>
+                    <span className="text-xs font-black text-amber-500">{"⚡ ضدِ"}</span>
+                    <div className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 py-1">
+                      <div className="h-7 w-7">
+                        <DefenderSvg type={item.virtueKey} level={2} />
+                      </div>
+                      <span className="text-xs font-black text-emerald-950">{item.virtueName}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeTab === "leaderboard" && (
+              <div className="rounded-3xl border border-white bg-white/95 p-3.5 shadow-xs space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={playerName}
+                    onChange={(e) => {
+                      setPlayerName(e.target.value);
+                      try {
+                        window.localStorage.setItem("noora_safiran_name", e.target.value);
+                      } catch {}
+                    }}
+                    placeholder="اسمت رو بنویس..."
+                    maxLength={24}
+                    className="flex-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleShareRecord()}
+                    className="rounded-xl bg-amber-100 px-3 py-2 text-xs font-black text-amber-900"
+                  >
+                    {copiedShare ? "کپی شد ✓" : "📤"}
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  {leaderboard.map((entry, idx) => (
+                    <div
+                      key={entry.id}
+                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+                        entry.isPlayer ? "bg-amber-100 font-black" : "bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-black">
+                          {PERSIAN_DIGITS(idx + 1)}
+                        </span>
+                        <span className="truncate font-bold text-slate-900">{entry.name}</span>
+                      </div>
+                      <span className="font-black text-orange-600 tabular-nums">
+                        {"موج "} {PERSIAN_DIGITS(entry.bestWave)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "story" && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-4 gap-1 rounded-2xl bg-white/90 p-1">
+                  {seasons.map((season, idx) => (
                     <button
                       key={season}
                       type="button"
                       onClick={() => setSelectedSeasonIdx(idx)}
-                      className={`rounded-xl py-2 text-xs font-black transition ${
-                        active
-                          ? "bg-amber-400 text-slate-950 shadow"
-                          : "text-slate-400 hover:text-white"
+                      className={`rounded-xl py-1.5 text-[11px] font-black ${
+                        selectedSeasonIdx === idx ? "bg-amber-400 text-slate-950" : "text-slate-600"
                       }`}
                     >
-                      {shortLabel}
+                      {`فصل ${PERSIAN_DIGITS(idx + 1)}`}
                     </button>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
 
-              <div className="px-1 text-xs font-bold text-slate-400">
-                {currentSeasonName}
-              </div>
-
-              {/* نمایش فقط ۴ مرحله مربوط به فصل انتخاب‌شده */}
-              <div className="space-y-2.5">
-                {visibleMissions.map((m) => {
-                  const unlocked = isMissionUnlocked(m);
-                  const isDone = completedIds.includes(m.id);
-                  const isCurrentFrontier = m.id === 1 || completedIds.includes(m.id - 1);
-
-                  return (
-                    <div
-                      key={m.id}
-                      className={`rounded-2xl border p-4 transition ${
-                        unlocked
-                          ? "border-white/15 bg-[#0d142b] hover:border-amber-400/40"
-                          : isCurrentFrontier
-                          ? "border-amber-400/35 bg-[#0f1730]"
-                          : "border-white/5 bg-[#080c1a]/75 opacity-75"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
-                                isDone
-                                  ? "bg-emerald-500/20 text-emerald-300"
-                                  : unlocked
-                                  ? "bg-amber-500/20 text-amber-300"
-                                  : isCurrentFrontier
-                                  ? "bg-amber-500/15 text-amber-200"
-                                  : "bg-white/5 text-slate-500"
-                              }`}
-                            >
-                              {isDone ? "✓" : PERSIAN_DIGITS(m.id)}
-                            </span>
-                            <h2 className="truncate text-sm font-black text-white">
-                              {devUnlockAll || isCurrentFrontier || isDone ? m.title : `مأموریت محرمانه #${PERSIAN_DIGITS(m.id)}`}
-                            </h2>
-                          </div>
-                          <p className="mt-1 pr-8 text-xs text-slate-400 line-clamp-1">
-                            {devUnlockAll || isCurrentFrontier || isDone
-                              ? m.subtitle
-                              : `ابتدا مرحله ${PERSIAN_DIGITS(m.id - 1)} را فتح کنید تا این مرحله آشکار شود.`}
-                          </p>
+                <div className="space-y-1.5">
+                  {visibleMissions.map((m) => {
+                    const isDone = completedIds.includes(m.id);
+                    return (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between rounded-2xl bg-white/95 px-3 py-2.5 shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs font-black text-amber-900">
+                            {isDone ? "✓" : PERSIAN_DIGITS(m.id)}
+                          </span>
+                          <span className="truncate text-xs font-black text-slate-900">{m.title}</span>
                         </div>
 
-                        {unlocked ? (
-                          <button
-                            type="button"
-                            onClick={() => startMission(m, false)}
-                            className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-black transition active:scale-95 ${
-                              isDone
-                                ? "border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
-                                : "bg-amber-500 text-slate-950 hover:bg-amber-400"
-                            }`}
-                          >
-                            {isDone ? "تکرار" : "بازی"}
-                          </button>
-                        ) : (
-                          <span className="shrink-0 text-xs font-bold text-slate-500">
-                            {"🔒 قفل"}
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => startStoryMission(m)}
+                          className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950"
+                        >
+                          {"شروع"}
+                        </button>
                       </div>
-
-                      {/* شرط بازگشایی فقط زمانی که بازیکن به این مرحله رسیده باشد نمایش داده می‌شود */}
-                      {!unlocked && isCurrentFrontier && m.unlock.type === "salawat" && (
-                        <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-emerald-300">
-                            {"شرط ورود: "} {PERSIAN_DIGITS(Math.min(m.unlock.count, salawatDone))} / {PERSIAN_DIGITS(m.unlock.count)} {" صلوات"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={handleSalawatClick}
-                            className="rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white transition hover:bg-emerald-500 active:scale-95"
-                          >
-                            {"📿 فرستادن صلوات (+۱)"}
-                          </button>
-                        </div>
-                      )}
-
-                      {!unlocked && isCurrentFrontier && m.unlock.type === "quran" && (
-                        <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-cyan-300">
-                            {"شرط ورود: "} {PERSIAN_DIGITS(Math.min(m.unlock.verses, quranVersesRead))} / {PERSIAN_DIGITS(m.unlock.verses)} {" آیه قرآن"}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <Link
-                              href="/khatm"
-                              className="rounded-xl bg-cyan-600 px-3 py-1.5 text-[11px] font-black text-white hover:bg-cyan-500"
-                            >
-                              {"ختم قرآن"}
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => void refreshQuranProgress()}
-                              className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-white/10"
-                            >
-                              {checkingQuran ? "..." : "بررسی"}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* دکمه جمع‌وجور بابا دانا در لابی تا صفحه شلوغ نشود */}
+            <SageGuideOverlay
+              compact
+              minimized={hubSageMinimized}
+              onRestore={() => setHubSageMinimized(false)}
+              onDismiss={() => setHubSageMinimized(true)}
+              badge="بابا دانا"
+              message={
+                utopiaGems >= 30
+                  ? "سکه نور داری! از تب «شهر» ساختمون‌هات رو قوی‌تر کن."
+                  : "۴ قهرمانت رو بچین و دکمه «شروع بازی» رو بزن!"
+              }
+              actionLabel={utopiaGems >= 30 ? "ساخت شهر ◄" : "شروع بازی ◄"}
+              onAction={() => {
+                if (utopiaGems >= 30) {
+                  setActiveTab("utopia");
+                  setHubSageMinimized(true);
+                } else {
+                  startEndlessBattle("endless");
+                }
+              }}
+            />
           </div>
         )}
 
         {showShowcaseModal && <SafiranCharacterShowcase onClose={() => setShowShowcaseModal(false)} />}
 
-        {/* پنجره پاپ‌آپ جدول برترین‌ها برای جلوگیری از شلوغی صفحه اصلی */}
-        {showLeaderboardModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#0d142b] p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-amber-300">
-                  {"🏆 جدول برترین پاسداران خیمه"}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowLeaderboardModal(false)}
-                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-slate-300 hover:text-white"
-                >
-                  {"بستن"}
-                </button>
-              </div>
-
-              <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-                {leaderboard.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs ${
-                      item.isMe
-                        ? "border-amber-400/50 bg-amber-500/15"
-                        : "border-white/10 bg-white/5"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${
-                          idx === 0
-                            ? "bg-amber-400 text-black"
-                            : idx === 1
-                            ? "bg-slate-300 text-black"
-                            : idx === 2
-                            ? "bg-amber-700 text-white"
-                            : "bg-white/10 text-slate-300"
-                        }`}
-                      >
-                        {PERSIAN_DIGITS(idx + 1)}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate font-black text-white">{item.name}</div>
-                        <div className="truncate text-[10px] text-slate-400">
-                          {item.base} • {PERSIAN_DIGITS(item.levelCleared)} {" مرحله"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 font-black text-amber-300 tabular-nums">
-                      {PERSIAN_DIGITS(item.score)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {phase === "playing" && (
           <SafiranBattleField
             mission={activeMission}
             initialScore={score}
-            isFirstTime={activeMission.id === 1 && completedIds.length === 0}
+            isFirstTime={isNewUserSession}
             playTone={playTone}
-            onWin={handleBattleWin}
-            onLose={handleBattleLose}
-            onExit={() => setPhase("menu")}
+            onWin={handleStoryWin}
+            onLose={() => setPhase("gameover")}
+            onExit={() => setPhase("hub")}
+            gameMode={gameMode}
+            cityModifiers={cityModifiers}
+            dailyChallenge={dailyChallenge}
+            playerBestWave={bestWave}
+            selectedDeck={selectedDeck}
+            onEndlessEnd={handleEndlessEnd}
           />
         )}
 
-        {phase === "dossier" && (
-          <div className="space-y-4">
-            <div className="rounded-3xl border border-emerald-400/40 bg-[#0d182d] p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-300">
-                  {"🏆 پیروزی در مرحله "} {PERSIAN_DIGITS(activeMission.id)}
+        {phase === "endless_summary" && lastEndlessResult && (
+          <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
+            {lastEndlessResult.isNewRecord && (
+              <span className="inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-slate-950">
+                {"🎉 رکورد جدید!"}
+              </span>
+            )}
+
+            <h2 className="text-lg font-black text-slate-900">{"نبرد تموم شد!"}</h2>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-sky-50 p-2.5">
+                <span className="block text-[10px] font-bold text-sky-800">{"موج"}</span>
+                <span className="text-base font-black text-slate-900 tabular-nums">
+                  {PERSIAN_DIGITS(lastEndlessResult.waveReached)}
                 </span>
-                <span className="text-sm font-black text-amber-300 tabular-nums">
-                  {"امتیاز: "} {PERSIAN_DIGITS(score)}
+              </div>
+              <div className="rounded-2xl bg-amber-50 p-2.5">
+                <span className="block text-[10px] font-bold text-amber-800">{"سکه نور"}</span>
+                <span className="text-base font-black text-orange-600 tabular-nums">
+                  {"+"}{PERSIAN_DIGITS(lastEndlessResult.gemsEarned)}{" ✨"}
                 </span>
               </div>
-
-              <div className="rounded-2xl border border-white/10 bg-black/30 p-4 space-y-2 text-right">
-                <h2 className="text-sm font-black text-white">
-                  {activeMission.dossierTitle}
-                </h2>
-                <p className="text-xs leading-7 text-slate-300">
-                  {activeMission.dossierStory}
-                </p>
-                <div className="pt-1 text-xs font-bold text-emerald-300">
-                  {"✨ عهد عملی: "} {activeMission.actionTip}
-                </div>
+              <div className="rounded-2xl bg-emerald-50 p-2.5">
+                <span className="block text-[10px] font-bold text-emerald-800">{"امتیاز"}</span>
+                <span className="text-base font-black text-emerald-700 tabular-nums">
+                  {PERSIAN_DIGITS(lastEndlessResult.score)}
+                </span>
               </div>
+            </div>
 
-              <div className="space-y-2 text-right">
-                <p className="text-xs font-black text-cyan-200">
-                  {"🎯 سؤال ۲۵۰ امتیازی: "} {activeMission.question}
-                </p>
-
-                <div className="space-y-2">
-                  {activeMission.options.map((opt, idx) => {
-                    const isPicked = selectedOption === idx;
-                    const isCorrect = idx === activeMission.correctIndex;
-
-                    let btnStyle =
-                      "border-white/10 bg-white/5 text-slate-200 hover:border-white/25";
-                    if (quizAnswered) {
-                      if (isCorrect) {
-                        btnStyle = "border-emerald-400 bg-emerald-500/25 text-emerald-200";
-                      } else if (isPicked) {
-                        btnStyle = "border-rose-400 bg-rose-500/25 text-rose-200";
-                      } else {
-                        btnStyle = "border-white/5 bg-white/[0.02] opacity-50";
-                      }
-                    }
-
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={quizAnswered}
-                        onClick={() => handleAnswerQuiz(idx)}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-right text-xs font-bold transition ${btnStyle}`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                {nextMission && isMissionUnlocked(nextMission) ? (
-                  <button
-                    type="button"
-                    onClick={() => startMission(nextMission, true)}
-                    className="rounded-2xl bg-emerald-500 py-3 text-xs font-black text-slate-950 shadow-lg transition hover:bg-emerald-400"
-                  >
-                    {"مرحله بعدی ◄"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setPhase("menu")}
-                    className="rounded-2xl bg-amber-500 py-3 text-xs font-black text-slate-950 shadow-lg"
-                  >
-                    {"باز کردن مرحله بعد"}
-                  </button>
-                )}
-
+            {!savedToast ? (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="اسمت برای جدول رتبه‌ها..."
+                  className="flex-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-slate-900"
+                />
                 <button
                   type="button"
-                  onClick={() => setPhase("gameover")}
-                  className="rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-black text-amber-200 hover:bg-white/10"
+                  onClick={() => {
+                    try {
+                      window.localStorage.setItem("noora_safiran_name", playerName.trim());
+                    } catch {}
+                    setSavedToast(true);
+                  }}
+                  className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-black text-white"
                 >
-                  {"ثبت رکورد"}
+                  {"ثبت"}
                 </button>
               </div>
+            ) : (
+              <div className="text-xs font-black text-emerald-700">{"✓ ثبت شد"}</div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("utopia");
+                  setPhase("hub");
+                }}
+                className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+              >
+                {"🏙️ ساخت شهر"}
+              </button>
+              <button
+                type="button"
+                onClick={() => startEndlessBattle(gameMode === "daily" ? "daily" : "endless")}
+                className="rounded-2xl bg-sky-100 py-3 text-xs font-black text-sky-900"
+              >
+                {"🔄 دوباره"}
+              </button>
             </div>
           </div>
         )}
 
+        {phase === "dossier" && (
+          <div className="rounded-3xl border-2 border-emerald-300 bg-white p-4 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-900">
+                {"🏆 برنده شدی! (+۳۵ ✨)"}
+              </span>
+              <span className="text-xs font-black text-orange-600 tabular-nums">
+                {PERSIAN_DIGITS(score)}
+              </span>
+            </div>
+            <h2 className="text-sm font-black text-slate-900">{activeMission.dossierTitle}</h2>
+            <p className="text-xs leading-6 text-slate-700">{activeMission.dossierStory}</p>
+            <div className="space-y-1.5">
+              <p className="text-xs font-black text-sky-900">{activeMission.question}</p>
+              {activeMission.options.map((opt, idx) => (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={quizAnswered}
+                  onClick={() => {
+                    setSelectedOption(idx);
+                    setQuizAnswered(true);
+                    if (idx === activeMission.correctIndex) {
+                      playTone("win");
+                      setUtopiaGems((g) => g + 20);
+                    }
+                  }}
+                  className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold ${
+                    quizAnswered && idx === activeMission.correctIndex
+                      ? "border-emerald-400 bg-emerald-100 text-emerald-950"
+                      : quizAnswered && idx === selectedOption
+                      ? "border-rose-400 bg-rose-100 text-rose-950"
+                      : "border-slate-200 bg-slate-50 text-slate-800"
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPhase("hub")}
+              className="w-full rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+            >
+              {"برگشت به لابی"}
+            </button>
+          </div>
+        )}
+
         {phase === "gameover" && (
-          <div className="space-y-4">
-            <div className="rounded-3xl border border-white/15 bg-[#0d142b] p-5 text-center shadow-2xl space-y-4">
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-slate-400">
-                  {"مرحله "} {PERSIAN_DIGITS(activeMission.id)}{": "} {activeMission.title}
-                </span>
-                <h2 className="text-2xl font-black text-white tabular-nums pt-1">
-                  {"امتیاز: "}
-                  <span className="text-amber-300">{PERSIAN_DIGITS(score)}</span>
-                </h2>
-              </div>
-
-              {!savedToast ? (
-                <form onSubmit={handleSaveRecord} className="space-y-2.5 text-right">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={playerName}
-                      onChange={(e) => setPlayerName(e.target.value)}
-                      placeholder="نام شما"
-                      maxLength={24}
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs font-bold text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={playerBase}
-                      onChange={(e) => setPlayerBase(e.target.value)}
-                      placeholder="پایگاه / شهر"
-                      maxLength={24}
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs font-bold text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white transition hover:bg-emerald-500"
-                  >
-                    {"ثبت در جدول برترین‌ها"}
-                  </button>
-                </form>
-              ) : (
-                <div className="rounded-xl bg-emerald-500/20 py-2 text-xs font-black text-emerald-300">
-                  {"✓ امتیاز ثبت شد"}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => startMission(activeMission, false)}
-                  className="rounded-2xl bg-amber-500 py-3 text-xs font-black text-slate-950 transition hover:bg-amber-400"
-                >
-                  {"تکرار مرحله"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShare()}
-                  className="rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-black text-slate-200 transition hover:bg-white/10"
-                >
-                  {copiedShare ? "✓ لینک کپی شد" : "دعوت از دوستان"}
-                </button>
-              </div>
-
+          <div className="rounded-3xl border-2 border-white bg-white p-5 text-center shadow-xl space-y-4">
+            <h2 className="text-base font-black text-slate-900">{"دشمن‌ها به خیمه رسیدن!"}</h2>
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setPhase("menu")}
-                className="w-full py-1 text-xs font-bold text-slate-400 hover:text-white"
+                onClick={() => startStoryMission(activeMission)}
+                className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
               >
-                {"بازگشت به مراحل"}
+                {"تلاش دوباره"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPhase("hub")}
+                className="rounded-2xl bg-slate-100 py-3 text-xs font-black text-slate-800"
+              >
+                {"برگشت به لابی"}
               </button>
             </div>
           </div>
