@@ -30,13 +30,13 @@ const ALL_HERO_CARDS: Array<{
   cost: number;
   tag: string;
 }> = [
-  { key: "torch", name: "برج نور", cost: 50, tag: "شلیک" },
-  { key: "salawat", name: "گل صلوات", cost: 40, tag: "انرژی" },
-  { key: "shield", name: "سپر صبر", cost: 55, tag: "دفاع" },
-  { key: "lightning", name: "برق امید", cost: 85, tag: "کُندساز" },
-  { key: "ilm", name: "کتاب علم", cost: 75, tag: "نفوذی" },
-  { key: "taqwa", name: "نگین تقوا", cost: 70, tag: "هاله" },
-  { key: "isar", name: "بمب ایثار", cost: 95, tag: "انفجار" },
+  { key: "torch", name: "یاد خدا", cost: 50, tag: "بیداری" },
+  { key: "salawat", name: "گل صلوات", cost: 40, tag: "توکل" },
+  { key: "shield", name: "سپر صبر", cost: 55, tag: "استقامت" },
+  { key: "lightning", name: "برق امید", cost: 85, tag: "امید" },
+  { key: "ilm", name: "کتاب معرفت", cost: 75, tag: "بصیرت" },
+  { key: "taqwa", name: "نگین تقوا", cost: 70, tag: "تقوا" },
+  { key: "isar", name: "بمب ایثار", cost: 95, tag: "ایثار" },
 ];
 
 const PERSIAN_DIGITS = (value: number | string) =>
@@ -45,8 +45,8 @@ const PERSIAN_DIGITS = (value: number | string) =>
 const ONBOARDING_STEPS = [
   {
     step: 1,
-    title: "مراقب خیمه نور باش!",
-    text: "دشمن‌ها از چپ میان؛ نذار به خیمه برسن.",
+    title: "مراقب خیمه عهد باش!",
+    text: "غفلت و وسوسه از چپ میان؛ نذار به خیمه عهدت با امام زمان (عج) برسن.",
   },
   {
     step: 2,
@@ -81,6 +81,15 @@ export default function SafiranPage() {
   const [showShowcaseModal, setShowShowcaseModal] = useState(false);
 
   const [utopiaGems, setUtopiaGems] = useState<number>(0);
+  const [heroLevels, setHeroLevels] = useState<Record<HeroKey, number>>({
+    torch: 1,
+    salawat: 1,
+    shield: 1,
+    lightning: 1,
+    ilm: 1,
+    taqwa: 1,
+    isar: 1,
+  });
   const [buildingLevels, setBuildingLevels] = useState<Record<string, number>>({
     minaret: 0,
     bazaar: 0,
@@ -223,6 +232,15 @@ export default function SafiranPage() {
     } catch {}
 
     setUtopiaGems(0);
+    setHeroLevels({
+      torch: 1,
+      salawat: 1,
+      shield: 1,
+      lightning: 1,
+      ilm: 1,
+      taqwa: 1,
+      isar: 1,
+    });
     setBuildingLevels({
       minaret: 0,
       bazaar: 0,
@@ -260,6 +278,11 @@ export default function SafiranPage() {
 
       const savedGems = window.localStorage.getItem("noora_utopia_gems");
       if (savedGems !== null) setUtopiaGems(Number(savedGems));
+
+      const savedHeroLevels = window.localStorage.getItem("noora_safiran_hero_levels");
+      if (savedHeroLevels) {
+        setHeroLevels((prev) => ({ ...prev, ...JSON.parse(savedHeroLevels) }));
+      }
 
       const savedBuildings = window.localStorage.getItem("noora_utopia_buildings");
       if (savedBuildings) setBuildingLevels(JSON.parse(savedBuildings));
@@ -339,6 +362,24 @@ export default function SafiranPage() {
     try {
       window.localStorage.setItem("noora_utopia_gems", String(nextGems));
       window.localStorage.setItem("noora_utopia_claimed_quran", String(quranVersesRead));
+    } catch {}
+  };
+
+  const handleUpgradeHero = (key: HeroKey) => {
+    const cur = heroLevels[key] || 1;
+    if (cur >= 5) return;
+    const cost = 25 * cur;
+    if (utopiaGems < cost) return;
+
+    const nextGems = utopiaGems - cost;
+    const nextLevels = { ...heroLevels, [key]: cur + 1 };
+    setUtopiaGems(nextGems);
+    setHeroLevels(nextLevels);
+    playTone("upgrade");
+
+    try {
+      window.localStorage.setItem("noora_utopia_gems", String(nextGems));
+      window.localStorage.setItem("noora_safiran_hero_levels", JSON.stringify(nextLevels));
     } catch {}
   };
 
@@ -428,10 +469,10 @@ export default function SafiranPage() {
   );
 
   const handleShareRecord = async () => {
-    const text = `🏙️ توی بازی «سفیران: شهر نور» تا موج ${PERSIAN_DIGITS(bestWave)} رفتم! می‌تونی رکوردم رو بزنی؟ 👇\n${typeof window !== "undefined" ? window.location.origin + "/safiran" : ""}`;
+    const text = `🏙️ توی بازی «سفیران: قرارگاه منتظران» تا موج ${PERSIAN_DIGITS(bestWave)} رفتم! می‌تونی رکوردم رو بزنی؟ 👇\n${typeof window !== "undefined" ? window.location.origin + "/safiran" : ""}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "سفیران • شهر نور", text });
+        await navigator.share({ title: "سفیران • قرارگاه منتظران", text });
       } else {
         await navigator.clipboard.writeText(text);
         setCopiedShare(true);
@@ -469,7 +510,7 @@ export default function SafiranPage() {
               className="inline-flex items-center gap-1 rounded-xl bg-sky-100 px-2.5 py-1 text-xs font-black text-sky-900"
             >
               <span>{"🦸"}</span>
-              <span>{"قهرمان‌ها"}</span>
+              <span>{"باورها"}</span>
             </button>
 
             <button
@@ -566,10 +607,10 @@ export default function SafiranPage() {
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-sky-500 via-cyan-500 to-teal-500 p-3.5 text-white shadow-md">
                 <div>
                   <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-black">
-                    {"☀️ شهر نور • سطح "} {PERSIAN_DIGITS(totalCityLevel)}
+                    {"🕌 قرارگاه منتظران • سطح "} {PERSIAN_DIGITS(totalCityLevel)}
                   </span>
                   <h1 className="mt-1 text-lg font-black tracking-tight">
-                    {"سفیران نور"}
+                    {"سفیران عهد"}
                   </h1>
                 </div>
 
@@ -612,6 +653,9 @@ export default function SafiranPage() {
                         <span className="text-[10px] font-black text-slate-900 truncate max-w-full">
                           {info.name}
                         </span>
+                        <span className="mt-0.5 rounded bg-amber-100 px-1.5 text-[8.5px] font-black text-amber-900">
+                          {`سطح ${PERSIAN_DIGITS(heroLevels[k] || 1)}`}
+                        </span>
                       </button>
                     );
                   })}
@@ -621,25 +665,46 @@ export default function SafiranPage() {
                   <div className="grid grid-cols-4 gap-1.5 border-t border-sky-200 pt-2">
                     {ALL_HERO_CARDS.map((hero) => {
                       const isPicked = selectedDeck.includes(hero.key);
+                      const hLvl = heroLevels[hero.key] || 1;
+                      const isMaxLvl = hLvl >= 5;
+                      const upCost = 25 * hLvl;
+                      const canUp = !isMaxLvl && utopiaGems >= upCost;
                       return (
-                        <button
-                          key={hero.key}
-                          type="button"
-                          onClick={() => toggleHeroInDeck(hero.key)}
-                          className={`flex flex-col items-center rounded-xl border-2 p-1 text-center transition ${
-                            isPicked
-                              ? "border-emerald-500 bg-emerald-50"
-                              : "border-slate-200 bg-white opacity-65"
-                          }`}
-                        >
-                          <div className="scale-75 -my-1">
-                            <DefenderSvg type={hero.key} level={1} />
-                          </div>
-                          <span className="text-[9.5px] font-black text-slate-900 truncate max-w-full">
-                            {hero.name}
-                          </span>
-                          <span className="text-[8.5px] font-bold text-slate-500">{hero.tag}</span>
-                        </button>
+                        <div key={hero.key} className="flex flex-col gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleHeroInDeck(hero.key)}
+                            className={`flex flex-col items-center rounded-xl border-2 p-1 text-center transition ${
+                              isPicked
+                                ? "border-emerald-500 bg-emerald-50"
+                                : "border-slate-200 bg-white opacity-70"
+                            }`}
+                          >
+                            <div className="scale-75 -my-1">
+                              <DefenderSvg type={hero.key} level={Math.min(3, hLvl)} />
+                            </div>
+                            <span className="text-[9.5px] font-black text-slate-900 truncate max-w-full">
+                              {hero.name}
+                            </span>
+                            <span className="text-[8.5px] font-bold text-emerald-700">
+                              {`سطح ${PERSIAN_DIGITS(hLvl)}`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canUp}
+                            onClick={() => handleUpgradeHero(hero.key)}
+                            className={`rounded-lg py-0.5 text-[8.5px] font-black transition ${
+                              isMaxLvl
+                                ? "bg-amber-100 text-amber-800"
+                                : canUp
+                                ? "bg-amber-400 text-slate-950 shadow-2xs active:scale-95"
+                                : "bg-slate-200 text-slate-500 opacity-60"
+                            }`}
+                          >
+                            {isMaxLvl ? "🌟 مکس" : `⬆️ ✨${PERSIAN_DIGITS(upCost)}`}
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -899,10 +964,10 @@ export default function SafiranPage() {
               badge="بابا دانا"
               message={
                 utopiaGems >= 30
-                  ? "سکه نور داری! از تب «شهر» ساختمون‌هات رو قوی‌تر کن."
-                  : "۴ قهرمانت رو بچین و دکمه «شروع بازی» رو بزن!"
+                  ? "توشه تلاوت داری! از تب «قرارگاه» سنگرهای ایمانت رو قوی‌تر کن."
+                  : "۴ باور قرآنی رو بچین و دکمه «شروع بازی» رو بزن!"
               }
-              actionLabel={utopiaGems >= 30 ? "ساخت شهر ◄" : "شروع بازی ◄"}
+              actionLabel={utopiaGems >= 30 ? "تقویت قرارگاه ◄" : "شروع بازی ◄"}
               onAction={() => {
                 if (utopiaGems >= 30) {
                   setActiveTab("utopia");
@@ -931,6 +996,7 @@ export default function SafiranPage() {
             dailyChallenge={dailyChallenge}
             playerBestWave={bestWave}
             selectedDeck={selectedDeck}
+            heroLevels={heroLevels}
             onEndlessEnd={handleEndlessEnd}
           />
         )}
@@ -953,7 +1019,7 @@ export default function SafiranPage() {
                 </span>
               </div>
               <div className="rounded-2xl bg-amber-50 p-2.5">
-                <span className="block text-[10px] font-bold text-amber-800">{"سکه نور"}</span>
+                <span className="block text-[10px] font-bold text-amber-800">{"توشه تلاوت"}</span>
                 <span className="text-base font-black text-orange-600 tabular-nums">
                   {"+"}{PERSIAN_DIGITS(lastEndlessResult.gemsEarned)}{" ✨"}
                 </span>
@@ -1001,7 +1067,7 @@ export default function SafiranPage() {
                 }}
                 className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
               >
-                {"🏙️ ساخت شهر"}
+                {"🕌 تقویت قرارگاه"}
               </button>
               <button
                 type="button"

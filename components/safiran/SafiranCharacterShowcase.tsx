@@ -32,7 +32,7 @@ const PERSIAN_DIGITS = (v: number | string) =>
 const HERO_PROFILES: HeroProfile[] = [
   {
     key: "torch",
-    name: "برج نور",
+    name: "یاد خدا",
     cost: 50,
     badge: "ضد دیو غفلت",
     powerLabel: "شلیک مستقیم و سریع",
@@ -55,7 +55,7 @@ const HERO_PROFILES: HeroProfile[] = [
     badge: "سد دفاعی محکم",
     powerLabel: "جون بسیار بالا",
     shortDesc: "مثل یک دیوار سنگی جلوی دشمن‌ها می‌ایسته و راهشون رو می‌بنده.",
-    tip: "سپرهات رو جلوی برج نور بکار تا دشمن‌ها نتونن به تیراندازها برسن.",
+    tip: "سپرهات رو جلوی یاد خدا بکار تا دشمن‌ها نتونن به تیراندازها برسن.",
   },
   {
     key: "lightning",
@@ -68,12 +68,12 @@ const HERO_PROFILES: HeroProfile[] = [
   },
   {
     key: "ilm",
-    name: "کتاب علم",
+    name: "کتاب معرفت",
     cost: 75,
     badge: "ضد شبح تردید",
     powerLabel: "موج نورانی نفوذی",
     shortDesc: "امواج دانایی می‌فرسته که از چند دشمن پشت سر هم رد می‌شن.",
-    tip: "اشباح تردید که خیلی تند می‌دون جلوی کتاب علم کم میارن.",
+    tip: "اشباح تردید که خیلی تند می‌دون جلوی کتاب معرفت کم میارن.",
   },
   {
     key: "taqwa",
@@ -88,10 +88,10 @@ const HERO_PROFILES: HeroProfile[] = [
     key: "isar",
     name: "بمب ایثار",
     cost: 95,
-    badge: "ضد رئیس تاریکی",
+    badge: "ضد هوای نفس",
     powerLabel: "انفجار بزرگ ۳×۳",
     shortDesc: "با یک نور بزرگ منفجر می‌شه و همه دشمن‌های اطرافش رو یک‌جا شکست می‌ده.",
-    tip: "وقتی دشمن‌ها زیاد شدن یا رئیس تاریکی اومد، وسطشون بکارش!",
+    tip: "وقتی دشمن‌ها زیاد شدن یا هوای نفس اومد، وسطشون بکارش!",
   },
 ];
 
@@ -102,7 +102,7 @@ const ENEMY_PROFILES: EnemyProfile[] = [
     emoji: "👹",
     speed: "معمولی",
     armor: "سبک",
-    counterName: "برج نور",
+    counterName: "یاد خدا",
     shortDesc: "دسته‌جمعی میان تا حواست رو پرت کنن و به خیمه برسن.",
   },
   {
@@ -111,7 +111,7 @@ const ENEMY_PROFILES: EnemyProfile[] = [
     emoji: "👻",
     speed: "خیلی تند",
     armor: "سبک",
-    counterName: "کتاب علم",
+    counterName: "کتاب معرفت",
     shortDesc: "سریع می‌دوه و خطش رو عوض می‌کنه تا از دست تیرها فرار کنه.",
   },
   {
@@ -125,7 +125,7 @@ const ENEMY_PROFILES: EnemyProfile[] = [
   },
   {
     key: "boss",
-    name: "رئیس تاریکی",
+    name: "هوای نفس",
     emoji: "🐉",
     speed: "متوسط",
     armor: "بسیار زیاد",

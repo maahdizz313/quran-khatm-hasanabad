@@ -58,51 +58,51 @@ export const DEFAULT_RUN_MODIFIERS: RunModifiers = {
   counterBonusMult: 1.65,
 };
 
-// بناهای «شهر نور» با اسم‌های ساده و ملموس برای بچه‌ها
+// ارکان «قرارگاه منتظران» با نام‌های واقعی و ملموس
 export const UTOPIA_BUILDINGS: UtopiaBuilding[] = [
   {
     id: "minaret",
-    title: "برج بزرگ شهر",
-    subtitle: "تیرهای قهرمان‌ها قوی‌تر می‌شن",
+    title: "محراب نماز و یاد خدا",
+    subtitle: "قدرت ایستادگی باورها در میدان بیشتر می‌شه",
     maxLevel: 10,
     baseCost: 35,
-    effectLabel: (lvl) => `+${lvl * 8}% قدرت تیرها`,
+    effectLabel: (lvl) => `+${lvl * 8}% قدرت اثرگذاری`,
   },
   {
     id: "bazaar",
-    title: "باغ خورشید",
-    subtitle: "نور و سکه بیشتری از آسمون می‌گیری",
+    title: "سفره توکل و صلوات",
+    subtitle: "توکل بیشتری برای چیدن سنگرها به دست میاری",
     maxLevel: 10,
     baseCost: 30,
-    effectLabel: (lvl) => `+${lvl * 10}% نور بیشتر`,
+    effectLabel: (lvl) => `+${lvl * 10}% ذخیره توکل`,
   },
   {
     id: "academy",
-    title: "مدرسه قهرمان‌ها",
-    subtitle: "قهرمان‌ها تندتر شلیک می‌کنن",
+    title: "کتابخانه معرفت",
+    subtitle: "باورها با سرعت بیشتری جلوی آفت‌ها می‌ایستن",
     maxLevel: 10,
     baseCost: 40,
-    effectLabel: (lvl) => `+${lvl * 7}% سرعت شلیک`,
+    effectLabel: (lvl) => `+${lvl * 7}% سرعت عمل`,
   },
   {
     id: "citadel",
-    title: "دیوار قلعه",
-    subtitle: "جون سپرها و برج‌ها بیشتر می‌شه",
+    title: "حصار تقوا و صبر",
+    subtitle: "استقامت سپرها و سنگرهای دل بیشتر می‌شه",
     maxLevel: 10,
     baseCost: 35,
-    effectLabel: (lvl) => `+${lvl * 12}% جون بیشتر`,
+    effectLabel: (lvl) => `+${lvl * 12}% استقامت سنگر`,
   },
   {
     id: "observatory",
-    title: "رصدخانه ستاره",
-    subtitle: "ضربه‌های ضد و جایزه سکه نور بیشتر می‌شه",
+    title: "رصدخانه بصیرت",
+    subtitle: "تشخیص حق و باطل دقیق‌تر و پاداش بیشتر می‌شه",
     maxLevel: 10,
     baseCost: 45,
-    effectLabel: (lvl) => `+${lvl * 10}% جایزه و ضربه ضد`,
+    effectLabel: (lvl) => `+${lvl * 10}% بصیرت و توشه`,
   },
 ];
 
-// جدول ساده و قابل فهم تقابل قهرمان‌ها و دشمن‌ها
+// جدول تقابل باورهای قرآنی و آفت‌های درون
 export const MORAL_COUNTERS: Array<{
   viceKey: EnemyKey;
   viceName: string;
@@ -115,88 +115,88 @@ export const MORAL_COUNTERS: Array<{
 }> = [
   {
     viceKey: "ghofl",
-    viceName: "دیو غفلت و دروغ",
-    viceTitle: "خواب‌آلود و فریب‌کار",
-    viceDesc: "دسته‌جمعی و یواش جلو میاد تا حواست رو پرت کنه.",
+    viceName: "غفلت و فراموشی",
+    viceTitle: "بی‌خبری از یاد خدا",
+    viceDesc: "یواش و دسته‌جمعی جلو میاد تا یاد خدا و هدف زندگی رو از سرت بندازه.",
     virtueKey: "torch",
-    virtueName: "برج نور",
-    virtueTitle: "قهرمان راستی",
-    counterRule: "تیرهای برج نور به دیو غفلت و دروغ خیلی بیشتر آسیب می‌زنن!",
+    virtueName: "یاد خدا",
+    virtueTitle: "بیداری دل",
+    counterRule: "یاد مداوم خدا غفلت رو در هم می‌شکنه و دل رو بیدار نگه می‌داره!",
   },
   {
     viceKey: "tardid",
-    viceName: "شبح تردید",
-    viceTitle: "سریع و مرموز",
-    viceDesc: "خیلی تند می‌دوه و خطش رو عوض می‌کنه تا سریع به خیمه برسه.",
+    viceName: "وسوسه و شک",
+    viceTitle: "سریع و بهانه‌جو",
+    viceDesc: "تند حرکت می‌کنه و مدام مسیر عوض می‌کنه تا دلت رو دو به شک کنه.",
     virtueKey: "ilm",
-    virtueName: "کتاب علم",
-    virtueTitle: "قهرمان دانایی",
-    counterRule: "امواج کتاب علم جلوی سرعت شبح تردید رو می‌گیرن و شکستش می‌دن!",
+    virtueName: "کتاب معرفت",
+    virtueTitle: "بصیرت قرآنی",
+    counterRule: "معرفت قرآن و اهل‌بیت (ع) راه وسوسه‌ها رو می‌بنده و شبهه رو از بین می‌بره!",
   },
   {
     viceKey: "naomidi",
-    viceName: "غول ناامیدی",
-    viceTitle: "سنگین و زره‌پوش",
-    viceDesc: "زره سنگی محکمی داره و با گام‌های سنگین جلو میاد.",
+    viceName: "ناامیدی",
+    viceTitle: "سنگین و زره سنگی",
+    viceDesc: "با زره سنگی القا می‌کنه که «دیگه فایده‌ای نداره و راه برگشتی نیست».",
     virtueKey: "lightning",
     virtueName: "برق امید",
-    virtueTitle: "قهرمان امید",
-    counterRule: "برق امید زره غول ناامیدی رو می‌شکنه و سرعتش رو کم می‌کنه!",
+    virtueTitle: "امید به رحمت خدا",
+    counterRule: "یادآوری رحمت خدا و وعده ظهور، زره ناامیدی رو می‌شکنه و زمین‌گیرش می‌کنه!",
   },
   {
     viceKey: "boss",
-    viceName: "رئیس تاریکی",
-    viceTitle: "فرمانده دشمن‌ها",
-    viceDesc: "آخر موج‌ها میاد و جون خیلی زیادی داره.",
+    viceName: "هوای نفس",
+    viceTitle: "فرمانده لغزش‌ها",
+    viceDesc: "وقتی وارد می‌شه، غفلت و وسوسه رو هم تندتر می‌کنه تا خیمه عهد رو بشکنه.",
     virtueKey: "isar",
-    virtueName: "بمب ایثار",
-    virtueTitle: "انفجار نجات‌بخش",
-    counterRule: "با سپر صبر جلوش رو بگیر و با بمب ایثار غافلگیرش کن!",
+    virtueName: "ایثار و تقوا",
+    virtueTitle: "نه گفتن به هوس",
+    counterRule: "با صبر و تقوا جلوش رو بگیر و با ایثار و توسل به اهل‌بیت (ع) شکستش بده!",
   },
 ];
 
-// کارت‌های تقویتی کوتاه و شیرین بین موج‌ها
+// توشه‌های تقویتی بین موج‌ها
 export const WAVE_BOONS_POOL: WaveBoon[] = [
   {
     id: "truth_lens",
-    title: "تیرهای قوی‌تر",
-    desc: "ضربه همه قهرمان‌ها ۲۰٪ قوی‌تر می‌شه.",
+    title: "توکل استوار",
+    desc: "قدرت ایستادگی همه باورها ۲۰٪ بیشتر می‌شه.",
     badge: "+۲۰٪ قدرت",
     apply: (m) => ({ ...m, damageMult: +(m.damageMult + 0.2).toFixed(2) }),
   },
   {
     id: "swift_wisdom",
-    title: "شلیک تندتر",
-    desc: "همه قهرمان‌ها ۱۸٪ تندتر شلیک می‌کنن.",
+    title: "بصیرت سریع",
+    desc: "همه باورها ۱۸٪ سریع‌تر واکنش نشون می‌دن.",
     badge: "+۱۸٪ سرعت",
     apply: (m) => ({ ...m, fireRateMult: +(m.fireRateMult + 0.18).toFixed(2) }),
   },
   {
     id: "sky_blessing",
-    title: "باران نور",
-    desc: "نورهایی که از آسمون میاد ۲۵٪ بیشتر می‌شه.",
-    badge: "+۲۵٪ نور",
+    title: "برکت ذکر و صلوات",
+    desc: "ذخیره توکلی که به دست میاری ۲۵٪ بیشتر می‌شه.",
+    badge: "+۲۵٪ توکل",
     apply: (m) => ({ ...m, sunGainMult: +(m.sunGainMult + 0.25).toFixed(2) }),
   },
   {
     id: "iron_patience",
-    title: "سپر محکم‌تر",
-    desc: "جون همه سپرها و برج‌ها ۳۰٪ بیشتر می‌شه.",
-    badge: "+۳۰٪ جون",
+    title: "صبر پولادین",
+    desc: "استقامت همه سپرها و سنگرها ۳۰٪ بیشتر می‌شه.",
+    badge: "+۳۰٪ استقامت",
     apply: (m) => ({ ...m, shieldHpMult: +(m.shieldHpMult + 0.3).toFixed(2) }),
   },
   {
     id: "hope_surge",
-    title: "برق یخی",
-    desc: "برق امید دشمن‌ها رو خیلی بیشتر کُند می‌کنه.",
-    badge: "+۱۵٪ کندسازی",
+    title: "امید زنده",
+    desc: "برق امید سرعت آفت‌ها رو خیلی بیشتر مهار می‌کنه.",
+    badge: "+۱۵٪ مهار سرعت",
     apply: (m) => ({ ...m, slowPowerBonus: +(m.slowPowerBonus + 0.15).toFixed(2) }),
   },
   {
     id: "moral_clarity",
-    title: "ضربه طلایی",
-    desc: "ضربه به دشمنِ ضدِ خودش ۳۰٪ قوی‌تر می‌شه.",
-    badge: "+۳۰٪ ضربه ضد",
+    title: "تشخیص حق از باطل",
+    desc: "اثرگذاری هر باور در برابر دشمن تخصصی خودش ۳۰٪ بیشتر می‌شه.",
+    badge: "+۳۰٪ بصیرت",
     apply: (m) => ({ ...m, counterBonusMult: +(m.counterBonusMult + 0.3).toFixed(2) }),
   },
 ];
@@ -235,8 +235,8 @@ export function getDeterministicDailyChallenge(date = new Date()): DailyChalleng
 
   const scenarios: Array<Omit<DailyChallengeInfo, "dateKey">> = [
     {
-      title: "حمله دیوهای غفلت",
-      subtitle: "دیوهای غفلت زیاد شدن! با برج نور جلوشون رو بگیر.",
+      title: "هجوم غفلت‌های روزمره",
+      subtitle: "غفلت‌ها زیاد شدن! با یاد خدا دل رو بیدار نگه دار.",
       focusEnemy: "ghofl",
       recommendedDefender: "torch",
       rewardGems: 90,
@@ -245,8 +245,8 @@ export function getDeterministicDailyChallenge(date = new Date()): DailyChalleng
       startingSun: 225,
     },
     {
-      title: "فرار اشباح تردید",
-      subtitle: "اشباح تردید خیلی تند می‌دون! کتاب علم بکار.",
+      title: "طوفان وسوسه و شک",
+      subtitle: "وسوسه‌ها تند حرکت می‌کنن! کتاب معرفت رو در خطوط بچین.",
       focusEnemy: "tardid",
       recommendedDefender: "ilm",
       rewardGems: 105,
@@ -255,8 +255,8 @@ export function getDeterministicDailyChallenge(date = new Date()): DailyChalleng
       startingSun: 250,
     },
     {
-      title: "قدم‌های غول ناامیدی",
-      subtitle: "غول‌های سنگی اومدن! برق امید و سپر صبر رو بچین.",
+      title: "سنگینی ناامیدی",
+      subtitle: "ناامیدی با زره سنگی اومده! برق امید و سپر صبر رو آماده کن.",
       focusEnemy: "naomidi",
       recommendedDefender: "lightning",
       rewardGems: 120,
@@ -265,8 +265,8 @@ export function getDeterministicDailyChallenge(date = new Date()): DailyChalleng
       startingSun: 275,
     },
     {
-      title: "نبرد با رئیس تاریکی",
-      subtitle: "همه قهرمان‌ها رو آماده کن تا از خیمه دفاع کنیم!",
+      title: "نبرد با هوای نفس",
+      subtitle: "تمام توان توکل و تقوا رو جمع کن تا از خیمه عهد دفاع کنیم!",
       focusEnemy: "boss",
       recommendedDefender: "salawat",
       rewardGems: 135,
@@ -300,11 +300,11 @@ export function getCompetitiveLeaderboard(
 ): LeaderboardEntry[] {
   const playerScore = playerBestWave * 140 + playerUtopiaLevel * 85;
   const rivals: LeaderboardEntry[] = [
-    { id: "r1", name: "امیرعلی", rankTitle: "قهرمان بزرگ شهر", bestWave: 28, utopiaLevel: 19, score: 28 * 140 + 19 * 85 },
-    { id: "r2", name: "فاطمه زهرا", rankTitle: "فرمانده نور", bestWave: 22, utopiaLevel: 15, score: 22 * 140 + 15 * 85 },
-    { id: "r3", name: "محمدطاها", rankTitle: "نگهبان راستی", bestWave: 17, utopiaLevel: 11, score: 17 * 140 + 11 * 85 },
-    { id: "r4", name: "زینب", rankTitle: "یار امید", bestWave: 12, utopiaLevel: 8, score: 12 * 140 + 8 * 85 },
-    { id: "r5", name: "رضا", rankTitle: "شاگرد تازه", bestWave: 7, utopiaLevel: 4, score: 7 * 140 + 4 * 85 },
+    { id: "r1", name: "امیرعلی", rankTitle: "سفیر آماده ظهور", bestWave: 28, utopiaLevel: 19, score: 28 * 140 + 19 * 85 },
+    { id: "r2", name: "فاطمه زهرا", rankTitle: "نگهبان خیمه عهد", bestWave: 22, utopiaLevel: 15, score: 22 * 140 + 15 * 85 },
+    { id: "r3", name: "محمدطاها", rankTitle: "یاور با بصیرت", bestWave: 17, utopiaLevel: 11, score: 17 * 140 + 11 * 85 },
+    { id: "r4", name: "زینب", rankTitle: "منتظر کوشا", bestWave: 12, utopiaLevel: 8, score: 12 * 140 + 8 * 85 },
+    { id: "r5", name: "رضا", rankTitle: "سفیر تازه‌نفس", bestWave: 7, utopiaLevel: 4, score: 7 * 140 + 4 * 85 },
   ];
 
   const me: LeaderboardEntry = {
@@ -312,12 +312,12 @@ export function getCompetitiveLeaderboard(
     name: playerName || "شما",
     rankTitle:
       playerBestWave >= 25
-        ? "قهرمان بزرگ شهر"
+        ? "سفیر آماده ظهور"
         : playerBestWave >= 15
-        ? "فرمانده نور"
+        ? "نگهبان خیمه عهد"
         : playerBestWave >= 8
-        ? "نگهبان راستی"
-        : "سفیر تازه‌کار",
+        ? "یاور با بصیرت"
+        : "سفیر تازه‌نفس",
     bestWave: playerBestWave,
     utopiaLevel: playerUtopiaLevel,
     score: playerScore,
