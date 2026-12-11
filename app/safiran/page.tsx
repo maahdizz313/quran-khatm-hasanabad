@@ -183,7 +183,12 @@ export default function SafiranPage() {
   useEffect(() => {
     safiranMusic.setMood(phase === "playing" ? "battle" : "hub");
   }, [phase]);
-  const dailyChallenge = useMemo(() => getDeterministicDailyChallenge(), []);
+  const [dailyChallenge, setDailyChallenge] = useState(() =>
+    getDeterministicDailyChallenge(new Date("2026-01-01T12:00:00Z"))
+  );
+  useEffect(() => {
+    setDailyChallenge(getDeterministicDailyChallenge(new Date()));
+  }, []);
   const cityModifiers = useMemo(() => computeCityModifiers(buildingLevels), [buildingLevels]);
 
   const totalCityLevel = useMemo(
