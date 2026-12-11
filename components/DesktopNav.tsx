@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/khatm", label: "ختم همگانی", icon: "✨" },
   { href: "/tilawat", label: "مصحف کامل", icon: "📖" },
   { href: "/awqat", label: "تقویم و اوقات", icon: "🕌" },
+  { href: "/notifications", label: "اعلان‌ها و اپ", icon: "🔔" },
   { href: "/dua", label: "مفاتیح و ادعیه", icon: "🤲" },
   { href: "/ibadat", label: "ذکرشمار", icon: "📿" },
   { href: "/shohada", label: "یادمان شهدا", icon: "🌷" },

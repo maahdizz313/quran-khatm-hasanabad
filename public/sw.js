@@ -1,6 +1,6 @@
-﻿const CACHE_NAME = "khatm-shahidan-v1";
+const CACHE_NAME = "noora-khatm-v2";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -19,7 +19,6 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Never cache API requests or non-GET calls so live Khatm stats stay accurate
   if (request.method !== "GET" || url.pathname.startsWith("/api/")) {
     return;
   }
@@ -34,5 +33,61 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(() => caches.match(request))
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SHOW_NOTIFICATION") {
+    const { title, body, url, tag } = event.data.payload || {};
+    event.waitUntil(
+      self.registration.showNotification(title || "سامانه نورا", {
+        body: body || "",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        dir: "rtl",
+        lang: "fa",
+        tag: tag || "noora-general",
+        data: { url: url || "/" },
+      })
+    );
+  }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "سامانه نورا | ختم قرآن", body: "یادآور تلاوت روزانه و یادمان شهدا", url: "/" };
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.body = event.data.text();
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      dir: "rtl",
+      lang: "fa",
+      data: { url: payload.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });
