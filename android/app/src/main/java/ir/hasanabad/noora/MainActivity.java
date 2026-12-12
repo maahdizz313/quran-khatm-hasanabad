@@ -1,8 +1,10 @@
 package ir.hasanabad.noora;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebResourceError;
@@ -16,6 +18,8 @@ import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+
+import java.io.InputStream;
 
 public class MainActivity extends BridgeActivity {
     private static final String RENDER_URL = "https://quran-khatm-hasanabad.onrender.com";
@@ -39,12 +43,42 @@ public class MainActivity extends BridgeActivity {
 
             webView.setWebViewClient(new BridgeWebViewClient(this.bridge) {
                 @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request != null && request.getUrl() != null) {
+                        String url = request.getUrl().toString();
+                        if (url.startsWith("external:")) {
+                            String target = url.substring("external:".length());
+                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+                            startActivity(intent);
+                            return true;
+                        }
+                    }
+                    return super.shouldOverrideUrlLoading(view, request);
+                }
+
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    if (request != null && request.getUrl() != null) {
+                        String host = request.getUrl().getHost();
+                        if ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equalsIgnoreCase(host)) {
+                            try {
+                                InputStream is = getAssets().open("public/index.html");
+                                return new WebResourceResponse("text/html", "UTF-8", is);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request);
+                }
+
+                @Override
                 public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                     if (request != null && request.isForMainFrame()) {
+                        String failingUrl = (request.getUrl() != null) ? request.getUrl().toString() : "UNKNOWN_URL";
                         String desc = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && error != null && error.getDescription() != null)
                             ? error.getDescription().toString()
                             : "ERR_CONNECTION_FAILED";
-                        showFallbackPanel(view, desc);
+                        showFallbackPanel(view, failingUrl, desc);
                         return;
                     }
                     super.onReceivedError(view, request, error);
@@ -53,7 +87,8 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
                     if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
-                        showFallbackPanel(view, "HTTP_" + errorResponse.getStatusCode());
+                        String failingUrl = (request.getUrl() != null) ? request.getUrl().toString() : "UNKNOWN_URL";
+                        showFallbackPanel(view, failingUrl, "HTTP_" + errorResponse.getStatusCode());
                         return;
                     }
                     super.onReceivedHttpError(view, request, errorResponse);
@@ -77,7 +112,7 @@ public class MainActivity extends BridgeActivity {
         DailyAlarmReceiver.scheduleDailyReminder(this);
     }
 
-    private void showFallbackPanel(WebView view, String errorCode) {
+    private void showFallbackPanel(WebView view, String failingUrl, String errorCode) {
         String html = "<!DOCTYPE html><html lang='fa' dir='rtl'><head><meta charset='UTF-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1.0'>"
             + "<style>"
@@ -87,18 +122,19 @@ public class MainActivity extends BridgeActivity {
             + "border-radius:24px;padding:24px 18px;}"
             + "h1{color:#fbbf24;font-size:19px;margin:0 0 10px;}"
             + "p{color:#cbd5e1;font-size:13px;line-height:1.8;margin:0 0 14px;}"
-            + ".err{font-size:11px;color:#fde68a;background:rgba(0,0,0,0.35);padding:8px;border-radius:10px;margin-bottom:16px;direction:ltr;}"
+            + ".err{font-size:11px;color:#fde68a;background:rgba(0,0,0,0.4);padding:8px;border-radius:10px;margin-bottom:16px;direction:ltr;word-break:break-all;}"
             + "a{display:block;text-decoration:none;border-radius:14px;padding:12px;font-weight:bold;font-size:13.5px;margin-bottom:10px;}"
             + ".p{background:#f59e0b;color:#090215;}"
             + ".s{background:rgba(255,255,255,0.1);color:#f8fafc;border:1px solid rgba(255,255,255,0.2);}"
             + "</style></head><body><div class='card'>"
             + "<h1>🕌 سامانه نورا</h1>"
-            + "<p>اتصال به سرور اصلی برقرار نشد. احتمالاً سرور در حال بیدار شدن است یا اینترنت موبایل دسترسی ندارد.</p>"
-            + "<div class='err'>" + errorCode + "</div>"
+            + "<p>اتصال به سرور برقرار نشد. جزئیات آدرس و خطا:</p>"
+            + "<div class='err'>" + failingUrl + "<br/>" + errorCode + "</div>"
             + "<a class='p' href='" + RENDER_URL + "'>تلاش مجدد (سرور اصلی و بازی سفیران)</a>"
             + "<a class='s' href='" + PARSPACK_URL + "'>ورود سریع از سرور داخلی ایران</a>"
+            + "<a class='s' href='external:" + RENDER_URL + "'>باز کردن مستقیم در مرورگر گوشی</a>"
             + "</div></body></html>";
 
-        view.post(() -> view.loadDataWithBaseURL(RENDER_URL, html, "text/html", "UTF-8", null));
+        view.post(() -> view.loadDataWithBaseURL("file:///android_asset/public/", html, "text/html", "UTF-8", null));
     }
 }
