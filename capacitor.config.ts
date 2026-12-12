@@ -5,7 +5,6 @@ const config: CapacitorConfig = {
   appName: "نورا - ختم قرآن و شهدا",
   webDir: "capacitor-www",
   server: {
-    url: "https://quran-khatm-hasanabad.onrender.com",
     cleartext: false,
     allowNavigation: [
       "quran-khatm-hasanabad.onrender.com",

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نورا | ختم قرآن، یادمان شهدا و بازی سفیران</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -12,27 +13,37 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: #090215;
+      background: radial-gradient(circle at top, #1e1b4b, #090215 75%);
       color: #f8fafc;
       font-family: Tahoma, Arial, sans-serif;
       text-align: center;
       padding: 24px;
     }
     .box {
+      width: 100%;
       max-width: 360px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(251,191,36,0.35);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(251, 191, 36, 0.4);
       border-radius: 24px;
       padding: 28px 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
     }
-    h1 { font-size: 20px; color: #fbbf24; margin: 0 0 10px; }
-    p { font-size: 14px; color: #cbd5e1; line-height: 1.9; margin: 0 0 18px; }
+    h1 { font-size: 20px; color: #fbbf24; margin: 0 0 12px; }
+    p { font-size: 13.5px; color: #e2e8f0; line-height: 1.9; margin: 0 0 14px; }
+    .status {
+      font-size: 12px;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 18px;
+    }
     button {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #090215;
       border: none;
       border-radius: 14px;
-      padding: 11px 22px;
+      padding: 11px 24px;
       font-weight: bold;
       font-size: 14px;
       cursor: pointer;
@@ -42,13 +53,36 @@
 <body>
   <div class="box">
     <h1>🕌 سامانه نورا</h1>
-    <p>در حال اتصال به پایگاه ختم قرآن، یادمان ۱۴ شهید حسن‌آباد خالصه و بازی سفیران...<br/>در صورت طولانی شدن لود اولیه، چند لحظه صبر کنید.</p>
-    <button onclick="window.location.href='https://quran-khatm-hasanabad.onrender.com'">تلاش مجدد</button>
+    <p>پایگاه ختم قرآن، یادمان ۱۴ شهید حسن‌آباد خالصه و بازی سفیران</p>
+    <div id="statusText" class="status">در حال برقراری ارتباط با سرور...</div>
+    <button onclick="connectNow()">ورود مستقیم / تلاش مجدد</button>
   </div>
   <script>
-    setTimeout(function () {
-      window.location.replace("https://quran-khatm-hasanabad.onrender.com");
-    }, 800);
+    var TARGET_URL = "https://quran-khatm-hasanabad.onrender.com";
+    var attempts = 0;
+    var maxAttempts = 20;
+
+    function connectNow() {
+      document.getElementById("statusText").textContent = "در حال اتصال به سرور Render...";
+      fetch(TARGET_URL, { mode: "no-cors", cache: "no-store" })
+        .then(function () {
+          document.getElementById("statusText").textContent = "سرور آماده شد؛ در حال ورود...";
+          window.location.replace(TARGET_URL);
+        })
+        .catch(function () {
+          attempts++;
+          if (attempts < maxAttempts) {
+            document.getElementById("statusText").textContent =
+              "سرور در حال آماده‌سازی است (تلاش " + attempts + " از " + maxAttempts + ")...";
+            setTimeout(connectNow, 3000);
+          } else {
+            document.getElementById("statusText").textContent =
+              "اتصال برقرار نشد. اینترنت گوشی را بررسی کرده و دکمه زیر را بزنید.";
+          }
+        });
+    }
+
+    setTimeout(connectNow, 500);
   </script>
 </body>
 </html>
