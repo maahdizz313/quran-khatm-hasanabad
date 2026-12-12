@@ -1850,27 +1850,188 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
     env.add(cypress);
   }
 
-  // کوه‌های فیروزه‌ای و آبی روشن با قله‌های برفی سفید
-  const mountainSpecs: Array<[number, number, number, number]> = [
-    [-7.5, -10.5, 2.4, 3.8],
-    [-3.6, -11.8, 2.9, 4.9],
-    [0.8, -12.4, 3.2, 5.4],
-    [5.2, -11.5, 2.7, 4.5],
-    [8.8, -10.2, 2.3, 3.6],
-  ];
-  for (const [mx, mz, mr, mh] of mountainSpecs) {
-    const mGeo = new THREE.ConeGeometry(mr, mh, 6);
-    const mountain = new THREE.Mesh(mGeo, jewelMat(0x3b82f6, 0x60a5fa, 0.24));
-    mountain.position.set(mx, mh * 0.45, mz);
-    mountain.rotation.y = mx * 0.3;
-    mountain.add(goldenEdge(mGeo, 0xbae6fd, 0.75));
-    env.add(mountain);
+  // رشته‌کوه‌های صخره‌ای و برفی واقعی با هندسه شیاردار، بافت سنگی و عمق اتمسفریک
+  const rockBumpTex = (() => {
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    const img = ctx.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const idx = i / 4;
+      const x = idx % 128;
+      const y = Math.floor(idx / 128);
+      const n =
+        Math.sin(x * 0.37 + y * 0.21) * 28 +
+        Math.cos(x * 0.83 - y * 0.64) * 22 +
+        Math.sin((x + y) * 1.45) * 16;
+      const v = Math.max(0, Math.min(255, Math.round(128 + n)));
+      img.data[i] = v;
+      img.data[i + 1] = v;
+      img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(5, 5);
+    return tex;
+  })();
 
-    const snowGeo = new THREE.ConeGeometry(mr * 0.35, mh * 0.35, 6);
-    const snowCap = new THREE.Mesh(snowGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-    snowCap.position.set(mx, mh * 0.77, mz);
-    snowCap.rotation.y = mx * 0.3;
-    env.add(snowCap);
+  const createRealisticMountainMesh = (
+    radius: number,
+    height: number,
+    seed: number,
+    hazeBlend: number
+  ) => {
+    const geo = new THREE.ConeGeometry(radius, height, 64, 30, true);
+    const pos = geo.attributes.position;
+
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+
+      const hNorm = Math.max(0, Math.min(1, (vy + height * 0.5) / height));
+      const baseFade = Math.sin(hNorm * Math.PI);
+      const summitFade = Math.pow(1 - hNorm, 0.45);
+
+      // یال‌های اصلی و دره‌های فرسایشی طبیعی بر اساس مختصات سه‌بعدی (بدون درز)
+      const ridge1 = 1 - Math.abs(Math.sin(vx * 1.15 + vz * 0.95 + seed));
+      const ridge2 = 1 - Math.abs(Math.cos(vx * 2.35 - vz * 2.05 + seed * 1.7));
+      const gully = Math.sin(vx * 4.2 + vz * 3.9 - seed * 0.8);
+      const crag = Math.cos(vx * 7.5 - vz * 6.8 + seed * 2.3);
+
+      const radialDisp =
+        (ridge1 * 0.34 + ridge2 * 0.18 + gully * 0.08 + crag * 0.035) *
+        radius *
+        (0.25 + 0.75 * summitFade);
+
+      const rLen = Math.hypot(vx, vz) || 1;
+      const nx = vx / rLen;
+      const nz = vz / rLen;
+
+      // تغییر شکل نامتقارن قله و دامنه
+      const asymX = Math.sin(hNorm * 2.6 + seed) * radius * 0.12 * hNorm;
+      const asymZ = Math.cos(hNorm * 2.2 + seed * 1.3) * radius * 0.1 * hNorm;
+
+      pos.setXYZ(
+        i,
+        vx + nx * radialDisp + asymX,
+        vy + (ridge1 - 0.45) * height * 0.09 * baseFade,
+        vz + nz * radialDisp + asymZ
+      );
+    }
+
+    geo.computeVertexNormals();
+
+    const norm = geo.attributes.normal;
+    const colors = new Float32Array(pos.count * 3);
+
+    const colFoothill = new THREE.Color(0x3f6236); // دامنه سبز-خاکی طبیعی
+    const colGranite = new THREE.Color(0x57534e);  // صخره گرانیتی گرم
+    const colBasalt = new THREE.Color(0x334155);   // سنگ تیره دره‌های سایه‌دار
+    const colSnow = new THREE.Color(0xf8fafc);     // برف طبیعی قله
+    const colHaze = new THREE.Color(0x93c5fd);     // مه افق برای کوه‌های دوردست
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const ny = Math.max(0, norm.getY(i)); // میزان ملایمت شیب (کم = دیواره عمودی)
+
+      const hNorm = Math.max(0, Math.min(1, (vy + height * 0.5) / height));
+      const detailNoise =
+        Math.sin(vx * 2.9 + vz * 2.4 + seed) * 0.06 +
+        Math.cos(vx * 6.1 - vz * 5.7) * 0.03;
+
+      // ترکیب صخره گرانیتی و بازالت بر اساس جهت نور و شکاف‌ها
+      const rockMix = Math.max(0, Math.min(1, 0.45 + norm.getX(i) * 0.35 + detailNoise * 3));
+      tmp.copy(colBasalt).lerp(colGranite, rockMix);
+
+      // ادغام طبیعی پایه کوه با چمن‌زار و دامنه
+      if (hNorm < 0.32) {
+        const grassFactor = Math.pow(1 - hNorm / 0.32, 1.4);
+        tmp.lerp(colFoothill, grassFactor * 0.85);
+      }
+
+      // خط برف طبیعی: وابسته به ارتفاع و شیب (روی دیواره‌های عمودی برف نمی‌نشیند)
+      const snowThreshold = 0.62 + detailNoise - (ny - 0.55) * 0.28;
+      if (hNorm > snowThreshold && ny > 0.42) {
+        const snowBlend = Math.max(
+          0,
+          Math.min(1, ((hNorm - snowThreshold) / 0.14) * ((ny - 0.4) / 0.3))
+        );
+        tmp.lerp(colSnow, snowBlend);
+      }
+
+      if (hazeBlend > 0) {
+        tmp.lerp(colHaze, hazeBlend);
+      }
+
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.03,
+      bumpMap: rockBumpTex,
+      bumpScale: 0.055,
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+
+  // لایه ۱: رشته‌کوه دوردست در افق با مه ملایم برای ایجاد عمق واقعی
+  const distantMountains: Array<[number, number, number, number, number]> = [
+    [-9.8, -15.2, 4.4, 6.4, 1.1],
+    [-4.6, -16.0, 5.1, 7.6, 2.4],
+    [1.2, -16.4, 5.5, 8.2, 3.7],
+    [6.8, -15.6, 4.8, 7.1, 5.0],
+    [11.4, -14.8, 4.2, 6.0, 6.2],
+  ];
+  for (const [mx, mz, mr, mh, seed] of distantMountains) {
+    const mtn = createRealisticMountainMesh(mr, mh, seed, 0.34);
+    mtn.position.set(mx, mh * 0.46 - 0.15, mz);
+    env.add(mtn);
+  }
+
+  // لایه ۲: قله‌های صخره‌ای و برفی اصلی
+  const mainMountains: Array<[number, number, number, number, number]> = [
+    [-8.2, -11.4, 3.3, 4.6, 0.7],
+    [-3.8, -12.3, 3.9, 5.9, 1.9],
+    [1.1, -12.7, 4.3, 6.5, 3.1],
+    [5.6, -11.9, 3.7, 5.4, 4.4],
+    [9.4, -11.0, 3.2, 4.4, 5.8],
+  ];
+  for (const [mx, mz, mr, mh, seed] of mainMountains) {
+    const mtn = createRealisticMountainMesh(mr, mh, seed, 0.08);
+    mtn.position.set(mx, mh * 0.47 - 0.1, mz);
+    env.add(mtn);
+  }
+
+  // لایه ۳: تپه‌ها و دامنه‌های سنگی-سبز پایه برای اتصال طبیعی کوه به دشت
+  const foothillSpecs: Array<[number, number, number, number, number]> = [
+    [-6.2, -9.4, 2.6, 1.7, 2.1],
+    [-1.4, -9.8, 3.0, 2.0, 4.2],
+    [3.5, -9.6, 2.8, 1.85, 6.3],
+    [7.8, -9.2, 2.5, 1.6, 8.4],
+  ];
+  for (const [fx, fz, fr, fh, seed] of foothillSpecs) {
+    const hill = createRealisticMountainMesh(fr, fh, seed, 0.0);
+    hill.position.set(fx, fh * 0.44 - 0.12, fz);
+    env.add(hill);
   }
 
   // گنبدها و رواق‌های فیروزه‌ای روشن افق

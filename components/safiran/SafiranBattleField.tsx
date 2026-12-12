@@ -610,29 +610,6 @@ export default function SafiranBattleField({
     bridge.receiveShadow = true;
     scene.add(bridge);
 
-    // کوهستان‌های سه‌بعدی در افق شمال صحنه
-    const mtnPositions = [
-      { x: -7, z: -9.5, r: 4.5, h: 5.5, c: 0x1e3a8a },
-      { x: -1.5, z: -10.5, r: 5.5, h: 7.2, c: 0x1d4ed8 },
-      { x: 4.5, z: -9.8, r: 4.8, h: 6.2, c: 0x1e40af },
-      { x: 10, z: -9.2, r: 4.2, h: 5.0, c: 0x2563eb },
-    ];
-    for (const mp of mtnPositions) {
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(mp.r, mp.h, 7),
-        new THREE.MeshStandardMaterial({ color: mp.c, roughness: 0.85 })
-      );
-      cone.position.set(mp.x, mp.h * 0.45 - 0.3, mp.z);
-      scene.add(cone);
-
-      const snow = new THREE.Mesh(
-        new THREE.ConeGeometry(mp.r * 0.36, mp.h * 0.36, 7),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
-      );
-      snow.position.set(mp.x, mp.h * 0.78 - 0.3, mp.z);
-      scene.add(snow);
-    }
-
         const tileMeshes: THREE.Mesh[] = [];
     const tileGeo = new THREE.BoxGeometry(0.95, 0.14, 0.95);
     for (let lane = 0; lane < lanesCount; lane++) {
