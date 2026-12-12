@@ -443,8 +443,8 @@ export default function SafiranBattleField({
       if (!activeScene) return;
 
       const canvas = document.createElement("canvas");
-      canvas.width = 160;
-      canvas.height = 64;
+      canvas.width = 320;
+      canvas.height = 128;
       const ctx2d = canvas.getContext("2d");
       if (!ctx2d) return;
 
@@ -509,7 +509,7 @@ export default function SafiranBattleField({
     camera.lookAt(0.25, 0.55, 0.05);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
     renderer.setSize(w0, h0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
@@ -699,8 +699,8 @@ export default function SafiranBattleField({
         camera.aspect = aspect;
         if (aspect < 1.0) {
           // دور کردن دوربین در حالت عمودی گوشی تا خیمه عهد و مسیر کامل در کادر قرار گیرند
-          const zoomFactor = Math.max(1.0, 0.72 / Math.max(0.45, aspect));
-          camera.position.set(0.35, 8.4 * zoomFactor, 9.4 * zoomFactor);
+          const zoomFactor = Math.max(1.0, 0.62 / Math.max(0.46, aspect));
+          camera.position.set(0.25, 6.2 * zoomFactor, 7.1 * zoomFactor);
           camera.lookAt(0.25, 0.0, 0.45);
         } else {
           camera.position.set(0, 5.8, 6.9);

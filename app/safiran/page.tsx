@@ -492,7 +492,7 @@ export default function SafiranPage() {
       lang="fa"
       className="min-h-[100dvh] overflow-x-hidden bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 text-slate-800 antialiased pb-20"
     >
-      <div className="mx-auto w-full max-w-lg px-3 pt-3 space-y-3">
+      {phase !== "playing" && (<div className="mx-auto w-full max-w-lg px-3 pt-3 space-y-3">
         {/* نوار بالای ساده و تمیز */}
         <header className="flex items-center justify-between gap-2 rounded-2xl border-2 border-white bg-white/95 px-2.5 py-2 shadow-sm">
           <Link
@@ -987,25 +987,6 @@ export default function SafiranPage() {
 
         {showShowcaseModal && <SafiranCharacterShowcase onClose={() => setShowShowcaseModal(false)} />}
 
-        {phase === "playing" && (
-          <SafiranBattleField
-            mission={activeMission}
-            initialScore={score}
-            isFirstTime={isNewUserSession}
-            playTone={playTone}
-            onWin={handleStoryWin}
-            onLose={() => setPhase("gameover")}
-            onExit={() => setPhase("hub")}
-            gameMode={gameMode}
-            cityModifiers={cityModifiers}
-            dailyChallenge={dailyChallenge}
-            playerBestWave={bestWave}
-            selectedDeck={selectedDeck}
-            heroLevels={heroLevels}
-            onEndlessEnd={handleEndlessEnd}
-          />
-        )}
-
         {phase === "endless_summary" && lastEndlessResult && (
           <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
             {lastEndlessResult.isNewRecord && (
@@ -1155,9 +1136,31 @@ export default function SafiranPage() {
             </div>
           </div>
         )}
-      </div>
-    
-      <AudioSettingsControl muted={muted} onToggleMute={() => setMuted((m) => !m)} />
+            </div>)}
+
+      {phase === "playing" && (
+        <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-[#090215]">
+          
+          <SafiranBattleField
+            mission={activeMission}
+            initialScore={score}
+            isFirstTime={isNewUserSession}
+            playTone={playTone}
+            onWin={handleStoryWin}
+            onLose={() => setPhase("gameover")}
+            onExit={() => setPhase("hub")}
+            gameMode={gameMode}
+            cityModifiers={cityModifiers}
+            dailyChallenge={dailyChallenge}
+            playerBestWave={bestWave}
+            selectedDeck={selectedDeck}
+            heroLevels={heroLevels}
+            onEndlessEnd={handleEndlessEnd}
+          />
+        
+        </div>
+      )}
+      {phase !== "playing" && <AudioSettingsControl muted={muted} onToggleMute={() => setMuted((m) => !m)} />}
     </div>
   );
 }
