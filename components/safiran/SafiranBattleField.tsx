@@ -504,9 +504,9 @@ export default function SafiranBattleField({
 
     const w0 = Math.max(300, container.clientWidth);
     const h0 = Math.max(180, container.clientHeight);
-    const camera = new THREE.PerspectiveCamera(44, w0 / h0, 0.1, 90);
-    camera.position.set(0.25, lanesCount === 1 ? 3.55 : lanesCount === 2 ? 4.1 : 4.75, lanesCount === 1 ? 6.4 : lanesCount === 2 ? 7.1 : 7.85);
-    camera.lookAt(0.25, 0.55, 0.05);
+    const camera = new THREE.PerspectiveCamera(38, w0 / h0, 0.1, 90);
+    camera.position.set(0.15, lanesCount === 1 ? 3.3 : lanesCount === 2 ? 3.8 : 4.35, lanesCount === 1 ? 4.4 : lanesCount === 2 ? 4.9 : 5.45);
+    camera.lookAt(0.15, 0.2, 0.05);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
@@ -514,15 +514,11 @@ export default function SafiranBattleField({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.2, 0.35, 0.95);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     // نورپردازی طبیعی روز بدون زنندگی و سفیدی اضافی در سمت راست
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 1.15);
@@ -531,8 +527,9 @@ export default function SafiranBattleField({
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sunLight.position.set(-4, 11, 7);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
-    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 30;
     const d = 7.5;
@@ -562,6 +559,24 @@ export default function SafiranBattleField({
     );
     skyDome.name = "joyfulSkyDome";
     scene.add(skyDome);
+
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    let didSharpenTextures = false;
+    const sharpenTextures = () => {
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.material) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const mat of mats) {
+            const stdMat = mat as THREE.MeshStandardMaterial;
+            if (stdMat.map) {
+              stdMat.map.anisotropy = maxAniso;
+              stdMat.map.needsUpdate = true;
+            }
+          }
+        }
+      });
+    };
 
     const rimLight = new THREE.DirectionalLight(0xf472b6, 0.45);
     rimLight.position.set(5, 4, -6);
@@ -1470,7 +1485,11 @@ export default function SafiranBattleField({
 
       camera.position.x = 0.25 + (s.screenShake > 0 ? (Math.random() - 0.5) * s.screenShake : 0);
       updateSanctuaryEnv3D(sacredEnv, s.time, dt);
-      composer.render();
+      if (!didSharpenTextures) {
+        didSharpenTextures = true;
+        sharpenTextures();
+      }
+      renderer.render(scene, camera);
       animId = requestAnimationFrame(animate);
     };
 
