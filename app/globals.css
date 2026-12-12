@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/vazirmatn-1.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/vazirmatn-2.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/vazirmatn-3.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "QuranLocalFont";
+  src: url("/fonts/QuranFont.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  body {
+    background-color: #090215 !important;
+    color: #f3e8ff !important;
+    font-family: "VazirmatnLocal", "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif !important;
+  }
+}
+
+@keyframes pageEnterSmooth {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnterSmooth 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter {
+    animation: none;
+  }
+}

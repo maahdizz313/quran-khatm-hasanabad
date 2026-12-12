@@ -1,0 +1,15 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+
+# environment & secrets
+.env*
+
+# debug
+npm-debug.log*
+*.zip
