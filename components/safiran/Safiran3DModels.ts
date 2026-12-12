@@ -1993,71 +1993,250 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
     return mesh;
   };
 
-  // لایه ۱: رشته‌کوه دوردست در افق با مه ملایم برای ایجاد عمق واقعی
+    // لایه ۱: رشته‌کوه دوردست در افق با مه ملایم (تنظیم‌شده برای کادر دوربین موبایل)
   const distantMountains: Array<[number, number, number, number, number]> = [
-    [-9.8, -15.2, 4.4, 6.4, 1.1],
-    [-4.6, -16.0, 5.1, 7.6, 2.4],
-    [1.2, -16.4, 5.5, 8.2, 3.7],
-    [6.8, -15.6, 4.8, 7.1, 5.0],
-    [11.4, -14.8, 4.2, 6.0, 6.2],
+    [-8.6, -11.4, 3.8, 4.3, 1.1],
+    [-4.1, -11.8, 4.4, 4.9, 2.4],
+    [0.6, -12.0, 4.7, 5.2, 3.7],
+    [5.2, -11.6, 4.2, 4.7, 5.0],
+    [9.2, -11.1, 3.6, 4.1, 6.2],
   ];
   for (const [mx, mz, mr, mh, seed] of distantMountains) {
-    const mtn = createRealisticMountainMesh(mr, mh, seed, 0.34);
-    mtn.position.set(mx, mh * 0.46 - 0.15, mz);
+    const mtn = createRealisticMountainMesh(mr, mh, seed, 0.32);
+    mtn.position.set(mx, mh * 0.45 - 0.15, mz);
     env.add(mtn);
   }
 
-  // لایه ۲: قله‌های صخره‌ای و برفی اصلی
+  // لایه ۲: قله‌های صخره‌ای و برفی اصلی در پشت آرمان‌شهر
   const mainMountains: Array<[number, number, number, number, number]> = [
-    [-8.2, -11.4, 3.3, 4.6, 0.7],
-    [-3.8, -12.3, 3.9, 5.9, 1.9],
-    [1.1, -12.7, 4.3, 6.5, 3.1],
-    [5.6, -11.9, 3.7, 5.4, 4.4],
-    [9.4, -11.0, 3.2, 4.4, 5.8],
+    [-7.2, -9.2, 2.9, 3.3, 0.7],
+    [-3.1, -9.6, 3.4, 4.1, 1.9],
+    [1.1, -9.8, 3.7, 4.4, 3.1],
+    [5.0, -9.4, 3.2, 3.8, 4.4],
+    [8.4, -8.9, 2.8, 3.2, 5.8],
   ];
   for (const [mx, mz, mr, mh, seed] of mainMountains) {
     const mtn = createRealisticMountainMesh(mr, mh, seed, 0.08);
-    mtn.position.set(mx, mh * 0.47 - 0.1, mz);
+    mtn.position.set(mx, mh * 0.46 - 0.12, mz);
     env.add(mtn);
   }
 
-  // لایه ۳: تپه‌ها و دامنه‌های سنگی-سبز پایه برای اتصال طبیعی کوه به دشت
+  // لایه ۳: تپه‌های سبز-سنگی پایه برای پیوند طبیعی کوهستان به آرمان‌شهر
   const foothillSpecs: Array<[number, number, number, number, number]> = [
-    [-6.2, -9.4, 2.6, 1.7, 2.1],
-    [-1.4, -9.8, 3.0, 2.0, 4.2],
-    [3.5, -9.6, 2.8, 1.85, 6.3],
-    [7.8, -9.2, 2.5, 1.6, 8.4],
+    [-5.6, -7.6, 2.4, 1.45, 2.1],
+    [-1.2, -7.9, 2.7, 1.65, 4.2],
+    [3.2, -7.7, 2.5, 1.55, 6.3],
+    [7.0, -7.4, 2.3, 1.4, 8.4],
   ];
   for (const [fx, fz, fr, fh, seed] of foothillSpecs) {
     const hill = createRealisticMountainMesh(fr, fh, seed, 0.0);
-    hill.position.set(fx, fh * 0.44 - 0.12, fz);
+    hill.position.set(fx, fh * 0.44 - 0.1, fz);
     env.add(hill);
   }
 
-  // گنبدها و رواق‌های فیروزه‌ای روشن افق
-  for (const [dx, dz, sc] of [
-    [-5.8, -7.8, 0.9],
-    [0.4, -8.4, 1.15],
-    [6.2, -7.8, 0.9],
-  ]) {
-    const shrine = new THREE.Group();
-    shrine.position.set(dx, 0, dz);
-    shrine.scale.setScalar(sc);
+  // =========================================================================
+  // بازطراحی اساسی «آرمان‌شهر نور»: مجموعه معماری ایرانی-اسلامی باشکوه در افق
+  // =========================================================================
+  const armanshahr = new THREE.Group();
+  armanshahr.position.set(0.15, 0, -5.65);
 
-    const hallGeo = new THREE.BoxGeometry(1.8, 0.9, 1.1);
-    const hall = new THREE.Mesh(hallGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.3));
-    hall.position.y = 0.45;
-    hall.add(goldenEdge(hallGeo, 0xfde047, 0.8));
-    shrine.add(hall);
+  const marbleMat = new THREE.MeshStandardMaterial({
+    color: 0xfefce8,
+    roughness: 0.45,
+    metalness: 0.08,
+  });
+  const creamStoneMat = new THREE.MeshStandardMaterial({
+    color: 0xf5deb3,
+    roughness: 0.55,
+    metalness: 0.06,
+  });
+  const turquoiseTileMat = new THREE.MeshStandardMaterial({
+    color: 0x06b6d4,
+    emissive: 0x0e7490,
+    emissiveIntensity: 0.22,
+    roughness: 0.25,
+    metalness: 0.35,
+  });
+  const royalBlueTileMat = new THREE.MeshStandardMaterial({
+    color: 0x1d4ed8,
+    emissive: 0x1e3a8a,
+    emissiveIntensity: 0.2,
+    roughness: 0.3,
+    metalness: 0.3,
+  });
+  const goldOrnamentMat = new THREE.MeshStandardMaterial({
+    color: 0xfbbf24,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.35,
+    roughness: 0.22,
+    metalness: 0.82,
+  });
+  const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
-    const sDomeGeo = new THREE.SphereGeometry(0.65, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    const sDome = new THREE.Mesh(sDomeGeo, jewelMat(0x38bdf8, 0x7dd3fc, 0.4));
-    sDome.position.y = 0.9;
-    sDome.add(goldenEdge(sDomeGeo, 0xfacc15, 0.85));
-    shrine.add(sDome);
+  // ۱. سکوی مرمرین و صحن پلکانی آرمان‌شهر
+  const lowerTerrace = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.22, 2.5), creamStoneMat);
+  lowerTerrace.position.set(0, 0.11, 0.1);
+  lowerTerrace.receiveShadow = true;
+  armanshahr.add(lowerTerrace);
 
-    env.add(shrine);
+  const upperTerrace = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.2, 1.9), marbleMat);
+  upperTerrace.position.set(0, 0.3, 0);
+  upperTerrace.receiveShadow = true;
+  armanshahr.add(upperTerrace);
+
+  const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(9.46, 0.05, 1.94), goldOrnamentMat);
+  goldTrim.position.set(0, 0.41, 0);
+  armanshahr.add(goldTrim);
+
+  // پل سنگی اتصال آرمان‌شهر به جوی آب شمال
+  const northBridge = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.9), marbleMat);
+  northBridge.position.set(0, 0.14, 1.65);
+  armanshahr.add(northBridge);
+  for (const bx of [-0.64, 0.64]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 1.9), goldOrnamentMat);
+    rail.position.set(bx, 0.28, 1.65);
+    armanshahr.add(rail);
   }
+
+  // ۲. بارگاه و مسجد جامع مرکزی (ایوان طلایی، گنبد فیروزه‌ای پیازی‌شکل و دو مناره)
+  const centralSanctuary = new THREE.Group();
+  centralSanctuary.position.set(0, 0.42, -0.1);
+
+  const mainHall = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.15, 1.45), marbleMat);
+  mainHall.position.y = 0.575;
+  mainHall.castShadow = true;
+  centralSanctuary.add(mainHall);
+
+  // قاب و ایوان طلایی رفیع مرکزی
+  const iwanFrame = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.45, 1.54), turquoiseTileMat);
+  iwanFrame.position.y = 0.725;
+  centralSanctuary.add(iwanFrame);
+
+  const iwanArch = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.18, 1.58), goldOrnamentMat);
+  iwanArch.position.y = 0.62;
+  centralSanctuary.add(iwanArch);
+
+  const iwanInner = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.96, 1.61), warmWindowMat);
+  iwanInner.position.y = 0.52;
+  centralSanctuary.add(iwanInner);
+
+  // ساقه گنبد (گریو) با کتیبه فیروزه‌ای و پنجره‌های نورانی
+  const domeDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.46, 20), royalBlueTileMat);
+  domeDrum.position.y = 1.38;
+  centralSanctuary.add(domeDrum);
+
+  const drumGoldBand = new THREE.Mesh(new THREE.CylinderGeometry(0.83, 0.83, 0.08, 20), goldOrnamentMat);
+  drumGoldBand.position.y = 1.58;
+  centralSanctuary.add(drumGoldBand);
+
+  // گنبد فیروزه‌ای بزرگ با انحنای معماری ایرانی
+  const mainDomeGeo = new THREE.SphereGeometry(0.88, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  mainDomeGeo.scale(1, 1.18, 1);
+  const mainDome = new THREE.Mesh(mainDomeGeo, turquoiseTileMat);
+  mainDome.position.y = 1.62;
+  centralSanctuary.add(mainDome);
+
+  // گلدسته/علم طلایی بر فراز گنبد
+  const spireBase = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 0.55, 10), goldOrnamentMat);
+  spireBase.position.y = 2.78;
+  centralSanctuary.add(spireBase);
+  const spireOrb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), goldOrnamentMat);
+  spireOrb.position.y = 2.95;
+  centralSanctuary.add(spireOrb);
+
+  // دو مناره بلند با شرفه طلایی در طرفین ایوان اصلی
+  for (const mx of [-1.72, 1.72]) {
+    const minaret = new THREE.Group();
+    minaret.position.set(mx, 0, 0.22);
+
+    const mBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.42), royalBlueTileMat);
+    mBase.position.y = 0.275;
+    minaret.add(mBase);
+
+    const mShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.85, 16), marbleMat);
+    mShaft.position.y = 1.45;
+    minaret.add(mShaft);
+
+    const mRing = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.12, 16), turquoiseTileMat);
+    mRing.position.y = 1.65;
+    minaret.add(mRing);
+
+    const balcony = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.21, 0.18, 16), goldOrnamentMat);
+    balcony.position.y = 2.38;
+    minaret.add(balcony);
+
+    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 12), warmWindowMat);
+    lantern.position.y = 2.58;
+    minaret.add(lantern);
+
+    const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), turquoiseTileMat);
+    mCap.scale.set(1, 1.35, 1);
+    mCap.position.y = 2.76;
+    minaret.add(mCap);
+
+    const mTip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.26, 8), goldOrnamentMat);
+    mTip.position.y = 3.0;
+    minaret.add(mTip);
+
+    centralSanctuary.add(minaret);
+  }
+  armanshahr.add(centralSanctuary);
+
+  // ۳. رواق‌های طاق‌دار و عمارت‌های علمی و فرهنگی در جناحین آرمان‌شهر
+  for (const side of [-1, 1]) {
+    // رواق اتصال‌دهنده
+    const arcade = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.78, 0.95), creamStoneMat);
+    arcade.position.set(side * 2.55, 0.8, -0.05);
+    armanshahr.add(arcade);
+
+    for (let a = -1; a <= 1; a++) {
+      const archWin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.99), warmWindowMat);
+      archWin.position.set(side * 2.55 + a * 0.48, 0.76, -0.05);
+      armanshahr.add(archWin);
+    }
+
+    // عمارت گنبددار جناحین (دارالحکمه و کتابخانه نور)
+    const wing = new THREE.Group();
+    wing.position.set(side * 4.15, 0.24, 0.05);
+
+    const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 1.25), marbleMat);
+    wBody.position.y = 0.475;
+    wing.add(wBody);
+
+    const wPortal = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.85, 1.3), turquoiseTileMat);
+    wPortal.position.y = 0.45;
+    wing.add(wPortal);
+
+    const wDoor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 1.33), warmWindowMat);
+    wDoor.position.y = 0.36;
+    wing.add(wDoor);
+
+    const wDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      side === -1 ? goldOrnamentMat : turquoiseTileMat
+    );
+    wDome.position.y = 0.95;
+    wing.add(wDome);
+
+    const wFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.32, 8), goldOrnamentMat);
+    wFinial.position.y = 1.56;
+    wing.add(wFinial);
+
+    armanshahr.add(wing);
+
+    // سروهای باغ و چراغ‌های نورانی صحن آرمان‌شهر
+    for (const gx of [side * 2.2, side * 5.35]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 8), goldOrnamentMat);
+      post.position.set(gx, 0.48, 0.92);
+      armanshahr.add(post);
+
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), warmWindowMat);
+      lamp.position.set(gx, 0.78, 0.92);
+      armanshahr.add(lamp);
+    }
+  }
+
+  env.add(armanshahr);
 
   // ابرهای سفید و پنبه‌ای شاد در آسمان
   const cloudsGroup = new THREE.Group();

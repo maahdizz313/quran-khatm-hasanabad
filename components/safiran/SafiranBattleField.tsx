@@ -504,9 +504,9 @@ export default function SafiranBattleField({
 
     const w0 = Math.max(300, container.clientWidth);
     const h0 = Math.max(180, container.clientHeight);
-    const camera = new THREE.PerspectiveCamera(38, w0 / h0, 0.1, 90);
-    camera.position.set(0.15, lanesCount === 1 ? 3.3 : lanesCount === 2 ? 3.8 : 4.35, lanesCount === 1 ? 4.4 : lanesCount === 2 ? 4.9 : 5.45);
-    camera.lookAt(0.15, 0.2, 0.05);
+    const camera = new THREE.PerspectiveCamera(43, w0 / h0, 0.1, 90);
+    camera.position.set(0.15, 3.85, 6.45);
+    camera.lookAt(0.15, 0.95, -0.65);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
