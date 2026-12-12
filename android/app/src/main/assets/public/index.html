@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نورا | ختم قرآن، یادمان شهدا و بازی سفیران</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e1b4b, #090215 75%);
+      color: #f8fafc;
+      font-family: Tahoma, Arial, sans-serif;
+      text-align: center;
+      padding: 24px;
+    }
+    .box {
+      width: 100%;
+      max-width: 370px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 26px;
+      padding: 28px 22px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+    }
+    h1 { font-size: 20px; color: #fbbf24; margin: 0 0 10px; }
+    p { font-size: 13px; color: #e2e8f0; line-height: 1.9; margin: 0 0 14px; }
+    .status {
+      font-size: 12px;
+      color: #fde68a;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+    .btn-primary {
+      display: block;
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090215;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-secondary {
+      display: block;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>🕌 سامانه نورا</h1>
+    <p>پایگاه ختم قرآن، یادمان ۱۴ شهید حسن‌آباد خالصه و بازی سفیران</p>
+    <div id="statusText" class="status">در حال برقراری ارتباط با سرور...</div>
+    <button class="btn-primary" onclick="window.location.replace('https://quran-khatm-hasanabad.onrender.com')">ورود به سامانه و بازی سفیران</button>
+    <button class="btn-secondary" onclick="window.location.replace('https://khatmshahidan.apps.teh11.abrhapaas.com')">ورود از سرور پشتیبان</button>
+  </div>
+  <script>
+    var RENDER_URL = "https://quran-khatm-hasanabad.onrender.com";
+    var tries = 0;
+    function wakeServer() {
+      tries++;
+      fetch(RENDER_URL, { mode: "no-cors", cache: "no-store" })
+        .then(function () {
+          document.getElementById("statusText").textContent = "ارتباط برقرار شد؛ در حال ورود...";
+          window.location.replace(RENDER_URL);
+        })
+        .catch(function () {
+          if (tries < 10) {
+            document.getElementById("statusText").textContent =
+              "در حال آماده‌سازی سرور (تلاش " + tries + " از 10)...";
+            setTimeout(wakeServer, 3000);
+          } else {
+            document.getElementById("statusText").textContent =
+              "اتصال برقرار نشد. اینترنت گوشی را بررسی کرده و یکی از دکمه‌های زیر را بزنید.";
+          }
+        });
+    }
+    setTimeout(wakeServer, 600);
+  </script>
+</body>
+</html>
