@@ -3,6 +3,7 @@ package ir.hasanabad.noora;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -18,8 +19,6 @@ import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
-
-import java.io.InputStream;
 
 public class MainActivity extends BridgeActivity {
     private static final String RENDER_URL = "https://quran-khatm-hasanabad.onrender.com";
@@ -43,6 +42,16 @@ public class MainActivity extends BridgeActivity {
 
             webView.setWebViewClient(new BridgeWebViewClient(this.bridge) {
                 @Override
+                public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                    if (url != null && (url.startsWith("https://localhost") || url.startsWith("http://localhost"))) {
+                        view.stopLoading();
+                        view.loadUrl(RENDER_URL);
+                        return;
+                    }
+                    super.onPageStarted(view, url, favicon);
+                }
+
+                @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                     if (request != null && request.getUrl() != null) {
                         String url = request.getUrl().toString();
@@ -52,29 +61,22 @@ public class MainActivity extends BridgeActivity {
                             startActivity(intent);
                             return true;
                         }
+                        if (url.startsWith("https://localhost") || url.startsWith("http://localhost")) {
+                            view.loadUrl(RENDER_URL);
+                            return true;
+                        }
                     }
                     return super.shouldOverrideUrlLoading(view, request);
                 }
 
                 @Override
-                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                    if (request != null && request.getUrl() != null) {
-                        String host = request.getUrl().getHost();
-                        if ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equalsIgnoreCase(host)) {
-                            try {
-                                InputStream is = getAssets().open("public/index.html");
-                                return new WebResourceResponse("text/html", "UTF-8", is);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, request);
-                }
-
-                @Override
                 public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                     if (request != null && request.isForMainFrame()) {
-                        String failingUrl = (request.getUrl() != null) ? request.getUrl().toString() : "UNKNOWN_URL";
+                        String failingUrl = (request.getUrl() != null) ? request.getUrl().toString() : "";
+                        if (failingUrl.startsWith("https://localhost") || failingUrl.startsWith("http://localhost")) {
+                            view.post(() -> view.loadUrl(RENDER_URL));
+                            return;
+                        }
                         String desc = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && error != null && error.getDescription() != null)
                             ? error.getDescription().toString()
                             : "ERR_CONNECTION_FAILED";
@@ -94,6 +96,8 @@ public class MainActivity extends BridgeActivity {
                     super.onReceivedHttpError(view, request, errorResponse);
                 }
             });
+
+            webView.loadUrl(RENDER_URL);
         }
 
         if (Build.VERSION.SDK_INT >= 33) {
