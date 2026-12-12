@@ -5,9 +5,14 @@ const config: CapacitorConfig = {
   appName: "نورا - ختم قرآن و شهدا",
   webDir: "capacitor-www",
   server: {
-    url: "https://khatmshahidan.apps.teh11.abrhapaas.com",
+    url: "https://quran-khatm-hasanabad.onrender.com",
     cleartext: false,
-    allowNavigation: ["khatmshahidan.apps.teh11.abrhapaas.com", "*.abrhapaas.com"],
+    allowNavigation: [
+      "quran-khatm-hasanabad.onrender.com",
+      "*.onrender.com",
+      "khatmshahidan.apps.teh11.abrhapaas.com",
+      "*.abrhapaas.com",
+    ],
   },
   android: {
     backgroundColor: "#090215",
