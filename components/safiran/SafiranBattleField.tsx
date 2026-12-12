@@ -2178,12 +2178,12 @@ export default function SafiranBattleField({
                       setDraggingCard(key);
                       setDragPos(mapClientToStage(e.clientX, e.clientY));
                     }}
-                    className={`flex h-[52px] sm:h-auto w-full flex-col items-center justify-center rounded-lg border px-1 py-0.5 text-center transition touch-none select-none ${
+                    className={`flex h-full min-h-0 w-full flex-col items-center justify-center rounded-lg border px-0.5 py-0.5 text-center transition touch-none select-none ${
                       isSelected
-                        ? "border-amber-500 bg-amber-100 shadow-sm"
+                        ? "border-amber-400 bg-amber-500/25 shadow-sm"
                         : canAfford
-                        ? "border-sky-200 bg-sky-50/80 active:scale-95"
-                        : "border-slate-200 bg-slate-100 opacity-45"
+                        ? "border-white/15 bg-white/10 active:scale-95"
+                        : "border-white/10 bg-slate-900/60 opacity-40"
                     }`}
                   >
                     <div className="h-5 w-5 sm:h-8 sm:w-8 flex items-center justify-center overflow-hidden">
@@ -2191,7 +2191,7 @@ export default function SafiranBattleField({
                         <DefenderSvg type={key} level={1} />
                       </div>
                     </div>
-                    <span className="text-[8.5px] sm:text-[10px] font-black text-slate-900 leading-tight truncate max-w-full">
+                    <span className="text-[8px] sm:text-[10px] font-black text-white leading-tight truncate max-w-full">
                       {card.name}
                     </span>
                     <span className="rounded bg-amber-400/90 px-1 text-[8px] sm:text-[9.5px] font-black text-slate-950 leading-tight tabular-nums">

@@ -541,6 +541,26 @@ export default function SafiranPage() {
           </div>
         </header>
 
+        {/* راهنمای اجرای تمام‌صفحه و نصب اپ برای کاربران مرورگر داخلی ایتا */}
+        <div id="noora-pwa-install-banner" className="flex items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50/95 px-3 py-2 text-right shadow-xs">
+          <div className="min-w-0">
+            <p className="text-[11px] font-black text-amber-950">
+              {"📱 اجرای تمام‌صفحه و افقی بدون نوار بالای ایتا"}
+            </p>
+            <p className="text-[10px] font-bold text-amber-800">
+              {"لینک را در Chrome باز کنید و گزینه «نصب اپلیکیشن» را بزنید تا تمام‌صفحه اجرا شود."}
+            </p>
+          </div>
+          <a
+            href="https://github.com/maahdizz313/quran-khatm-hasanabad/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 rounded-xl bg-amber-500 px-2.5 py-1.5 text-[10px] font-black text-slate-950 shadow-2xs"
+          >
+            {"دانلود اپ"}
+          </a>
+        </div>
+
         {/* خوش‌آمدگویی ۳ قدمی */}
         {phase === "welcome_steps" && (
           <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
