@@ -52,37 +52,43 @@
 </head>
 <body>
   <div class="box">
-    <h1>🕌 سامانه نورا</h1>
+    <h1>🕌 سامانه نورا (نسخه ۱.۲)</h1>
     <p>پایگاه ختم قرآن، یادمان ۱۴ شهید حسن‌آباد خالصه و بازی سفیران</p>
-    <div id="statusText" class="status">در حال برقراری ارتباط با سرور...</div>
-    <button onclick="connectNow()">ورود مستقیم / تلاش مجدد</button>
+    <div id="statusText" class="status">در حال بررسی ارتباط با سرور...</div>
+    <button onclick="openAppDirect()">ورود مستقیم به سامانه</button>
   </div>
   <script>
     var TARGET_URL = "https://quran-khatm-hasanabad.onrender.com";
     var attempts = 0;
-    var maxAttempts = 20;
+    var maxAttempts = 15;
 
-    function connectNow() {
-      document.getElementById("statusText").textContent = "در حال اتصال به سرور Render...";
-      fetch(TARGET_URL, { mode: "no-cors", cache: "no-store" })
+    function openAppDirect() {
+      document.getElementById("statusText").textContent = "در حال باز کردن صفحه اصلی...";
+      window.location.href = TARGET_URL;
+    }
+
+    function wakeAndConnect() {
+      fetch(TARGET_URL + "/api/health", { mode: "no-cors", cache: "no-store" })
         .then(function () {
-          document.getElementById("statusText").textContent = "سرور آماده شد؛ در حال ورود...";
-          window.location.replace(TARGET_URL);
+          document.getElementById("statusText").textContent = "ارتباط برقرار شد؛ در حال ورود...";
+          setTimeout(function () {
+            window.location.replace(TARGET_URL);
+          }, 400);
         })
         .catch(function () {
           attempts++;
           if (attempts < maxAttempts) {
             document.getElementById("statusText").textContent =
-              "سرور در حال آماده‌سازی است (تلاش " + attempts + " از " + maxAttempts + ")...";
-            setTimeout(connectNow, 3000);
+              "در حال بیدار کردن سرور Render (تلاش " + attempts + " از " + maxAttempts + ")...";
+            setTimeout(wakeAndConnect, 3000);
           } else {
             document.getElementById("statusText").textContent =
-              "اتصال برقرار نشد. اینترنت گوشی را بررسی کرده و دکمه زیر را بزنید.";
+              "سرور پاسخ نداد. اتصال اینترنت یا فیلترشکن را بررسی کرده و دکمه زیر را بزنید.";
           }
         });
     }
 
-    setTimeout(connectNow, 500);
+    setTimeout(wakeAndConnect, 500);
   </script>
 </body>
 </html>

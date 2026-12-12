@@ -72,4 +72,5 @@ jobs:
           tag_name: v1.0-release
           name: "اپلیکیشن اندروید نورا (نسخه رسمی امضاشده)"
           body: "نسخه رسمی و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
+          overwrite_files: true
           files: release-apk/Noora-Hasanabad.apk
