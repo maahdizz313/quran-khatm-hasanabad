@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+export type ReaderPalette = {
+  id: string;
+  name: string;
+  pageBgColor: string;
+  bgColor: string;
+  arabicColor: string;
+  translationColor: string;
+  accentColor: string;
+  isLight: boolean;
+};
+
+export type ReaderPrefs = {
+  arabicSize: number;
+  translationSize: number;
+  paletteId: string;
+  pageBgColor: string;
+  bgColor: string;
+  arabicColor: string;
+  translationColor: string;
+  accentColor: string;
+  isLight: boolean;
+};
+
+export const READER_STORAGE_KEY = "noora_reader_prefs_v1";
+
+export const READER_PALETTES: ReaderPalette[] = [
+  {
+    id: "night",
+    name: "شبِ آرام",
+    pageBgColor: "#090215",
+    bgColor: "#120826",
+    arabicColor: "#FFFFFF",
+    translationColor: "#E9D5FF",
+    accentColor: "#FBBF24",
+    isLight: false,
+  },
+  {
+    id: "parchment",
+    name: "مصحف کاهی",
+    pageBgColor: "#ECE0C8",
+    bgColor: "#F8F1E3",
+    arabicColor: "#1E150B",
+    translationColor: "#523E27",
+    accentColor: "#9A6B26",
+    isLight: true,
+  },
+  {
+    id: "day",
+    name: "سپیدِ روز",
+    pageBgColor: "#F1F5F9",
+    bgColor: "#FFFFFF",
+    arabicColor: "#0F172A",
+    translationColor: "#334155",
+    accentColor: "#B45309",
+    isLight: true,
+  },
+  {
+    id: "haram",
+    name: "سبزِ حرم",
+    pageBgColor: "#061711",
+    bgColor: "#0C261D",
+    arabicColor: "#F8FAFC",
+    translationColor: "#A7F3D0",
+    accentColor: "#34D399",
+    isLight: false,
+  },
+  {
+    id: "turquoise",
+    name: "فیروزه‌ای",
+    pageBgColor: "#06131C",
+    bgColor: "#0B202E",
+    arabicColor: "#FFFFFF",
+    translationColor: "#BAE6FD",
+    accentColor: "#38BDF8",
+    isLight: false,
+  },
+  {
+    id: "oled",
+    name: "مشکی مطلق",
+    pageBgColor: "#000000",
+    bgColor: "#050505",
+    arabicColor: "#F3F4F6",
+    translationColor: "#D1D5DB",
+    accentColor: "#F59E0B",
+    isLight: false,
+  },
+];
+
+export const CUSTOM_BG_SWATCHES = [
+  { label: "شب بنفش", bg: "#120826", pageBg: "#090215" },
+  { label: "مشکی مطلق", bg: "#050505", pageBg: "#000000" },
+  { label: "سبز حرم", bg: "#0C261D", pageBg: "#061711" },
+  { label: "لاجوردی", bg: "#0B202E", pageBg: "#06131C" },
+  { label: "کاهی مصحف", bg: "#F8F1E3", pageBg: "#ECE0C8" },
+  { label: "سفید خالص", bg: "#FFFFFF", pageBg: "#F1F5F9" },
+  { label: "کرم ملایم", bg: "#FEFCE8", pageBg: "#FEF9C3" },
+];
+
+export const CUSTOM_ARABIC_SWATCHES = [
+  { label: "سفید درخشان", color: "#FFFFFF" },
+  { label: "طلایی روشن", color: "#FDE68A" },
+  { label: "سبز روشن", color: "#A7F3D0" },
+  { label: "آسمانی", color: "#BAE6FD" },
+  { label: "مرکب قهوه‌ای", color: "#1E150B" },
+  { label: "سرمه‌ای تیره", color: "#0F172A" },
+  { label: "سبز تیره", color: "#14532D" },
+];
+
+export const CUSTOM_TRANSLATION_SWATCHES = [
+  { label: "یاسی ملایم", color: "#E9D5FF" },
+  { label: "نقره‌ای", color: "#CBD5E1" },
+  { label: "نعنایی", color: "#A7F3D0" },
+  { label: "کهربایی روشن", color: "#FDE68A" },
+  { label: "قهوه‌ای گرم", color: "#523E27" },
+  { label: "طوسی تیره", color: "#334155" },
+  { label: "مشکی ملایم", color: "#1E293B" },
+];
+
+export const DEFAULT_READER_PREFS: ReaderPrefs = {
+  arabicSize: 26,
+  translationSize: 15,
+  paletteId: "night",
+  pageBgColor: READER_PALETTES[0].pageBgColor,
+  bgColor: READER_PALETTES[0].bgColor,
+  arabicColor: READER_PALETTES[0].arabicColor,
+  translationColor: READER_PALETTES[0].translationColor,
+  accentColor: READER_PALETTES[0].accentColor,
+  isLight: false,
+};
+
+export function isColorLight(hex: string): boolean {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 145;
+}
+
+export function useReaderPrefs() {
+  const [prefs, setPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(READER_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setPrefs((prev) => ({
+          ...prev,
+          ...parsed,
+          arabicSize: Math.min(44, Math.max(18, Number(parsed.arabicSize) || prev.arabicSize)),
+          translationSize: Math.min(24, Math.max(12, Number(parsed.translationSize) || prev.translationSize)),
+        }));
+      }
+    } catch {
+      // ignore
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  const updatePrefs = useCallback((updater: Partial<ReaderPrefs> | ((prev: ReaderPrefs) => ReaderPrefs)) => {
+    setPrefs((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
+      try {
+        window.localStorage.setItem(READER_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const applyPalette = useCallback(
+    (palette: ReaderPalette) => {
+      updatePrefs((prev) => ({
+        ...prev,
+        paletteId: palette.id,
+        pageBgColor: palette.pageBgColor,
+        bgColor: palette.bgColor,
+        arabicColor: palette.arabicColor,
+        translationColor: palette.translationColor,
+        accentColor: palette.accentColor,
+        isLight: palette.isLight,
+      }));
+    },
+    [updatePrefs]
+  );
+
+  const resetPrefs = useCallback(() => {
+    updatePrefs(DEFAULT_READER_PREFS);
+  }, [updatePrefs]);
+
+  return { prefs, hydrated, updatePrefs, applyPalette, resetPrefs };
+}

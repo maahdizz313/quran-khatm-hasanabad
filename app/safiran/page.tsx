@@ -154,6 +154,8 @@ export default function SafiranPage() {
   const [todayDateKey, setTodayDateKey] = useState<string>("");
   const [quotaEndedAlert, setQuotaEndedAlert] = useState<boolean>(false);
   const unsyncedPlaySecondsRef = useRef<number>(0);
+  const dailyUsedRef = useRef<number>(0);
+  const dailyDateRef = useRef<string>("");
   const stateHydratedRef = useRef<boolean>(false);
 
   const [phase, setPhase] = useState<GamePhase>("hub");
@@ -353,6 +355,10 @@ export default function SafiranPage() {
 
     const today = getTodayDateKey();
     const used = player.dailyUsageDate === today ? (player.dailyUsedSeconds || 0) : 0;
+    dailyDateRef.current = today;
+    dailyUsedRef.current = used;
+    dailyDateRef.current = today;
+    dailyUsedRef.current = used;
     setTodayDateKey(today);
     setDailyUsageDate(today);
     setDailyUsedSeconds(used);
@@ -401,6 +407,8 @@ export default function SafiranPage() {
         });
         const data = await res.json();
         if (res.ok && data?.success) {
+          dailyUsedRef.current = data.dailyUsedSeconds;
+          dailyDateRef.current = data.dailyUsageDate;
           setDailyUsedSeconds(data.dailyUsedSeconds);
           setDailyUsageDate(data.dailyUsageDate);
           try {
@@ -436,7 +444,7 @@ export default function SafiranPage() {
     ]
   );
 
-  // شمارش زمان بازی فقط هنگام نبرد (phase === "playing") و بدون نمایش در صفحه نبرد
+  // شمارش زمان بازی بدون رندر مجدد صفحه در حین نبرد (به‌روزرسانی تایمر هنگام خروج از نبرد)
   useEffect(() => {
     if (phase !== "playing" || !registeredPlayer) return;
 
@@ -446,40 +454,39 @@ export default function SafiranPage() {
       }
 
       const today = getTodayDateKey();
-      setDailyUsageDate((prevDate) => {
-        if (prevDate !== today) {
-          setDailyUsedSeconds(1);
-          unsyncedPlaySecondsRef.current += 1;
-          return today;
-        }
-        return prevDate;
-      });
+      if (dailyDateRef.current !== today) {
+        dailyDateRef.current = today;
+        dailyUsedRef.current = 0;
+        unsyncedPlaySecondsRef.current = 0;
+      }
 
-      setDailyUsedSeconds((prev) => {
-        const next = prev + 1;
-        unsyncedPlaySecondsRef.current += 1;
-        try {
-          window.localStorage.setItem("noora_safiran_daily_used", String(next));
-          window.localStorage.setItem("noora_safiran_daily_date", today);
-        } catch {}
+      unsyncedPlaySecondsRef.current += 1;
+      const totalUsedToday = dailyUsedRef.current + unsyncedPlaySecondsRef.current;
 
-        if (next >= DAILY_LIMIT_SECONDS) {
-          const toFlush = unsyncedPlaySecondsRef.current;
-          unsyncedPlaySecondsRef.current = 0;
-          void syncWithServer(toFlush);
-          setQuotaEndedAlert(true);
-          setPhase("hub");
-          return DAILY_LIMIT_SECONDS;
-        }
+      try {
+        window.localStorage.setItem("noora_safiran_daily_used", String(Math.min(DAILY_LIMIT_SECONDS, totalUsedToday)));
+        window.localStorage.setItem("noora_safiran_daily_date", today);
+      } catch {}
 
-        if (unsyncedPlaySecondsRef.current >= 20) {
-          const toFlush = unsyncedPlaySecondsRef.current;
-          unsyncedPlaySecondsRef.current = 0;
-          void syncWithServer(toFlush);
-        }
+      if (totalUsedToday >= DAILY_LIMIT_SECONDS) {
+        const toFlush = unsyncedPlaySecondsRef.current;
+        unsyncedPlaySecondsRef.current = 0;
+        dailyUsedRef.current = DAILY_LIMIT_SECONDS;
+        setTodayDateKey(today);
+        setDailyUsageDate(today);
+        setDailyUsedSeconds(DAILY_LIMIT_SECONDS);
+        void syncWithServer(toFlush);
+        setQuotaEndedAlert(true);
+        setPhase("hub");
+        return;
+      }
 
-        return next;
-      });
+      if (unsyncedPlaySecondsRef.current >= 20) {
+        const toFlush = unsyncedPlaySecondsRef.current;
+        unsyncedPlaySecondsRef.current = 0;
+        dailyUsedRef.current = Math.min(DAILY_LIMIT_SECONDS, dailyUsedRef.current + toFlush);
+        void syncWithServer(toFlush);
+      }
     }, 1000);
 
     return () => {
@@ -487,10 +494,16 @@ export default function SafiranPage() {
       if (unsyncedPlaySecondsRef.current > 0) {
         const toFlush = unsyncedPlaySecondsRef.current;
         unsyncedPlaySecondsRef.current = 0;
+        const nextVal = Math.min(DAILY_LIMIT_SECONDS, dailyUsedRef.current + toFlush);
+        dailyUsedRef.current = nextVal;
+        setDailyUsedSeconds(nextVal);
         void syncWithServer(toFlush);
       }
     };
   }, [phase, registeredPlayer, syncWithServer]);
+
+  const handleBattleLose = useCallback(() => setPhase("gameover"), []);
+  const handleBattleExit = useCallback(() => setPhase("hub"), []);
 
   // ذخیره خودکار تغییرات پیشرفت بازی در حساب کاربری
   useEffect(() => {
@@ -1949,8 +1962,8 @@ export default function SafiranPage() {
             isFirstTime={isNewUserSession}
             playTone={playTone}
             onWin={handleStoryWin}
-            onLose={() => setPhase("gameover")}
-            onExit={() => setPhase("hub")}
+            onLose={handleBattleLose}
+            onExit={handleBattleExit}
             gameMode={gameMode}
             cityModifiers={cityModifiers}
             dailyChallenge={dailyChallenge}

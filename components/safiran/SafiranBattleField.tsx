@@ -236,6 +236,12 @@ export default function SafiranBattleField({
   onEndlessEnd,
 }: Props) {
   const heroLevelsRef = useRef<Partial<Record<DefenderType, number>>>(heroLevels || {});
+  const onWinRef = useRef(onWin);
+  const onLoseRef = useRef(onLose);
+  useEffect(() => {
+    onWinRef.current = onWin;
+    onLoseRef.current = onLose;
+  }, [onWin, onLose]);
   useEffect(() => {
     heroLevelsRef.current = heroLevels || {};
   }, [heroLevels]);
@@ -520,7 +526,7 @@ export default function SafiranBattleField({
     camera.lookAt(0.15, 0.95, -0.65);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     renderer.setSize(w0, h0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
@@ -538,9 +544,9 @@ export default function SafiranBattleField({
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sunLight.position.set(-4, 11, 7);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.width = 1024;
     sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.mapSize.height = 1024;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 30;
     const d = 7.5;
@@ -1363,7 +1369,7 @@ export default function SafiranBattleField({
                     dailyCompleted: dailyDone,
                   });
                 } else {
-                  onLose(Math.floor(s.score));
+                  onLoseRef.current(Math.floor(s.score));
                 }
                 break;
               }
@@ -1386,7 +1392,7 @@ export default function SafiranBattleField({
           s.running = false;
           const bonus = Math.round(s.tentHp * 3 + s.energy);
           safiranAudio.play("win");
-          onWin(Math.floor(s.score + bonus));
+          onWinRef.current(Math.floor(s.score + bonus));
         }
       }
 
@@ -1483,7 +1489,7 @@ export default function SafiranBattleField({
       cancelAnimationFrame(animId);
       renderer.dispose();
     };
-  }, [mission, lanesCount, colsCount, onWin, onLose]);
+  }, [mission, lanesCount, colsCount]);
   // تبدیل دقیق لمس صفحه به مختصات نرمال‌شده سه‌بعدی (NDC) حتی وقتی صفحه روی گوشی ۹۰ درجه چرخیده است
   const raycastTileAtClient = (clientX: number, clientY: number) => {
     const container = mountRef.current;

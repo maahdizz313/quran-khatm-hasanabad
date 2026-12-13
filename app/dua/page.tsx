@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useReaderPrefs } from "@/lib/reader-settings";
+import ReaderSettingsPanel from "@/components/ReaderSettingsPanel";
 import {
   DUA_CATEGORIES,
   DUAS_LIST,
@@ -25,8 +27,7 @@ export default function DuaPage() {
   const [loadError, setLoadError] = useState<string>("");
 
   const [showTranslation, setShowTranslation] = useState<boolean>(true);
-  const [arabicSizeIdx, setArabicSizeIdx] = useState<number>(2);
-  const [translationSizeIdx, setTranslationSizeIdx] = useState<number>(1);
+  const { prefs: readerPrefs, updatePrefs: updateReaderPrefs, applyPalette: applyReaderPalette, resetPrefs: resetReaderPrefs } = useReaderPrefs();
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isAudioDrawerOpen, setIsAudioDrawerOpen] = useState<boolean>(false);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2>(0);
@@ -67,45 +68,21 @@ export default function DuaPage() {
     setAudioCurrentTime(nextTime);
   };
 
-  const ARABIC_SIZE_LEVELS = [
-    { label: "\u062E\u06CC\u0644\u06CC \u06A9\u0648\u0686\u06A9", cls: "text-xl sm:text-2xl leading-[2.3]" },
-    { label: "\u06A9\u0648\u0686\u06A9", cls: "text-2xl sm:text-[26px] leading-[2.4]" },
-    { label: "\u0645\u062A\u0648\u0633\u0637", cls: "text-2xl sm:text-3xl leading-[2.5]" },
-    { label: "\u0628\u0632\u0631\u06AF", cls: "text-[28px] sm:text-4xl leading-[2.6]" },
-    { label: "\u062E\u06CC\u0644\u06CC \u0628\u0632\u0631\u06AF", cls: "text-[32px] sm:text-[42px] leading-[2.7]" },
-  ];
-
-  const TRANSLATION_SIZE_LEVELS = [
-    { label: "\u06A9\u0648\u0686\u06A9", cls: "text-[11px] sm:text-xs leading-6" },
-    { label: "\u0645\u062A\u0648\u0633\u0637", cls: "text-xs sm:text-sm leading-7" },
-    { label: "\u0628\u0632\u0631\u06AF", cls: "text-sm sm:text-base leading-8" },
-    { label: "\u062E\u06CC\u0644\u06CC \u0628\u0632\u0631\u06AF", cls: "text-base sm:text-lg leading-9" },
-  ];
-
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("noora_dua_prefs");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed.showTranslation === "boolean") setShowTranslation(parsed.showTranslation);
-        if (typeof parsed.arabicSizeIdx === "number") setArabicSizeIdx(Math.min(4, Math.max(0, parsed.arabicSizeIdx)));
-        if (typeof parsed.translationSizeIdx === "number") setTranslationSizeIdx(Math.min(3, Math.max(0, parsed.translationSizeIdx)));
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        "noora_dua_prefs",
-        JSON.stringify({ showTranslation, arabicSizeIdx, translationSizeIdx })
-      );
-    } catch {
-      // ignore
-    }
-  }, [showTranslation, arabicSizeIdx, translationSizeIdx]);
+      window.localStorage.setItem("noora_dua_prefs", JSON.stringify({ showTranslation }));
+    } catch {}
+  }, [showTranslation]);
   const [sectionCounts, setSectionCounts] = useState<Record<number, number>>({});
 
   useEffect(() => {
@@ -266,7 +243,8 @@ export default function DuaPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-16"
+      style={{ backgroundColor: readerPrefs.pageBgColor }}
+      className="min-h-screen text-slate-100 antialiased pb-16 transition-colors duration-300"
     >
       {/* نوار شناور یکپارچه بالای صفحه دعا: بازگشت | تنظیمات | پلیر صوت کشویی */}
       <div className="fixed top-3 inset-x-0 z-40 px-3 pointer-events-none">
@@ -400,131 +378,44 @@ export default function DuaPage() {
             }`}
           >
             <div className="overflow-hidden">
-              <div className="w-full rounded-2xl border border-emerald-400/40 bg-[#15092e]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-xs font-black text-emerald-300">
-                    {"\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0645\u0627\u06CC\u0634 \u062F\u0639\u0627"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsSettingsOpen(false)}
-                    className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
-                  >
-                    {"\u2715"}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-amber-200">
-                    {"\u0627\u0646\u062F\u0627\u0632\u0647 \u0645\u062A\u0646 \u0639\u0631\u0628\u06CC"}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={arabicSizeIdx === 0}
-                      onClick={() => setArabicSizeIdx((i) => Math.max(0, i - 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
-                    >
-                      -
-                    </button>
-                    <span className="min-w-[62px] text-center text-[11px] font-bold text-purple-200">
-                      {ARABIC_SIZE_LEVELS[arabicSizeIdx].label}
+              <ReaderSettingsPanel
+                title="تنظیمات نمایش دعا"
+                accentTheme="emerald"
+                prefs={readerPrefs}
+                showTranslation={showTranslation}
+                onToggleTranslation={() => setShowTranslation((prev) => !prev)}
+                onUpdatePrefs={updateReaderPrefs}
+                onApplyPalette={applyReaderPalette}
+                onReset={resetReaderPrefs}
+                onClose={() => setIsSettingsOpen(false)}
+                extraContent={
+                  <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                    <span className="text-xs font-black text-amber-200/90">
+                      {"حرکت خودکار"}
                     </span>
-                    <button
-                      type="button"
-                      disabled={arabicSizeIdx === ARABIC_SIZE_LEVELS.length - 1}
-                      onClick={() => setArabicSizeIdx((i) => Math.min(ARABIC_SIZE_LEVELS.length - 1, i + 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-xs font-black text-emerald-200">
-                    {"\u0646\u0645\u0627\u06CC\u0634 \u062A\u0631\u062C\u0645\u0647 \u0641\u0627\u0631\u0633\u06CC"}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={showTranslation}
-                    onClick={() => setShowTranslation((prev) => !prev)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-300 ${
-                      showTranslation
-                        ? "border-emerald-400 bg-emerald-600"
-                        : "border-white/20 bg-white/10"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-300 ${
-                        showTranslation ? "-translate-x-6" : "-translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div
-                  className={`grid transition-all duration-300 ease-out ${
-                    showTranslation
-                      ? "grid-rows-[1fr] opacity-100 border-t border-white/10 pt-2.5"
-                      : "grid-rows-[0fr] opacity-0 pt-0"
-                  }`}
-                >
-                  <div className="overflow-hidden flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-purple-200">
-                      {"\u0627\u0646\u062F\u0627\u0632\u0647 \u0645\u062A\u0646 \u062A\u0631\u062C\u0645\u0647"}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={translationSizeIdx === 0}
-                        onClick={() => setTranslationSizeIdx((i) => Math.max(0, i - 1))}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
-                      >
-                        -
-                      </button>
-                      <span className="min-w-[62px] text-center text-[11px] font-bold text-purple-200">
-                        {TRANSLATION_SIZE_LEVELS[translationSizeIdx].label}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={translationSizeIdx === TRANSLATION_SIZE_LEVELS.length - 1}
-                        onClick={() => setTranslationSizeIdx((i) => Math.min(TRANSLATION_SIZE_LEVELS.length - 1, i + 1))}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
-                      >
-                        +
-                      </button>
+                    <div className="flex items-center gap-1">
+                      {[
+                        { speed: 0 as const, label: "توقف" },
+                        { speed: 1 as const, label: "ملایم" },
+                        { speed: 2 as const, label: "متوسط" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.speed}
+                          type="button"
+                          onClick={() => setAutoScrollSpeed(opt.speed)}
+                          className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
+                            autoScrollSpeed === opt.speed
+                              ? "bg-amber-500 text-white"
+                              : "bg-white/5 text-purple-200 hover:bg-white/10"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-xs font-black text-amber-200/90">
-                    {"\u062D\u0631\u06A9\u062A \u062E\u0648\u062F\u06A9\u0627\u0631"}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {[
-                      { speed: 0 as const, label: "\u062A\u0648\u0642\u0641" },
-                      { speed: 1 as const, label: "\u0645\u0644\u0627\u06CC\u0645" },
-                      { speed: 2 as const, label: "\u0645\u062A\u0648\u0633\u0637" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.speed}
-                        type="button"
-                        onClick={() => setAutoScrollSpeed(opt.speed)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
-                          autoScrollSpeed === opt.speed
-                            ? "bg-amber-500 text-white"
-                            : "bg-white/5 text-purple-200 hover:bg-white/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                }
+              />
             </div>
           </div>
 
@@ -665,7 +556,15 @@ export default function DuaPage() {
             {"\u0645\u062A\u0646 \u0627\u06CC\u0646 \u062F\u0639\u0627 \u062F\u0631 \u0645\u0633\u06CC\u0631"} <code dir="ltr">data/duas/{activeDua.id}.json</code> {"\u0622\u0645\u0627\u062F\u0647 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0633\u062A."}
           </div>
         ) : (
-          <div className="rounded-3xl border border-emerald-400/20 bg-[#120826]/95 px-4 py-2 sm:px-7 sm:py-4 shadow-xl divide-y divide-white/[0.07]">
+          <div
+            style={{
+              backgroundColor: readerPrefs.bgColor,
+              borderColor: readerPrefs.isLight ? "rgba(120, 80, 20, 0.2)" : "rgba(52, 211, 153, 0.22)",
+            }}
+            className={`rounded-3xl border px-4 py-2 sm:px-7 sm:py-4 shadow-xl divide-y transition-colors duration-300 ${
+              readerPrefs.isLight ? "divide-stone-900/10" : "divide-white/[0.07]"
+            }`}
+          >
             {activeDua.sections.map((sec, idx) => {
               const currentCount = sectionCounts[idx] || 0;
               const target = sec.repeatTarget || 0;
@@ -676,15 +575,25 @@ export default function DuaPage() {
                   <p
                     lang="ar"
                     dir="rtl"
-                    className={`text-right text-white ${ARABIC_SIZE_LEVELS[arabicSizeIdx].cls}`}
-                    style={{ fontFamily: ARABIC_FONT }}
+                    className="text-right transition-colors duration-200"
+                    style={{
+                      fontFamily: ARABIC_FONT,
+                      fontSize: `${readerPrefs.arabicSize}px`,
+                      lineHeight: 2.35,
+                      color: readerPrefs.arabicColor,
+                    }}
                   >
                     {sec.arabic}
                   </p>
 
                   {showTranslation && sec.persian && (
                     <p
-                      className={`text-right text-purple-100/85 ${TRANSLATION_SIZE_LEVELS[translationSizeIdx].cls}`}
+                      className="text-right transition-colors duration-200"
+                      style={{
+                        fontSize: `${readerPrefs.translationSize}px`,
+                        lineHeight: 1.85,
+                        color: readerPrefs.translationColor,
+                      }}
                     >
                       {sec.persian}
                     </p>
