@@ -150,7 +150,8 @@ export default function SafiranPage() {
 
   // 3. تایمر سهمیه روزانه ۳۰ دقیقه (در صفحه اصلی بازی نمایش داده می‌شود، نه داخل نبرد)
   const [dailyUsedSeconds, setDailyUsedSeconds] = useState<number>(0);
-  const [dailyUsageDate, setDailyUsageDate] = useState<string>(() => getTodayDateKey());
+  const [dailyUsageDate, setDailyUsageDate] = useState<string>("");
+  const [todayDateKey, setTodayDateKey] = useState<string>("");
   const [quotaEndedAlert, setQuotaEndedAlert] = useState<boolean>(false);
   const unsyncedPlaySecondsRef = useRef<number>(0);
   const stateHydratedRef = useRef<boolean>(false);
@@ -222,10 +223,10 @@ export default function SafiranPage() {
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const remainingSeconds = useMemo(() => {
-    const today = getTodayDateKey();
-    const effectiveUsed = dailyUsageDate === today ? dailyUsedSeconds : 0;
+    const effectiveUsed =
+      todayDateKey && dailyUsageDate === todayDateKey ? dailyUsedSeconds : 0;
     return Math.max(0, DAILY_LIMIT_SECONDS - effectiveUsed);
-  }, [dailyUsedSeconds, dailyUsageDate]);
+  }, [dailyUsedSeconds, dailyUsageDate, todayDateKey]);
 
   const isDailyLimitReached = remainingSeconds <= 0;
 
@@ -300,6 +301,7 @@ export default function SafiranPage() {
   );
   useEffect(() => {
     setDailyChallenge(getDeterministicDailyChallenge(new Date()));
+    setTodayDateKey(getTodayDateKey());
   }, []);
 
   const cityModifiers = useMemo(() => computeCityModifiers(buildingLevels), [buildingLevels]);
@@ -351,6 +353,7 @@ export default function SafiranPage() {
 
     const today = getTodayDateKey();
     const used = player.dailyUsageDate === today ? (player.dailyUsedSeconds || 0) : 0;
+    setTodayDateKey(today);
     setDailyUsageDate(today);
     setDailyUsedSeconds(used);
 

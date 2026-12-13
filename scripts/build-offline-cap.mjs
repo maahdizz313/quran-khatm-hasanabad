@@ -141,15 +141,30 @@ function generateOfflineData() {
 generateOfflineData();
 
 const backupDir = path.join(root, ".offline-export-backup");
-fs.rmSync(backupDir, { recursive: true, force: true });
-fs.mkdirSync(backupDir, { recursive: true });
+
+function moveCrossSafe(src, dst) {
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  for (let i = 0; i < 5; i++) {
+    try {
+      fs.renameSync(src, dst);
+      return;
+    } catch (err) {
+      if (i === 4) {
+        fs.cpSync(src, dst, { recursive: true, force: true });
+        fs.rmSync(src, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+        return;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+    }
+  }
+}
 
 const moveToBackup = (relPath) => {
   const src = path.join(root, relPath);
   if (fs.existsSync(src)) {
     const dst = path.join(backupDir, relPath);
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.renameSync(src, dst);
+    fs.rmSync(dst, { recursive: true, force: true });
+    moveCrossSafe(src, dst);
   }
 };
 
@@ -158,10 +173,27 @@ const restoreFromBackup = (relPath) => {
   const src = path.join(backupDir, relPath);
   if (fs.existsSync(src)) {
     fs.rmSync(dst, { recursive: true, force: true });
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.renameSync(src, dst);
+    moveCrossSafe(src, dst);
   }
 };
+
+if (fs.existsSync(backupDir)) {
+  for (const item of [
+    "app/api",
+    "app/icon-192.png",
+    "app/icon-512.png",
+    "app/robots.ts",
+    "app/sitemap.ts",
+    "app/manifest.ts",
+    "next.config.ts",
+    "next.config.mjs",
+    "next.config.js",
+  ]) {
+    restoreFromBackup(item);
+  }
+  fs.rmSync(backupDir, { recursive: true, force: true });
+}
+fs.mkdirSync(backupDir, { recursive: true });
 
 const serverItems = [
   "app/api",
