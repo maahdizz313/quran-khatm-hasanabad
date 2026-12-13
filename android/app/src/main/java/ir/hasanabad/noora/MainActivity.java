@@ -11,6 +11,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -62,6 +63,25 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView wv = (bridge != null) ? bridge.getWebView() : null;
+                if (wv != null) {
+                    wv.evaluateJavascript(
+                        "(function(){ return typeof window.__nooraHandleBack === 'function' ? window.__nooraHandleBack() : false; })()",
+                        value -> {
+                            if (!"true".equals(value)) {
+                                moveTaskToBack(true);
+                            }
+                        }
+                    );
+                } else {
+                    moveTaskToBack(true);
+                }
+            }
+        });
 
         DailyAlarmReceiver.startCalendarServiceSafely(this);
         DailyAlarmReceiver.scheduleMidnightRefresh(this);

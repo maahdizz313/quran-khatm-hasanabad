@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import AudioSettingsControl from "@/components/safiran/AudioSettingsControl";
 import { safiranAudio, setSafiranSfxMuted } from "@/lib/safiran-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -176,6 +178,10 @@ export default function SafiranPage() {
   const [activeMission, setActiveMission] = useState<MissionConfig>(SAFIRAN_MISSIONS[0]);
   const [selectedSeasonIdx, setSelectedSeasonIdx] = useState<number>(0);
   const [showShowcaseModal, setShowShowcaseModal] = useState(false);
+
+  useBackHandler(showShowcaseModal, () => setShowShowcaseModal(false), 30);
+  useBackHandler(showDeckPicker, () => setShowDeckPicker(false), 25);
+  useBackHandler(phase !== "hub", () => setPhase("hub"), 10);
 
   const [utopiaGems, setUtopiaGems] = useState<number>(0);
   const [heroLevels, setHeroLevels] = useState<Record<HeroKey, number>>({

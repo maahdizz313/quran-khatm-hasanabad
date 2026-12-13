@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useEffect, useState, type ReactNode } from "react";
 
 type AiTafsirPanelProps = {
@@ -35,6 +37,7 @@ export default function AiTafsirPanel({
   children,
 }: AiTafsirPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
+  useBackHandler(isOpen, () => setIsOpen(false), 28);
   const [loading, setLoading] = useState(false);
   const [tafsirText, setTafsirText] = useState<string>("");
   const [error, setError] = useState<string>("");

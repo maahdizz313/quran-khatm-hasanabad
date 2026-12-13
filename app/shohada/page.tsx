@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -508,6 +510,9 @@ function ShohadaContent() {
       setSelectedMartyr(null);
     }, 320);
   };
+
+  useBackHandler(zoomedIndex !== null, closeZoomedPhoto, 30);
+  useBackHandler(Boolean(selectedMartyr) && zoomedIndex === null, closeMartyrModal, 20);
 
   const openZoomedPhoto = (index: number) => {
     if (zoomTimeoutRef.current) clearTimeout(zoomTimeoutRef.current);

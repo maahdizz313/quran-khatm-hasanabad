@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useReaderPrefs } from "@/lib/reader-settings";
@@ -31,6 +33,19 @@ export default function DuaPage() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isAudioDrawerOpen, setIsAudioDrawerOpen] = useState<boolean>(false);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2>(0);
+
+  useBackHandler(isSettingsOpen, () => setIsSettingsOpen(false), 30);
+  useBackHandler(isAudioDrawerOpen, () => setIsAudioDrawerOpen(false), 25);
+  useBackHandler(
+    view === "reader",
+    () => {
+      setAutoScrollSpeed(0);
+      setIsSettingsOpen(false);
+      setIsAudioDrawerOpen(false);
+      setView("index");
+    },
+    10
+  );
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);

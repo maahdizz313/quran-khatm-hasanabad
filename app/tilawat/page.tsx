@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { HIZB_STARTS, JUZ_STARTS, PAGE_STARTS } from "@/lib/quran-divisions";
@@ -230,6 +232,19 @@ export default function TilawatPage() {
     }
     setPlayingGlobalId(null);
   }, []);
+
+  useBackHandler(isSettingsOpen, () => setIsSettingsOpen(false), 30);
+  useBackHandler(isDrawerOpen, () => setIsDrawerOpen(false), 25);
+  useBackHandler(
+    view === "reader",
+    () => {
+      stopAudio();
+      setIsDrawerOpen(false);
+      setIsSettingsOpen(false);
+      setView("index");
+    },
+    10
+  );
 
   const loadContent = useCallback(
     async (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -96,6 +98,8 @@ function playCompletionChime() {
 
 export default function IbadatPage() {
   const [step, setStep] = useState<"setup" | "counting">("setup");
+
+  useBackHandler(step === "counting", () => setStep("setup"), 10);
   const [selectedId, setSelectedId] = useState<string>("akbar");
   const [customDhikrText, setCustomDhikrText] = useState<string>("");
   const [targetInput, setTargetInput] = useState<string>("34");

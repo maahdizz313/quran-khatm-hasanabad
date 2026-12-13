@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import NooraLogo from "@/components/NooraLogo";
@@ -253,6 +255,9 @@ export default function HomePage() {
   const [showInstallGuide, setShowInstallGuide] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [showFarewell, setShowFarewell] = useState<boolean>(false);
+
+  useBackHandler(showInstallGuide, () => setShowInstallGuide(false), 20);
+  useBackHandler(showFarewell, () => setShowFarewell(false), 20);
 
   const loadStats = useCallback(async () => {
     try {

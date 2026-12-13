@@ -2,10 +2,6 @@
 
 import React from "react";
 import {
-  CUSTOM_ARABIC_SWATCHES,
-  CUSTOM_BG_SWATCHES,
-  CUSTOM_TRANSLATION_SWATCHES,
-  isColorLight,
   READER_PALETTES,
   type ReaderPalette,
   type ReaderPrefs,
@@ -197,10 +193,10 @@ export default function ReaderSettingsPanel({
         </div>
       )}
 
-      {/* پالت‌های رنگی پیشنهادی مطالعه */}
+      {/* انتخاب پالت رنگی مطالعه */}
       <div className="space-y-2 border-t border-white/10 pt-2.5">
         <span className="block text-xs font-black text-amber-200">
-          {"🎨 پالت‌های رنگی پیشنهادی مطالعه"}
+          {"🎨 انتخاب پالت رنگی مطالعه"}
         </span>
         <div className="grid grid-cols-3 gap-1.5">
           {READER_PALETTES.map((pal) => {
@@ -232,98 +228,6 @@ export default function ReaderSettingsPanel({
               </button>
             );
           })}
-        </div>
-      </div>
-
-      {/* انتخاب رنگ دلخواه مجزا (متن عربی، ترجمه، پس‌زمینه) */}
-      <div className="space-y-2 border-t border-white/10 pt-2.5">
-        <span className="block text-[11px] font-black text-purple-200">
-          {"🖌️ انتخاب رنگ دلخواه مجزا"}
-        </span>
-
-        {/* رنگ متن عربی */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-slate-200">{"متن عربی:"}</span>
-          <div className="flex items-center gap-1.5">
-            {CUSTOM_ARABIC_SWATCHES.map((sw) => {
-              const selected = prefs.arabicColor.toLowerCase() === sw.color.toLowerCase();
-              return (
-                <button
-                  key={sw.color}
-                  type="button"
-                  title={sw.label}
-                  onClick={() =>
-                    onUpdatePrefs({ paletteId: "custom", arabicColor: sw.color })
-                  }
-                  style={{ backgroundColor: sw.color }}
-                  className={`h-5 w-5 rounded-full border transition active:scale-90 ${
-                    selected
-                      ? "border-amber-400 ring-2 ring-amber-400 scale-110"
-                      : "border-white/35"
-                  }`}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        {/* رنگ ترجمه */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-slate-200">{"متن ترجمه:"}</span>
-          <div className="flex items-center gap-1.5">
-            {CUSTOM_TRANSLATION_SWATCHES.map((sw) => {
-              const selected = prefs.translationColor.toLowerCase() === sw.color.toLowerCase();
-              return (
-                <button
-                  key={sw.color}
-                  type="button"
-                  title={sw.label}
-                  onClick={() =>
-                    onUpdatePrefs({ paletteId: "custom", translationColor: sw.color })
-                  }
-                  style={{ backgroundColor: sw.color }}
-                  className={`h-5 w-5 rounded-full border transition active:scale-90 ${
-                    selected
-                      ? "border-emerald-400 ring-2 ring-emerald-400 scale-110"
-                      : "border-white/35"
-                  }`}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        {/* رنگ پس‌زمینه */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-slate-200">{"پس‌زمینه:"}</span>
-          <div className="flex items-center gap-1.5">
-            {CUSTOM_BG_SWATCHES.map((sw) => {
-              const selected = prefs.bgColor.toLowerCase() === sw.bg.toLowerCase();
-              const light = isColorLight(sw.bg);
-              return (
-                <button
-                  key={sw.bg}
-                  type="button"
-                  title={sw.label}
-                  onClick={() =>
-                    onUpdatePrefs({
-                      paletteId: "custom",
-                      bgColor: sw.bg,
-                      pageBgColor: sw.pageBg,
-                      isLight: light,
-                      accentColor: light ? "#9A6B26" : "#FBBF24",
-                    })
-                  }
-                  style={{ backgroundColor: sw.bg }}
-                  className={`h-5 w-5 rounded-full border transition active:scale-90 ${
-                    selected
-                      ? "border-amber-400 ring-2 ring-amber-400 scale-110"
-                      : "border-white/40"
-                  }`}
-                />
-              );
-            })}
-          </div>
         </div>
       </div>
 
