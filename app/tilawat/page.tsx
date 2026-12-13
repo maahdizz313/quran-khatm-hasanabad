@@ -222,6 +222,20 @@ export default function TilawatPage() {
     }
   }, [showTranslations]);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
+  const floatingBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isSettingsOpen && !isDrawerOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (floatingBarRef.current && target && !floatingBarRef.current.contains(target)) {
+        setIsSettingsOpen(false);
+        setIsDrawerOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
+  }, [isSettingsOpen, isDrawerOpen]);
   const [playingGlobalId, setPlayingGlobalId] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -685,7 +699,7 @@ export default function TilawatPage() {
     >
       {/* نوار شناور یکپارچه و تک‌خطی بالای صفحه تلاوت */}
       <div className="fixed top-3 inset-x-0 z-40 px-3 pointer-events-none">
-        <div className="mx-auto max-w-sm flex flex-col items-center">
+        <div ref={floatingBarRef} className="mx-auto max-w-sm flex flex-col items-center">
           {/* کپسول واحد سه‌بخشی: بازگشت | تنظیمات | انتخاب */}
           <div className="pointer-events-auto inline-flex items-center rounded-full border border-amber-400/35 bg-[#130829]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
             {/* بخش ۱: دکمه بازگشت فقط با آیکون */}

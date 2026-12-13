@@ -32,6 +32,20 @@ export default function DuaPage() {
   const { prefs: readerPrefs, updatePrefs: updateReaderPrefs, applyPalette: applyReaderPalette, resetPrefs: resetReaderPrefs } = useReaderPrefs();
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isAudioDrawerOpen, setIsAudioDrawerOpen] = useState<boolean>(false);
+  const floatingBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isSettingsOpen && !isAudioDrawerOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (floatingBarRef.current && target && !floatingBarRef.current.contains(target)) {
+        setIsSettingsOpen(false);
+        setIsAudioDrawerOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
+  }, [isSettingsOpen, isAudioDrawerOpen]);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2>(0);
 
   useBackHandler(isSettingsOpen, () => setIsSettingsOpen(false), 30);
@@ -281,7 +295,7 @@ export default function DuaPage() {
           />
         )}
 
-        <div className="mx-auto max-w-sm flex flex-col items-center">
+        <div ref={floatingBarRef} className="mx-auto max-w-sm flex flex-col items-center">
           <div className="pointer-events-auto inline-flex items-center rounded-full border border-emerald-400/35 bg-[#130829]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
             {/* بخش ۱: دکمه بازگشت فقط با آیکون */}
             <button
