@@ -278,15 +278,32 @@ export default function SafiranPage() {
 
   useEffect(() => {
     if (appCheckStatus !== "installed") return;
-    const startAudioOnGesture = () => {
+    const startAudioOnGesture = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a[href="/"], a[href="/safiran/exit"]')) {
+        safiranMusic.stop();
+        return;
+      }
       safiranMusic.unlockAndStart();
       safiranAudio.unlock();
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        safiranMusic.stop();
+      }
+    };
+    const handlePageHide = () => {
+      safiranMusic.stop();
+    };
     window.addEventListener("pointerdown", startAudioOnGesture);
     window.addEventListener("keydown", startAudioOnGesture);
+    window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener("pointerdown", startAudioOnGesture);
       window.removeEventListener("keydown", startAudioOnGesture);
+      window.removeEventListener("pagehide", handlePageHide);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       safiranMusic.stop();
     };
   }, [appCheckStatus]);
@@ -1180,6 +1197,7 @@ export default function SafiranPage() {
           <header className="flex items-center justify-between gap-2 rounded-2xl border-2 border-white bg-white/95 px-2.5 py-2 shadow-sm">
             <Link
               href="/"
+              onClick={() => safiranMusic.stop()}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sm font-black text-sky-900"
               title="خانه"
             >

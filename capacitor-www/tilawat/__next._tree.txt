@@ -1,4 +1,4 @@
 :HL["/next-assets/static/chunks/0e-5oil3jbv7f.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"tilawat","h":96,"c":"$Q2"}]]
-0:{"b":"ZtqidPKAFbji3FBj2t1wF","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"yy45p5aH_TCfvPuhXv_H-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

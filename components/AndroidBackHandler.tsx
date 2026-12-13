@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { dispatchTopBackHandler, isNativeAndroidShell } from "@/lib/back-navigation";
+import { safiranMusic } from "@/lib/safiran/safiranMusic";
 
 export default function AndroidBackHandler() {
   const pathname = usePathname();
@@ -13,7 +14,12 @@ export default function AndroidBackHandler() {
   const [showExitToast, setShowExitToast] = useState(false);
 
   useEffect(() => {
-    pathnameRef.current = pathname || "/";
+    const current = pathname || "/";
+    pathnameRef.current = current;
+    const clean = current.replace(/\/+$/, "");
+    if (clean !== "/safiran" && !clean.startsWith("/safiran/")) {
+      safiranMusic.stop();
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -29,6 +35,7 @@ export default function AndroidBackHandler() {
       const rawPath = pathnameRef.current || window.location.pathname || "/";
       const normalized = rawPath.replace(/\/+$/, "") || "/";
       if (normalized !== "/") {
+        safiranMusic.stop();
         try {
           router.push("/");
         } catch {
