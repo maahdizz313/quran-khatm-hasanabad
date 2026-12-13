@@ -18,7 +18,7 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 const PERSIAN_DIGITS = (value: number | string) =>
-  String(value).replace(/\d/g, (digit) => "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9"[Number(digit)]);
+  String(value).replace(/d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 
 const BAGH_STARS = [
   { id: 1, top: "8%", left: "12%", size: 15, speed: 0.18, opacity: 0.75 },
@@ -29,60 +29,122 @@ const BAGH_STARS = [
   { id: 6, top: "85%", left: "78%", size: 18, speed: 0.16, opacity: 0.75 },
 ];
 
+function MartyrDogTagMini() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex items-center gap-1 rounded-lg border border-amber-300/40 bg-gradient-to-b from-slate-200/20 to-slate-400/10 px-1.5 py-0.5 shadow-inner"
+      title="پلاک یادمان شهدا"
+    >
+      <svg
+        viewBox="0 0 44 28"
+        className="h-4 w-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="dogTagSteel" x1="4" y1="4" x2="36" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F8FAFC" />
+            <stop offset="45%" stopColor="#CBD5E1" />
+            <stop offset="100%" stopColor="#64748B" />
+          </linearGradient>
+          <linearGradient id="dogTagRim" x1="4" y1="4" x2="36" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FDE68A" />
+            <stop offset="100%" stopColor="#D97706" />
+          </linearGradient>
+        </defs>
+        {/* زنجیر پلاک */}
+        <path
+          d="M35 14C39 14 42 10.5 42 7C42 3.5 39 2 36 3.5"
+          stroke="#E2E8F0"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeDasharray="1.8 1.8"
+        />
+        {/* بدنه فلزی پلاک */}
+        <rect
+          x="2"
+          y="4"
+          width="33"
+          height="20"
+          rx="6"
+          fill="url(#dogTagSteel)"
+          stroke="url(#dogTagRim)"
+          strokeWidth="1.4"
+        />
+        {/* شیار کناری پلاک */}
+        <path d="M2 12.2H4.3V15.8H2" fill="#0F172A" />
+        {/* سوراخ حلقه زنجیر */}
+        <circle cx="30.5" cy="14" r="2" fill="#0F172A" stroke="#FDE68A" strokeWidth="0.9" />
+        {/* خطوط حک‌شده روی پلاک */}
+        <line x1="8" y1="10.5" x2="24" y2="10.5" stroke="#1E293B" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="10" y1="14.5" x2="24" y2="14.5" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="12" y1="18.2" x2="22" y2="18.2" stroke="#991B1B" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
 const FEATURE_CARDS = [
   {
     href: "/tilawat",
-    icon: "\uD83D\uDCD6",
-    title: "\u0645\u0635\u062D\u0641 \u06A9\u0627\u0645\u0644 \u0642\u0631\u0622\u0646",
-    subtitle: "\u06F3\u06F0 \u062C\u0632\u0621 \u0628\u0627 \u0635\u0648\u062A \u0648 \u062A\u0631\u062C\u0645\u0647",
+    icon: "📖",
+    title: "قرآن کریم (متن کامل)",
+    subtitle: "۱۱۴ سوره و ۳۰ جزء با صوت و ترجمه",
     border: "border-emerald-400/35",
     gradient: "from-emerald-950/60 to-[#230e45]",
     accent: "text-emerald-300",
+    hasDogTag: false,
   },
   {
     href: "/dua",
-    icon: "\uD83E\uDD32",
-    title: "\u0645\u0641\u0627\u062A\u06CC\u062D \u0648 \u0627\u062F\u0639\u06CC\u0647",
-    subtitle: "\u062F\u0639\u0627 \u0648 \u0632\u06CC\u0627\u0631\u062A \u0628\u0627 \u0635\u0648\u062A",
+    icon: "🤲",
+    title: "ادعیه و زیارات منتخب",
+    subtitle: "عاشورا، کمیل، توسل، عهد و...",
     border: "border-amber-400/35",
     gradient: "from-amber-950/55 to-[#230e45]",
     accent: "text-amber-300",
+    hasDogTag: false,
   },
   {
     href: "/awqat",
-    icon: "\uD83D\uDDD3\uFE0F",
-    title: "\u062A\u0642\u0648\u06CC\u0645 \u0648 \u0627\u0648\u0642\u0627\u062A",
-    subtitle: "\u0645\u0646\u0627\u0633\u0628\u062A\u200C\u0647\u0627 \u0648 \u0627\u0630\u0627\u0646 \u0634\u0647\u0631",
+    icon: "🗓️",
+    title: "تقویم و اوقات",
+    subtitle: "مناسبت‌ها و اذان شهر",
     border: "border-sky-400/35",
     gradient: "from-sky-950/60 to-[#230e45]",
     accent: "text-sky-300",
+    hasDogTag: false,
   },
   {
     href: "/ibadat",
-    icon: "\uD83D\uDCFF",
-    title: "\u0630\u06A9\u0631\u0634\u0645\u0627\u0631 \u0648 \u0631\u06A9\u0639\u062A\u200C\u0634\u0645\u0627\u0631",
-    subtitle: "\u062A\u0633\u0628\u06CC\u062D\u0627\u062A \u0648 \u0631\u06A9\u0639\u0627\u062A \u0646\u0645\u0627\u0632",
+    icon: "📿",
+    title: "ذکرشمار",
+    subtitle: "تسبیحات حضرت زهرا (س) و صلوات",
     border: "border-purple-400/35",
     gradient: "from-purple-950/65 to-[#230e45]",
     accent: "text-purple-300",
+    hasDogTag: false,
   },
   {
     href: "/shohada",
-    icon: "\uD83C\uDF37",
-    title: "\u06CC\u0627\u062F\u0645\u0627\u0646 \u06F1\u06F4 \u0634\u0647\u06CC\u062F",
-    subtitle: "\u0632\u0646\u062F\u06AF\u06CC\u0646\u0627\u0645\u0647 \u0648 \u0648\u0635\u06CC\u062A\u200C\u0646\u0627\u0645\u0647",
+    icon: "🌷",
+    title: "یادمان ۱۴ شهید",
+    subtitle: "زندگینامه، پلاک و وصیت‌نامه",
     border: "border-rose-400/35",
     gradient: "from-rose-950/60 to-[#230e45]",
     accent: "text-rose-300",
+    hasDogTag: true,
   },
   {
     href: "/sadaghah",
-    icon: "\uD83D\uDC9A",
-    title: "\u0635\u062F\u0642\u0647 \u0648 \u0646\u0630\u0648\u0631\u0627\u062A",
-    subtitle: "\u067E\u0631\u062F\u0627\u062E\u062A \u0622\u0646\u0644\u0627\u06CC\u0646 \u062E\u06CC\u0631\u0627\u062A",
+    icon: "💚",
+    title: "صدقه و نذورات",
+    subtitle: "پرداخت آنلاین خیرات",
     border: "border-teal-400/35",
     gradient: "from-teal-950/60 to-[#230e45]",
     accent: "text-teal-300",
+    hasDogTag: false,
   },
 ];
 
@@ -90,7 +152,7 @@ function PulsingQuranRahle() {
   return (
     <Link
       href="/khatm"
-      aria-label={"\u0648\u0631\u0648\u062F \u0628\u0647 \u062E\u062A\u0645 \u0647\u0645\u06AF\u0627\u0646\u06CC \u0642\u0631\u0622\u0646"}
+      aria-label="ورود به ختم همگانی قرآن"
       className="group relative mx-auto flex flex-col items-center justify-center py-1 select-none focus:outline-none"
     >
       <span
@@ -177,7 +239,7 @@ function PulsingQuranRahle() {
 
       <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black text-amber-200 transition group-hover:bg-amber-500/25">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-ping" />
-        <span>{"\u0644\u0645\u0633 \u0645\u0635\u062D\u0641 \u0628\u0631\u0627\u06CC \u062F\u0631\u06CC\u0627\u0641\u062A \u0622\u06CC\u0647"}</span>
+        <span>لمس قرآن برای دریافت آیه</span>
       </span>
     </Link>
   );
@@ -292,10 +354,10 @@ export default function HomePage() {
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-xs font-black text-white leading-tight">
-                {"\u0633\u0627\u0645\u0627\u0646\u0647 \u0641\u0631\u0647\u0646\u06AF\u06CC \u0646\u0648\u0631\u0627"}
+                سامانه فرهنگی نورا
               </h1>
               <p className="truncate text-[10px] font-bold text-amber-300/90">
-                {"\u067E\u0627\u06CC\u06AF\u0627\u0647 \u0628\u0633\u06CC\u062C \u0634\u0647\u06CC\u062F\u0627\u0646 \u062D\u0633\u0646\u200C\u0622\u0628\u0627\u062F \u062E\u0627\u0644\u0635\u0647"}
+                پایگاه بسیج شهیدان حسن‌آباد خالصه
               </p>
             </div>
           </div>
@@ -307,8 +369,8 @@ export default function HomePage() {
                 onClick={() => void handleInstallClick()}
                 className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10px] font-black text-amber-200 transition hover:border-amber-300 hover:text-white active:scale-95"
               >
-                <span>{"\uD83D\uDCF2"}</span>
-                <span>{"\u0646\u0635\u0628"}</span>
+                <span>📲</span>
+                <span>نصب</span>
               </button>
             )}
 
@@ -365,10 +427,10 @@ export default function HomePage() {
           <section className="lg:col-span-5 relative overflow-hidden rounded-3xl border-2 border-amber-400/50 bg-gradient-to-br from-[#25104d]/95 via-[#170933]/95 to-[#230e45]/95 px-4 py-3.5 sm:p-5 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex flex-col items-center text-center space-y-2">
             <div>
               <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
-                {"\u0622\u06CC\u0647 \u0628\u0647 \u0622\u06CC\u0647 \u062A\u0627 \u0622\u0633\u0645\u0627\u0646"}
+                آیه به آیه تا آسمان
               </h2>
               <p className="text-[10px] sm:text-[11px] font-medium text-purple-200/80">
-                {"\u0628\u0647 \u0646\u06CC\u0627\u0628\u062A \u0627\u0632 \u06F1\u06F4 \u0634\u0647\u06CC\u062F \u062D\u0633\u0646\u200C\u0622\u0628\u0627\u062F \u062E\u0627\u0644\u0635\u0647"}
+                به نیابت از ۱۴ شهید حسن‌آباد خالصه
               </p>
             </div>
 
@@ -385,24 +447,24 @@ export default function HomePage() {
               <div className="flex items-center justify-between px-0.5 text-[10px] sm:text-[11px] font-bold text-purple-200/85">
                 <span>
                   {stats?.khatmNumber
-                    ? `\u062E\u062A\u0645 ${PERSIAN_DIGITS(stats.khatmNumber)}`
-                    : "\u062E\u062A\u0645 \u062C\u0627\u0631\u06CC"}{" "}
+                    ? `ختم ${PERSIAN_DIGITS(stats.khatmNumber)}`
+                    : "ختم جاری"}{" "}
                   <strong className="text-amber-300 tabular-nums">
-                    ({PERSIAN_DIGITS(progress)}{"\u066A"})
+                    ({PERSIAN_DIGITS(progress)}٪)
                   </strong>
                 </span>
 
                 <span>
-                  {"\u0633\u0647\u0645 \u0634\u0645\u0627:"}{" "}
+                  سهم شما:{" "}
                   <strong className="text-white tabular-nums">
-                    {stats?.myAssigned != null ? PERSIAN_DIGITS(stats.myAssigned) : "\u2014"}
+                    {stats?.myAssigned != null ? PERSIAN_DIGITS(stats.myAssigned) : "—"}
                   </strong>
                 </span>
 
                 <span>
-                  {"\u062E\u062A\u0645 \u06A9\u0627\u0645\u0644:"}{" "}
+                  ختم کامل:{" "}
                   <strong className="text-emerald-300 tabular-nums">
-                    {stats?.completedKhatms != null ? PERSIAN_DIGITS(stats.completedKhatms) : "\u2014"}
+                    {stats?.completedKhatms != null ? PERSIAN_DIGITS(stats.completedKhatms) : "—"}
                   </strong>
                 </span>
               </div>
@@ -413,7 +475,7 @@ export default function HomePage() {
           <section className="lg:col-span-7 space-y-2.5">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-xs sm:text-sm font-black text-amber-200">
-                {"\u0628\u062E\u0634\u200C\u0647\u0627\u06CC \u0633\u0627\u0645\u0627\u0646\u0647"}
+                بخش‌های سامانه
               </h2>
               <a
                 href="https://eitaa.com/hasanabadchekhabar"
@@ -421,8 +483,8 @@ export default function HomePage() {
                 rel="noreferrer"
                 className="md:hidden inline-flex items-center gap-1 rounded-full border border-orange-400/35 bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-orange-200"
               >
-                <span>{"\uD83D\uDCE2"}</span>
-                <span>{"\u06A9\u0627\u0646\u0627\u0644 \u0627\u06CC\u062A\u0627"}</span>
+                <span>📢</span>
+                <span>کانال ایتا</span>
               </a>
             </div>
 
@@ -438,20 +500,20 @@ export default function HomePage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h3 className="truncate text-xs sm:text-sm font-black text-amber-200">
-                      {"پاسداران خیمه: عملیات فجر"}
+                      پاسداران خیمه: عملیات فجر
                     </h3>
                     <span className="rounded-full bg-emerald-500/25 border border-emerald-400/40 px-1.5 py-0.2 text-[9px] font-black text-emerald-300">
-                      {"جدید"}
+                      جدید
                     </span>
                   </div>
                   <p className="truncate text-[10px] font-bold text-purple-100/80">
-                    {"بازی استراتژیک دفاع از خیمه نور • ویژه نوجوانان"}
+                    بازی استراتژیک دفاع از خیمه نور • ویژه نوجوانان
                   </p>
                 </div>
               </div>
 
               <span className="shrink-0 rounded-xl bg-amber-500/20 border border-amber-300/40 px-2.5 py-1 text-[10px] font-black text-amber-200 group-hover:bg-amber-400 group-hover:text-black transition">
-                {"ورود به بازی ←"}
+                ورود به بازی ←
               </span>
             </Link>
 
@@ -462,10 +524,13 @@ export default function HomePage() {
                   href={card.href}
                   className={`group flex flex-col justify-between rounded-2xl border ${card.border} bg-gradient-to-br ${card.gradient} px-3 py-2.5 sm:p-3.5 shadow-sm transition hover:scale-[1.02] active:scale-98`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg sm:text-xl">{card.icon}</span>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg sm:text-xl">{card.icon}</span>
+                      {card.hasDogTag && <MartyrDogTagMini />}
+                    </div>
                     <span className={`text-[10px] font-black ${card.accent} opacity-75 group-hover:opacity-100`}>
-                      {"\u2190"}
+                      ←
                     </span>
                   </div>
 
@@ -484,7 +549,7 @@ export default function HomePage() {
         </div>
 
         <footer className="pt-1 text-center text-[10px] text-purple-300/55">
-          {"\u067E\u0627\u06CC\u06AF\u0627\u0647 \u0628\u0633\u06CC\u062C \u0634\u0647\u06CC\u062F\u0627\u0646 \u062D\u0633\u0646\u200C\u0622\u0628\u0627\u062F \u062E\u0627\u0644\u0635\u0647 \u2022 \u0645\u062A\u0646 \u0642\u0631\u0622\u0646:"}{" "}
+          پایگاه بسیج شهیدان حسن‌آباد خالصه • متن قرآن:{" "}
           <a
             href="https://tanzil.net"
             target="_blank"
@@ -505,9 +570,9 @@ export default function HomePage() {
             className="w-full max-w-sm rounded-[28px] border border-amber-400/35 bg-[#140a2a] p-6 text-center shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-black text-white">{"\u0646\u0635\u0628 \u0631\u0648\u06CC \u0635\u0641\u062D\u0647 \u0627\u0635\u0644\u06CC \u06AF\u0648\u0634\u06CC \u06CC\u0627 \u062F\u0633\u06A9\u062A\u0627\u067E"}</h3>
+            <h3 className="text-base font-black text-white">نصب روی صفحه اصلی گوشی یا دسکتاپ</h3>
             <p className="text-xs leading-6 text-purple-200/85">
-              {"\u062F\u0631 \u0645\u0646\u0648\u06CC \u0645\u0631\u0648\u0631\u06AF\u0631 \u062E\u0648\u062F \u06AF\u0632\u06CC\u0646\u0647"} <strong className="text-amber-300">Add to Home Screen</strong> {"\u06CC\u0627"} <strong className="text-amber-300">Install App</strong> {"\u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F \u062A\u0627 \u0627\u067E\u0644\u06CC\u06A9\u06CC\u0634\u0646 \u0628\u062F\u0648\u0646 \u0646\u06CC\u0627\u0632 \u0628\u0647 \u062F\u0627\u0646\u0644\u0648\u062F \u0646\u0635\u0628 \u0634\u0648\u062F."}
+              در منوی مرورگر خود گزینه <strong className="text-amber-300">Add to Home Screen</strong> یا <strong className="text-amber-300">Install App</strong> را انتخاب کنید تا اپلیکیشن بدون نیاز به دانلود نصب شود.
             </p>
             <button
               type="button"
@@ -517,14 +582,14 @@ export default function HomePage() {
               }}
               className="w-full rounded-xl border border-amber-400/40 bg-amber-500/20 py-2.5 text-xs font-extrabold text-amber-200"
             >
-              {copiedLink ? "\u2713 \u0644\u06CC\u0646\u06A9 \u06A9\u067E\u06CC \u0634\u062F!" : "\uD83D\uDCCB \u06A9\u067E\u06CC \u0622\u062F\u0631\u0633 \u0633\u0627\u06CC\u062A"}
+              {copiedLink ? "✓ لینک کپی شد!" : "📋 کپی آدرس سایت"}
             </button>
             <button
               type="button"
               onClick={() => setShowInstallGuide(false)}
               className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-2.5 text-xs font-black text-white"
             >
-              {"\u0628\u0633\u062A\u0646"}
+              بستن
             </button>
           </div>
         </div>

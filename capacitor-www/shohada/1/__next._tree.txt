@@ -1,0 +1,6 @@
+:HL["/next-assets/static/chunks/2k031jj0pb52t.css","style"]
+:HL["/shohada/1.jpg","image"]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"id","t":"d","k":"1","s":[]},"h":96,"c":"$Q3"}]]
+1:[["children",{"s":"shohada","h":96,"c":"$Q2"}]]
+0:{"b":"xY3UK-Ke22lYjSaS-Zme-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

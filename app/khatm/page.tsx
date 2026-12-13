@@ -65,6 +65,7 @@ export default function KhatmPage() {
 
   const [loadingVerse, setLoadingVerse] = useState(true);
   const [error, setError] = useState("");
+  const [isOffline, setIsOffline] = useState(false);
   const [showTranslation, setShowTranslation] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPlayingTranslation, setIsPlayingTranslation] = useState(false);

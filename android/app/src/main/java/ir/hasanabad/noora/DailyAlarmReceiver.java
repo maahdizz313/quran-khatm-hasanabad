@@ -16,6 +16,7 @@ import java.util.Calendar;
 
 public class DailyAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_MIDNIGHT_REFRESH = "ir.hasanabad.noora.ACTION_MIDNIGHT_REFRESH";
+    public static final String ACTION_PERIODIC_REFRESH = "ir.hasanabad.noora.ACTION_PERIODIC_REFRESH";
     public static final String ACTION_DAILY_REMINDER = "ir.hasanabad.noora.ACTION_DAILY_REMINDER";
     public static final String CHANNEL_REMINDER_ID = "noora_daily_reminder_channel";
     public static final String KEY_REMINDER_ENABLED = "daily_reminder_enabled";
@@ -25,7 +26,7 @@ public class DailyAlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent != null ? intent.getAction() : "";
-        if (ACTION_MIDNIGHT_REFRESH.equals(action) || Intent.ACTION_DATE_CHANGED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)) {
+        if (ACTION_MIDNIGHT_REFRESH.equals(action) || ACTION_PERIODIC_REFRESH.equals(action) || Intent.ACTION_DATE_CHANGED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)) {
             startCalendarServiceSafely(context);
             scheduleMidnightRefresh(context);
         } else if (ACTION_DAILY_REMINDER.equals(action)) {
@@ -64,6 +65,13 @@ public class DailyAlarmReceiver extends BroadcastReceiver {
         nextMidnight.set(Calendar.SECOND, 0);
 
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMidnight.getTimeInMillis(), pi);
+
+        Intent pIntent = new Intent(context, DailyAlarmReceiver.class);
+        pIntent.setAction(ACTION_PERIODIC_REFRESH);
+        PendingIntent pPi = PendingIntent.getBroadcast(
+            context, 204, pIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_HOUR * 2, AlarmManager.INTERVAL_HOUR * 2, pPi);
     }
 
     public static void scheduleDailyReminder(Context context) {

@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,98168,e=>{"use strict";var t=e.i(43476),a=e.i(18566);e.s(["default",0,function({children:e}){let i=(0,a.usePathname)();return(0,t.jsx)("div",{className:"animate-page-enter",children:e},i)}])}]);

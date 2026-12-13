@@ -37,11 +37,18 @@ function isNativeOfflineApp(): boolean {
     NooraNative?: unknown;
     Capacitor?: { isNativePlatform?: () => boolean };
   };
-  return (
+  const isNative =
     Boolean(w.NooraNative) ||
-    Boolean(w.Capacitor?.isNativePlatform && w.Capacitor.isNativePlatform()) ||
-    window.location.hostname === "localhost"
-  );
+    Boolean(w.Capacitor?.isNativePlatform && w.Capacitor.isNativePlatform());
+  if (isNative) return true;
+
+  const isLocalDev =
+    process.env.NODE_ENV === "development" ||
+    window.location.port !== "" ||
+    window.location.hostname === "127.0.0.1";
+  if (isLocalDev) return false;
+
+  return window.location.hostname === "localhost";
 }
 
 function jsonRes(data: unknown, status = 200): Response {
@@ -51,7 +58,7 @@ function jsonRes(data: unknown, status = 200): Response {
   });
 }
 
-async function fetchWithTimeout(url: string, init?: RequestInit, ms = 3500): Promise<Response> {
+async function fetchWithTimeout(url: string, init?: RequestInit, ms = 4000): Promise<Response> {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -106,12 +113,13 @@ function pushLocalHistory(v: EnrichedVerse) {
     const list = getLocalHistory();
     const updated = [v, ...list.filter((item) => item.global_number !== v.global_number)].slice(0, 40);
     localStorage.setItem("noora_offline_history", JSON.stringify(updated));
-    const count = Number(localStorage.getItem("noora_offline_read_count") || "0") + 1;
-    localStorage.setItem("noora_offline_read_count", String(count));
   } catch {
     // ignore storage quota
   }
 }
+
+const OFFLINE_KHATM_MESSAGE =
+  "اتصال اینترنت برقرار نیست. تا زمانی که اینترنت وصل نشود، امکان استفاده از بخش ختم آیه‌ای وجود ندارد؛ اما بقیه بخش‌های برنامه (قرآن کریم (متن کامل)، ادعیه و زیارات منتخب، یادمان شهدا، اوقات شرعی و بازی سفیران) بدون اینترنت کاملاً در دسترس هستند.";
 
 export default function OfflineApiBridge() {
   useEffect(() => {
@@ -121,13 +129,13 @@ export default function OfflineApiBridge() {
     w.__nooraOfflinePatched = true;
 
     originalFetch = window.fetch.bind(window);
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
     }
     if ("caches" in window) {
       caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
     }
-
 
     const OrigAudio = window.Audio;
     const PatchedAudio = function (src?: string) {
@@ -158,6 +166,34 @@ export default function OfflineApiBridge() {
         return originalFetch(input, init);
       }
 
+      // 0. /api/safiran/* (Registration, Score Sync & Live Leaderboard via Supabase)
+      if (pathname.startsWith("/api/safiran/")) {
+        if (navigator.onLine) {
+          try {
+            const targetUrl = `${REMOTE_ORIGIN}${pathname}${parsed.search}`;
+            return await fetchWithTimeout(targetUrl, init, 8000);
+          } catch {
+            return jsonRes(
+              {
+                success: false,
+                offline: true,
+                message: "ارتباط با سرور برقرار نشد. لطفاً اتصال اینترنت گوشی را بررسی کنید.",
+              },
+              503
+            );
+          }
+        }
+        return jsonRes(
+          {
+            success: false,
+            offline: true,
+            message: "برای ثبت‌نام و مشاهده جدول رده‌بندی آنلاین، اینترنت گوشی را روشن کنید.",
+          },
+          503
+        );
+      }
+
+      // 1. /api/verses/custom (100% offline local Quran)
       if (pathname === "/api/verses/custom") {
         const { bundle, indexMap } = await getQuranBundle();
         const mode = parsed.searchParams.get("mode") || "surah";
@@ -180,6 +216,7 @@ export default function OfflineApiBridge() {
         });
       }
 
+      // 2. /api/duas (100% offline local Duas)
       if (pathname === "/api/duas") {
         if (!duasCache) {
           const r = await originalFetch("/offline-data/duas.json");
@@ -200,6 +237,7 @@ export default function OfflineApiBridge() {
         return jsonRes({ success: true, dua });
       }
 
+      // 3. /api/shohada-gallery (100% offline local Martyrs gallery)
       if (pathname === "/api/shohada-gallery") {
         if (!galleryCache) {
           const r = await originalFetch("/offline-data/shohada-gallery.json");
@@ -209,38 +247,27 @@ export default function OfflineApiBridge() {
         return jsonRes({ images: galleryCache?.[id] || [] });
       }
 
+      // 4. /api/stats (Requires internet for live global Khatm stats)
       if (pathname === "/api/stats") {
         if (navigator.onLine) {
           try {
-            const remote = await fetchWithTimeout(`${REMOTE_ORIGIN}/api/stats`, { cache: "no-store" }, 3000);
+            const remote = await fetchWithTimeout(`${REMOTE_ORIGIN}/api/stats`, { cache: "no-store" }, 3500);
             if (remote.ok) return remote;
           } catch {
-            // fallback
+            // offline
           }
         }
-        const localRead = Number(localStorage.getItem("noora_offline_read_count") || "0");
-        const assigned = Math.min(6236, Math.max(1, localRead));
-        return jsonRes({
-          success: true,
-          stats: {
-            totalCompletedKhatms: 1,
-            currentKhatmNumber: 2,
-            currentKhatmAssigned: assigned,
-            totalVersesRead: localRead,
-            userVersesRead: localRead,
-            remaining: Math.max(0, 6236 - assigned),
-            progressPercent: Math.round((assigned / 6236) * 100),
-          },
-        });
+        return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
       }
 
+      // 5. /api/verses/next (Requires internet for Khatm-e-Ayeh)
       if (pathname === "/api/verses/next") {
         if (navigator.onLine) {
           try {
             const remote = await fetchWithTimeout(
               `${REMOTE_ORIGIN}/api/verses/next`,
               { method: "POST", cache: "no-store" },
-              3500
+              4000
             );
             if (remote.ok) {
               const data = await remote.clone().json();
@@ -248,28 +275,26 @@ export default function OfflineApiBridge() {
               return remote;
             }
           } catch {
+            // offline
+          }
+        }
+        return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
+      }
+
+      // 6. /api/verses/history
+      if (pathname === "/api/verses/history") {
+        if (navigator.onLine) {
+          try {
+            const remote = await fetchWithTimeout(`${REMOTE_ORIGIN}/api/verses/history`, { cache: "no-store" }, 3000);
+            if (remote.ok) return remote;
+          } catch {
             // fallback
           }
         }
-        const { bundle } = await getQuranBundle();
-        const cursor = Number(localStorage.getItem("noora_offline_cursor") || "1");
-        const idx = ((cursor - 1) % bundle.verses.length + bundle.verses.length) % bundle.verses.length;
-        const base = bundle.verses[idx];
-        localStorage.setItem("noora_offline_cursor", String(idx + 2));
-        const assignedVerse: EnrichedVerse = {
-          ...base,
-          assignment_id: Date.now(),
-          khatm_id: 1,
-          khatm_number: 1,
-        };
-        pushLocalHistory(assignedVerse);
-        return jsonRes({ success: true, verse: assignedVerse });
-      }
-
-      if (pathname === "/api/verses/history") {
         return jsonRes({ success: true, verses: getLocalHistory() });
       }
 
+      // 7. /api/tafsir
       if (pathname === "/api/tafsir") {
         if (navigator.onLine) {
           try {

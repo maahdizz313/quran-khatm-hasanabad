@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="borderGrad" x1="40" y1="40" x2="472" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899" />
+      <stop offset="50%" stop-color="#9333EA" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="60" y1="60" x2="452" y2="452" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#190C33" />
+      <stop offset="100%" stop-color="#0D051F" />
+    </linearGradient>
+    <linearGradient id="rehlGrad" x1="120" y1="310" x2="392" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="50%" stop-color="#D97706" />
+      <stop offset="100%" stop-color="#92400E" />
+    </linearGradient>
+    <linearGradient id="coverGrad" x1="115" y1="185" x2="397" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA" />
+      <stop offset="100%" stop-color="#581C87" />
+    </linearGradient>
+  </defs>
+
+  <!-- قاب گرد با حاشیه گرادیانت صورتی-بنفش-آبی مطابق تصویر -->
+  <rect x="18" y="18" width="476" height="476" rx="125" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="24" />
+
+  <!-- پایه‌های ضربدری رحل -->
+  <path d="M148 415L256 320L364 415H316L256 362L196 415H148Z" fill="url(#rehlGrad)" />
+  <path d="M135 305L256 355L377 305L360 330L256 373L152 330L135 305Z" fill="#B45309" />
+
+  <!-- جلد بنفش قرآن -->
+  <path d="M115 195C170 182 220 195 256 226C292 195 342 182 397 195L384 322C335 310 292 322 256 346C220 322 177 310 128 322L115 195Z" fill="url(#coverGrad)" />
+
+  <!-- صفحات سفید و یاسی قرآن -->
+  <path d="M128 176C177 163 220 176 256 210V326C220 298 177 288 134 300L128 176Z" fill="#F8FAFC" />
+  <path d="M384 176C335 163 292 176 256 210V326C292 298 335 288 378 300L384 176Z" fill="#EDE9FE" />
+
+  <!-- خطوط آیات روی صفحات -->
+  <path d="M154 210C184 204 210 210 234 228" stroke="#A855F7" stroke-width="8" stroke-linecap="round" opacity="0.7" />
+  <path d="M154 238C184 232 210 238 234 256" stroke="#A855F7" stroke-width="8" stroke-linecap="round" opacity="0.55" />
+  <path d="M154 266C184 260 210 266 234 284" stroke="#EC4899" stroke-width="8" stroke-linecap="round" opacity="0.75" />
+
+  <path d="M358 210C328 204 302 210 278 228" stroke="#A855F7" stroke-width="8" stroke-linecap="round" opacity="0.7" />
+  <path d="M358 238C328 232 302 238 278 256" stroke="#A855F7" stroke-width="8" stroke-linecap="round" opacity="0.55" />
+  <path d="M358 266C328 260 302 266 278 284" stroke="#EC4899" stroke-width="8" stroke-linecap="round" opacity="0.75" />
+
+  <!-- ستاره نورانی طلایی بالای قرآن -->
+  <path d="M256 96L264 117L285 125L264 133L256 154L248 133L227 125L248 117L256 96Z" fill="#FDE047" />
+</svg>

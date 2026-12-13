@@ -7,10 +7,10 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS = [
   { href: "/", label: "خانه", icon: "🏠" },
   { href: "/khatm", label: "ختم همگانی", icon: "✨" },
-  { href: "/tilawat", label: "مصحف کامل", icon: "📖" },
+  { href: "/tilawat", label: "قرآن کامل", icon: "📖" },
   { href: "/awqat", label: "تقویم و اوقات", icon: "🕌" },
   { href: "/notifications", label: "اعلان‌ها و اپ", icon: "🔔" },
-  { href: "/dua", label: "مفاتیح و ادعیه", icon: "🤲" },
+  { href: "/dua", label: "ادعیه و زیارات منتخب", icon: "🤲" },
   { href: "/ibadat", label: "ذکرشمار", icon: "📿" },
   { href: "/shohada", label: "یادمان شهدا", icon: "🌷" },
   { href: "/sadaghah", label: "صدقه", icon: "💚" },

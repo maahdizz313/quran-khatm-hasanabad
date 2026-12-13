@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -285,6 +285,17 @@ export default function SafiranBattleField({
   const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
   const [sageAlert, setSageAlert] = useState<string | null>(null);
+  const triggerOneTimeSageAlert = useCallback((alertKey: string, text: string) => {
+    try {
+      const raw = window.localStorage.getItem("noora_safiran_seen_alerts") || "[]";
+      const seen: string[] = JSON.parse(raw);
+      if (seen.includes(alertKey)) return;
+      window.localStorage.setItem("noora_safiran_seen_alerts", JSON.stringify([...seen, alertKey]));
+    } catch {}
+    setSageMinimized(false);
+    setSageAlert(text);
+  }, []);
+
   const [gameSpeed, setGameSpeed] = useState<1 | 2>(1);
   const gameSpeedRef = useRef<1 | 2>(1);
   const isSageBlocking = Boolean((coachStep > 0 || sageAlert) && !sageMinimized);
@@ -915,18 +926,15 @@ export default function SafiranBattleField({
                 seenEnemyKindsRef.current[kind] = true;
                 if (kind === "tardid") {
                   s.paused = true;
-                  setSageMinimized(false);
-                  setSageAlert("مواظب باش! «وسوسه» خیلی تنده و مسیر عوض می‌کنه؛ «کتاب معرفت» جلوش رو می‌گیره!");
+                  triggerOneTimeSageAlert("tardid", "مواظب باش! «وسوسه» خیلی تنده و مسیر عوض می‌کنه؛ «کتاب معرفت» جلوش رو می‌گیره!");
                 } else if (kind === "naomidi") {
                   s.paused = true;
-                  setSageMinimized(false);
-                  setSageAlert("«غول ناامیدی» زره سنگی داره! «برق امید» سرعتش رو کم می‌کنه!");
+                  triggerOneTimeSageAlert("naomidi", "«غول ناامیدی» زره سنگی داره! «برق امید» سرعتش رو کم می‌کنه!");
                 } else if (kind === "boss") {
                   s.screenShake = 0.55;
                   safiranAudio.play("boom");
                   s.paused = true;
-                  setSageMinimized(false);
-                  setSageAlert("«هوای نفس» اومد! جلوش «سپر صبر» بذار و با «بمب ایثار» و «تقوا» مهارش کن!");
+                  triggerOneTimeSageAlert("boss", "«هوای نفس» اومد! جلوش «سپر صبر» بذار و با «بمب ایثار» و «تقوا» مهارش کن!");
                 }
               }
               s.enemies.push({
@@ -2053,7 +2061,7 @@ export default function SafiranBattleField({
               if (sageAlert) {
                 setSageAlert(null);
               } else if (coachStep >= 4) {
-                setCoachStep(0);
+                setCoachStep(0); try { window.localStorage.setItem("noora_safiran_sage_guided_v1", "1"); } catch {}
               } else {
                 setCoachStep((s) => s + 1);
               }
