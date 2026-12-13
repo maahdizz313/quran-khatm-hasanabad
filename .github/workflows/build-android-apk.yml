@@ -4,9 +4,15 @@ on:
   push:
     branches: [ master, main ]
     paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'data/**'
+      - 'public/**'
+      - 'scripts/**'
       - 'android/**'
       - 'capacitor.config.ts'
-      - 'capacitor-www/**'
+      - 'package.json'
       - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
@@ -33,6 +39,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci || npm install
+
+      - name: Build Full Offline Web Bundle
+        run: npm run build:offline
 
       - name: Decode Release Keystore
         env:
@@ -71,6 +80,6 @@ jobs:
         with:
           tag_name: v1.0-release
           name: "اپلیکیشن اندروید نورا (نسخه رسمی امضاشده)"
-          body: "نسخه رسمی و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
+          body: "نسخه کامل آفلاین و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
           overwrite_files: true
           files: release-apk/Noora-Hasanabad.apk

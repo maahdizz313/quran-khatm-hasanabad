@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "build:offline": "node scripts/build-offline-cap.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",

@@ -15,3 +15,6 @@ npm-debug.log*
 *.jks
 *.p12
 *.pfx
+
+public/offline-data/
+.offline-export-backup/

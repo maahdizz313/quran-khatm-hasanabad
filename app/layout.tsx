@@ -1,3 +1,4 @@
+import OfflineApiBridge from "@/components/OfflineApiBridge";
 import AppDownloadBanner from "@/components/AppDownloadBanner";
 import DesktopNav from "@/components/DesktopNav";
 import type { Metadata, Viewport } from "next";
@@ -102,6 +103,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
+        <OfflineApiBridge />
         <AppDownloadBanner />
         <div className="flex-1 pb-20"><DesktopNav />
         {children}</div>
