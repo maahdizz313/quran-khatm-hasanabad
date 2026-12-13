@@ -20,6 +20,23 @@ function copyDirFiltered(src, dest, skipFn) {
   }
 }
 
+function rewriteNextPaths(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      rewriteNextPaths(full);
+    } else if (/\.(html|js|css|json|txt)$/i.test(entry.name)) {
+      const orig = fs.readFileSync(full, "utf8");
+      const updated = orig
+        .replace(/\/_next\//g, "/next-assets/")
+        .replace(/(["'])_next\//g, "$1next-assets/");
+      if (updated !== orig) {
+        fs.writeFileSync(full, updated, "utf8");
+      }
+    }
+  }
+}
+
 function generateOfflineData() {
   const outDir = path.join(root, "public", "offline-data");
   fs.mkdirSync(outDir, { recursive: true });
@@ -185,6 +202,16 @@ export default nextConfig;
   console.log("Building static offline Next.js bundle...");
   execSync("npx next build", { stdio: "inherit" });
 
+  // Rename _next to next-assets so Android AAPT does not strip CSS/JS bundles
+  const oldNextDir = path.join(root, "out", "_next");
+  const newNextDir = path.join(root, "out", "next-assets");
+  if (fs.existsSync(oldNextDir)) {
+    fs.rmSync(newNextDir, { recursive: true, force: true });
+    fs.renameSync(oldNextDir, newNextDir);
+    rewriteNextPaths(path.join(root, "out"));
+    console.log("Renamed _next to next-assets for Android AAPT compatibility.");
+  }
+
   const targets = [
     path.join(root, "capacitor-www"),
     path.join(root, "android", "app", "src", "main", "assets", "public"),
@@ -197,7 +224,7 @@ export default nextConfig;
     });
   }
 
-  console.log("Offline bundle copied to capacitor-www and Android assets successfully!");
+  console.log("Offline bundle with next-assets copied successfully!");
 } finally {
   fs.rmSync(path.join(root, "next.config.mjs"), { force: true });
   fs.rmSync(path.join(root, "public", "icon-192.png"), { force: true });
