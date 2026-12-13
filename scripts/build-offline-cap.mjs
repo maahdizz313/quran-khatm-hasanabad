@@ -191,6 +191,14 @@ const nextConfig = {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
 };
 export default nextConfig;
 `
@@ -199,17 +207,27 @@ export default nextConfig;
   fs.rmSync(path.join(root, ".next"), { recursive: true, force: true });
   fs.rmSync(path.join(root, "out"), { recursive: true, force: true });
 
-  console.log("Building static offline Next.js bundle...");
+  console.log("Building static offline Next.js bundle with Tailwind CSS...");
   execSync("npx next build", { stdio: "inherit" });
 
-  // Rename _next to next-assets so Android AAPT does not strip CSS/JS bundles
   const oldNextDir = path.join(root, "out", "_next");
   const newNextDir = path.join(root, "out", "next-assets");
   if (fs.existsSync(oldNextDir)) {
     fs.rmSync(newNextDir, { recursive: true, force: true });
     fs.renameSync(oldNextDir, newNextDir);
     rewriteNextPaths(path.join(root, "out"));
-    console.log("Renamed _next to next-assets for Android AAPT compatibility.");
+  }
+
+  const chunksDir = path.join(newNextDir, "static", "chunks");
+  if (fs.existsSync(chunksDir)) {
+    const cssFiles = fs.readdirSync(chunksDir).filter((f) => f.endsWith(".css"));
+    for (const f of cssFiles) {
+      const size = fs.statSync(path.join(chunksDir, f)).size;
+      console.log(`Compiled CSS bundle: ${f} (${size} bytes)`);
+      if (size < 5000) {
+        throw new Error(`CSS bundle ${f} is too small (${size} bytes) — Tailwind did not compile!`);
+      }
+    }
   }
 
   const targets = [
@@ -224,7 +242,7 @@ export default nextConfig;
     });
   }
 
-  console.log("Offline bundle with next-assets copied successfully!");
+  console.log("Offline bundle with full Tailwind CSS copied successfully!");
 } finally {
   fs.rmSync(path.join(root, "next.config.mjs"), { force: true });
   fs.rmSync(path.join(root, "public", "icon-192.png"), { force: true });

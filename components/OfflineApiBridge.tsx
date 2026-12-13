@@ -121,6 +121,13 @@ export default function OfflineApiBridge() {
     w.__nooraOfflinePatched = true;
 
     originalFetch = window.fetch.bind(window);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+    }
+    if ("caches" in window) {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+    }
+
 
     const OrigAudio = window.Audio;
     const PatchedAudio = function (src?: string) {
