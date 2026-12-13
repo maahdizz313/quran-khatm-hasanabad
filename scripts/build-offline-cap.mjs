@@ -180,6 +180,7 @@ const restoreFromBackup = (relPath) => {
 if (fs.existsSync(backupDir)) {
   for (const item of [
     "app/api",
+  "middleware.ts",
     "app/icon-192.png",
     "app/icon-512.png",
     "app/robots.ts",

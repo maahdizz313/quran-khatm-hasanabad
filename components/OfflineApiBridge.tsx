@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 
 const REMOTE_ORIGIN = "https://quran-khatm-hasanabad.onrender.com";
+const FALLBACK_ORIGIN = "https://khatmshahidan.apps.teh11.abrhapaas.com";
+const SERVER_UNREACHABLE_MESSAGE =
+  "اینترنت گوشی متصل است اما پاسخی از سرور دریافت نشد (سرور در حال آماده‌سازی است یا مسیر اینترنت ناپایدار است). ۱۰ ثانیه دیگر دوباره تلاش کنید.";
 
 type EnrichedVerse = {
   assignment_id: number;
@@ -58,7 +61,7 @@ function jsonRes(data: unknown, status = 200): Response {
   });
 }
 
-async function fetchWithTimeout(url: string, init?: RequestInit, ms = 4000): Promise<Response> {
+async function fetchWithTimeout(url: string, init?: RequestInit, ms = 25000): Promise<Response> {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -66,6 +69,16 @@ async function fetchWithTimeout(url: string, init?: RequestInit, ms = 4000): Pro
   } finally {
     clearTimeout(id);
   }
+}
+
+async function fetchRemoteApi(pathWithQuery: string, init?: RequestInit, ms = 25000): Promise<Response> {
+  try {
+    const primary = await fetchWithTimeout(`${REMOTE_ORIGIN}${pathWithQuery}`, init, ms);
+    if (primary.ok || primary.status < 500) return primary;
+  } catch {
+    // fallback
+  }
+  return await fetchWithTimeout(`${FALLBACK_ORIGIN}${pathWithQuery}`, init, 15000);
 }
 
 let originalFetch: typeof window.fetch;
@@ -170,8 +183,7 @@ export default function OfflineApiBridge() {
       if (pathname.startsWith("/api/safiran/")) {
         if (navigator.onLine) {
           try {
-            const targetUrl = `${REMOTE_ORIGIN}${pathname}${parsed.search}`;
-            return await fetchWithTimeout(targetUrl, init, 8000);
+            return await fetchRemoteApi(`${pathname}${parsed.search}`, init, 25000);
           } catch {
             return jsonRes(
               {
@@ -264,36 +276,38 @@ export default function OfflineApiBridge() {
 
       // 4. /api/stats (Requires internet for live global Khatm stats)
       if (pathname === "/api/stats") {
-        if (navigator.onLine) {
-          try {
-            const remote = await fetchWithTimeout(`${REMOTE_ORIGIN}/api/stats`, { cache: "no-store" }, 3500);
-            if (remote.ok) return remote;
-          } catch {
-            // offline
-          }
+        if (!navigator.onLine) {
+          return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
         }
-        return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
+        try {
+          const remote = await fetchRemoteApi("/api/stats", { cache: "no-store" }, 25000);
+          if (remote.ok) return remote;
+        } catch {
+          // timeout
+        }
+        return jsonRes({ success: false, offline: false, message: SERVER_UNREACHABLE_MESSAGE }, 503);
       }
 
       // 5. /api/verses/next (Requires internet for Khatm-e-Ayeh)
       if (pathname === "/api/verses/next") {
-        if (navigator.onLine) {
-          try {
-            const remote = await fetchWithTimeout(
-              `${REMOTE_ORIGIN}/api/verses/next`,
-              { method: "POST", cache: "no-store" },
-              4000
-            );
-            if (remote.ok) {
-              const data = await remote.clone().json();
-              if (data?.verse) pushLocalHistory(data.verse);
-              return remote;
-            }
-          } catch {
-            // offline
-          }
+        if (!navigator.onLine) {
+          return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
         }
-        return jsonRes({ success: false, offline: true, message: OFFLINE_KHATM_MESSAGE }, 503);
+        try {
+          const remote = await fetchRemoteApi(
+            "/api/verses/next",
+            { method: "POST", cache: "no-store" },
+            25000
+          );
+          if (remote.ok) {
+            const data = await remote.clone().json();
+            if (data?.verse) pushLocalHistory(data.verse);
+            return remote;
+          }
+        } catch {
+          // timeout
+        }
+        return jsonRes({ success: false, offline: false, message: SERVER_UNREACHABLE_MESSAGE }, 503);
       }
 
       // 6. /api/verses/history
