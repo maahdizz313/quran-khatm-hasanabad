@@ -22,11 +22,29 @@ type HeroKey = "torch" | "salawat" | "shield" | "lightning" | "ilm" | "taqwa" | 
 type GamePhase = "welcome_steps" | "hub" | "playing" | "endless_summary" | "dossier" | "gameover";
 type HubTab = "utopia" | "counters" | "leaderboard" | "story";
 type LeaderboardPeriod = "weekly" | "monthly" | "all";
+type AuthMode = "register" | "login";
+
+type SavedGameState = {
+  utopiaGems?: number;
+  heroLevels?: Record<HeroKey, number>;
+  buildingLevels?: Record<string, number>;
+  bestWave?: number;
+  bestScore?: number;
+  completedIds?: number[];
+  selectedDeck?: HeroKey[];
+  claimedQuranVerses?: number;
+};
 
 type RegisteredPlayer = {
   id: string;
   fullName: string;
-  phone: string;
+  username: string;
+  bestWave?: number;
+  bestScore?: number;
+  utopiaLevel?: number;
+  saveState?: SavedGameState;
+  dailyUsedSeconds?: number;
+  dailyUsageDate?: string;
 };
 
 type RemoteLeaderboardEntry = {
@@ -39,6 +57,8 @@ type RemoteLeaderboardEntry = {
   score: number;
   isPlayer?: boolean;
 };
+
+const DAILY_LIMIT_SECONDS = 30 * 60; // ۳۰ دقیقه سهمیه روزانه
 
 const ALL_HERO_CARDS: Array<{
   key: HeroKey;
@@ -56,33 +76,55 @@ const ALL_HERO_CARDS: Array<{
 ];
 
 const PERSIAN_DIGITS = (value: number | string) =>
-  String(value).replace(/d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
-const NORMALIZE_DIGITS = (raw: string) =>
-  raw
-    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+function formatTimerPersian(totalSec: number): string {
+  const clamped = Math.max(0, Math.floor(totalSec));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  const mm = String(mins).padStart(2, "0");
+  const ss = String(secs).padStart(2, "0");
+  return PERSIAN_DIGITS(`${mm}:${ss}`);
+}
+
+function getTodayDateKey(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
 
 const ONBOARDING_STEPS = [
   {
     step: 1,
+    title: "سهمیه روزانه ۳۰ دقیقه است!",
+    text: "برای اینکه به درس، قرآن و کارهای روزانه‌ات هم برسی، هر روز فقط ۳۰ دقیقه می‌تونی بازی کنی و پیشرفتت خودکار ذخیره می‌شه.",
+  },
+  {
+    step: 2,
     title: "مراقب خیمه عهد باش!",
     text: "غفلت و وسوسه از چپ میان؛ نذار به خیمه عهدت با امام زمان (عج) برسن.",
   },
   {
-    step: 2,
+    step: 3,
     title: "نورهای زرد رو بگیر",
     text: "روی گوی‌های زرد آسمونی بزن تا انرژی بگیری.",
   },
   {
-    step: 3,
+    step: 4,
     title: "قهرمان بکار و قوی‌ترش کن",
     text: "قهرمان رو توی خونه سبز بکار؛ دوباره روش بزنی قوی‌تر می‌شه!",
   },
 ];
 
-const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v1";
-const PLAYER_STORAGE_KEY = "noora_safiran_player_v1";
+const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v2";
+const PLAYER_STORAGE_KEY = "noora_safiran_account_v2";
 
 function isValidPersianName(name: string): boolean {
   const cleaned = name.replace(/\s+/g, " ").trim();
@@ -93,15 +135,25 @@ function isValidPersianName(name: string): boolean {
 }
 
 export default function SafiranPage() {
-  // 1. بررسی نصب بودن اپلیکیشن (ورود فقط از طریق فایل نصبی APK)
+  // 1. بررسی محیط اجرا (اپلیکیشن نصبی یا لوکال)
   const [appCheckStatus, setAppCheckStatus] = useState<"checking" | "installed" | "not_installed">("checking");
 
-  // 2. اطلاعات ثبت‌نام بازیکن در Supabase
+  // 2. حساب کاربری (ثبت‌نام / ورود با نام کاربری و رمز عبور)
   const [registeredPlayer, setRegisteredPlayer] = useState<RegisteredPlayer | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode>("register");
   const [regNameInput, setRegNameInput] = useState("");
-  const [regPhoneInput, setRegPhoneInput] = useState("");
-  const [regError, setRegError] = useState("");
-  const [regLoading, setRegLoading] = useState(false);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // 3. تایمر سهمیه روزانه ۳۰ دقیقه (در صفحه اصلی بازی نمایش داده می‌شود، نه داخل نبرد)
+  const [dailyUsedSeconds, setDailyUsedSeconds] = useState<number>(0);
+  const [dailyUsageDate, setDailyUsageDate] = useState<string>(() => getTodayDateKey());
+  const [quotaEndedAlert, setQuotaEndedAlert] = useState<boolean>(false);
+  const unsyncedPlaySecondsRef = useRef<number>(0);
+  const stateHydratedRef = useRef<boolean>(false);
 
   const [phase, setPhase] = useState<GamePhase>("hub");
   const [welcomeIdx, setWelcomeIdx] = useState<number>(0);
@@ -149,7 +201,7 @@ export default function SafiranPage() {
     isNewRecord: boolean;
   } | null>(null);
 
-  // 3. رده‌بندی واقعی از Supabase (هفتگی، ماهانه، کلی)
+  // رده‌بندی واقعی از Supabase (هفتگی، ماهانه، کلی)
   const [leaderboardPeriod, setLeaderboardPeriod] = useState<LeaderboardPeriod>("weekly");
   const [leaderboardEntries, setLeaderboardEntries] = useState<RemoteLeaderboardEntry[]>([]);
   const [myRankEntry, setMyRankEntry] = useState<RemoteLeaderboardEntry | null>(null);
@@ -169,6 +221,14 @@ export default function SafiranPage() {
 
   const audioCtxRef = useRef<AudioContext | null>(null);
 
+  const remainingSeconds = useMemo(() => {
+    const today = getTodayDateKey();
+    const effectiveUsed = dailyUsageDate === today ? dailyUsedSeconds : 0;
+    return Math.max(0, DAILY_LIMIT_SECONDS - effectiveUsed);
+  }, [dailyUsedSeconds, dailyUsageDate]);
+
+  const isDailyLimitReached = remainingSeconds <= 0;
+
   const playTone = useCallback(
     (type: "place" | "upgrade" | "zap" | "boom" | "noorWave" | "win" | "lose") => {
       if (muted || typeof window === "undefined") return;
@@ -187,7 +247,7 @@ export default function SafiranPage() {
     [muted]
   );
 
-  // بررسی نصب بودن اپلیکیشن اندروید (APK)
+  // بررسی نصب بودن اپلیکیشن اندروید (APK) یا لوکال تست
   useEffect(() => {
     if (typeof window === "undefined") return;
     const w = window as unknown as {
@@ -249,6 +309,206 @@ export default function SafiranPage() {
     [buildingLevels]
   );
 
+  // تابع اعمال وضعیت ذخیره‌شده حساب روی بازی
+  const applyAccountSaveState = useCallback((player: RegisteredPlayer) => {
+    const s = player.saveState || {};
+    const gems = typeof s.utopiaGems === "number" ? s.utopiaGems : 0;
+    const hLevels: Record<HeroKey, number> = {
+      torch: 1,
+      salawat: 1,
+      shield: 1,
+      lightning: 1,
+      ilm: 1,
+      taqwa: 1,
+      isar: 1,
+      ...(s.heroLevels || {}),
+    };
+    const bLevels: Record<string, number> = {
+      minaret: 0,
+      bazaar: 0,
+      academy: 0,
+      citadel: 0,
+      observatory: 0,
+      ...(s.buildingLevels || {}),
+    };
+    const wBest = Math.max(player.bestWave || 0, s.bestWave || 0);
+    const sBest = Math.max(player.bestScore || 0, s.bestScore || 0);
+    const cIds = Array.isArray(s.completedIds) ? s.completedIds : [];
+    const deck =
+      Array.isArray(s.selectedDeck) && s.selectedDeck.length === 4
+        ? s.selectedDeck
+        : (["torch", "salawat", "shield", "lightning"] as HeroKey[]);
+    const claimed = typeof s.claimedQuranVerses === "number" ? s.claimedQuranVerses : 0;
+
+    setUtopiaGems(gems);
+    setHeroLevels(hLevels);
+    setBuildingLevels(bLevels);
+    setBestWave(wBest);
+    setBestScore(sBest);
+    setCompletedIds(cIds);
+    setSelectedDeck(deck);
+    setClaimedQuranVerses(claimed);
+
+    const today = getTodayDateKey();
+    const used = player.dailyUsageDate === today ? (player.dailyUsedSeconds || 0) : 0;
+    setDailyUsageDate(today);
+    setDailyUsedSeconds(used);
+
+    try {
+      window.localStorage.setItem("noora_utopia_gems", String(gems));
+      window.localStorage.setItem("noora_safiran_hero_levels", JSON.stringify(hLevels));
+      window.localStorage.setItem("noora_utopia_buildings", JSON.stringify(bLevels));
+      window.localStorage.setItem("noora_utopia_best_wave", String(wBest));
+      window.localStorage.setItem("noora_safiran_best", String(sBest));
+      window.localStorage.setItem("noora_safiran_completed", JSON.stringify(cIds));
+      window.localStorage.setItem("noora_safiran_deck", JSON.stringify(deck));
+      window.localStorage.setItem("noora_utopia_claimed_quran", String(claimed));
+      window.localStorage.setItem("noora_safiran_daily_used", String(used));
+      window.localStorage.setItem("noora_safiran_daily_date", today);
+    } catch {}
+    stateHydratedRef.current = true;
+  }, []);
+
+  // همگام‌سازی خودکار با Supabase (ذخیره بازی + زمان مصرفی روزانه)
+  const syncWithServer = useCallback(
+    async (extraPlaySeconds = 0) => {
+      if (!registeredPlayer?.id) return;
+      const snapshot: SavedGameState = {
+        utopiaGems,
+        heroLevels,
+        buildingLevels,
+        bestWave,
+        bestScore,
+        completedIds,
+        selectedDeck,
+        claimedQuranVerses,
+      };
+      try {
+        const res = await fetch("/api/safiran/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            playerId: registeredPlayer.id,
+            saveState: snapshot,
+            bestWave,
+            bestScore,
+            utopiaLevel: totalCityLevel,
+            addPlayedSeconds: extraPlaySeconds,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data?.success) {
+          setDailyUsedSeconds(data.dailyUsedSeconds);
+          setDailyUsageDate(data.dailyUsageDate);
+          try {
+            window.localStorage.setItem("noora_safiran_daily_used", String(data.dailyUsedSeconds));
+            window.localStorage.setItem("noora_safiran_daily_date", String(data.dailyUsageDate));
+            const updatedPlayer: RegisteredPlayer = {
+              ...registeredPlayer,
+              bestWave: data.bestWave,
+              bestScore: data.bestScore,
+              utopiaLevel: data.utopiaLevel,
+              saveState: data.saveState,
+              dailyUsedSeconds: data.dailyUsedSeconds,
+              dailyUsageDate: data.dailyUsageDate,
+            };
+            window.localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(updatedPlayer));
+          } catch {}
+        }
+      } catch {
+        // ignore offline hiccup
+      }
+    },
+    [
+      registeredPlayer,
+      utopiaGems,
+      heroLevels,
+      buildingLevels,
+      bestWave,
+      bestScore,
+      completedIds,
+      selectedDeck,
+      claimedQuranVerses,
+      totalCityLevel,
+    ]
+  );
+
+  // شمارش زمان بازی فقط هنگام نبرد (phase === "playing") و بدون نمایش در صفحه نبرد
+  useEffect(() => {
+    if (phase !== "playing" || !registeredPlayer) return;
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+
+      const today = getTodayDateKey();
+      setDailyUsageDate((prevDate) => {
+        if (prevDate !== today) {
+          setDailyUsedSeconds(1);
+          unsyncedPlaySecondsRef.current += 1;
+          return today;
+        }
+        return prevDate;
+      });
+
+      setDailyUsedSeconds((prev) => {
+        const next = prev + 1;
+        unsyncedPlaySecondsRef.current += 1;
+        try {
+          window.localStorage.setItem("noora_safiran_daily_used", String(next));
+          window.localStorage.setItem("noora_safiran_daily_date", today);
+        } catch {}
+
+        if (next >= DAILY_LIMIT_SECONDS) {
+          const toFlush = unsyncedPlaySecondsRef.current;
+          unsyncedPlaySecondsRef.current = 0;
+          void syncWithServer(toFlush);
+          setQuotaEndedAlert(true);
+          setPhase("hub");
+          return DAILY_LIMIT_SECONDS;
+        }
+
+        if (unsyncedPlaySecondsRef.current >= 20) {
+          const toFlush = unsyncedPlaySecondsRef.current;
+          unsyncedPlaySecondsRef.current = 0;
+          void syncWithServer(toFlush);
+        }
+
+        return next;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+      if (unsyncedPlaySecondsRef.current > 0) {
+        const toFlush = unsyncedPlaySecondsRef.current;
+        unsyncedPlaySecondsRef.current = 0;
+        void syncWithServer(toFlush);
+      }
+    };
+  }, [phase, registeredPlayer, syncWithServer]);
+
+  // ذخیره خودکار تغییرات پیشرفت بازی در حساب کاربری
+  useEffect(() => {
+    if (!registeredPlayer?.id || !stateHydratedRef.current) return;
+    const t = window.setTimeout(() => {
+      void syncWithServer(0);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [
+    registeredPlayer?.id,
+    utopiaGems,
+    heroLevels,
+    buildingLevels,
+    bestWave,
+    bestScore,
+    completedIds,
+    selectedDeck,
+    claimedQuranVerses,
+    syncWithServer,
+  ]);
+
   const refreshQuranProgress = useCallback(async () => {
     setCheckingQuran(true);
     try {
@@ -306,62 +566,55 @@ export default function SafiranPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-      } catch {
-        // ignore network hiccup
-      }
+      } catch {}
     },
     []
   );
 
-  // بارگذاری اطلاعات ذخیره‌شده بدون ریست تکراری
+  // بارگذاری حساب ذخیره‌شده هنگام ورود
   useEffect(() => {
     if (appCheckStatus !== "installed") return;
     try {
       const savedPlayerRaw = window.localStorage.getItem(PLAYER_STORAGE_KEY);
       if (savedPlayerRaw) {
         const parsedPlayer = JSON.parse(savedPlayerRaw) as RegisteredPlayer;
-        if (parsedPlayer?.id && parsedPlayer?.fullName && parsedPlayer?.phone) {
+        if (parsedPlayer?.id && parsedPlayer?.fullName && parsedPlayer?.username) {
           setRegisteredPlayer(parsedPlayer);
+          applyAccountSaveState(parsedPlayer);
+
+          // دریافت آخرین وضعیت سهمیه روزانه و ذخیره از سرور
+          void fetch("/api/safiran/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ playerId: parsedPlayer.id, addPlayedSeconds: 0 }),
+          })
+            .then((r) => r.json())
+            .then((data) => {
+              if (data?.success) {
+                setDailyUsedSeconds(data.dailyUsedSeconds);
+                setDailyUsageDate(data.dailyUsageDate);
+                if (data.saveState) {
+                  applyAccountSaveState({
+                    ...parsedPlayer,
+                    bestWave: data.bestWave,
+                    bestScore: data.bestScore,
+                    utopiaLevel: data.utopiaLevel,
+                    saveState: data.saveState,
+                    dailyUsedSeconds: data.dailyUsedSeconds,
+                    dailyUsageDate: data.dailyUsageDate,
+                  });
+                }
+              }
+            })
+            .catch(() => {});
         }
       }
-
-      const savedDeck = window.localStorage.getItem("noora_safiran_deck");
-      if (savedDeck) {
-        const parsed = JSON.parse(savedDeck);
-        if (Array.isArray(parsed) && parsed.length === 4) {
-          setSelectedDeck(parsed);
-        }
-      }
-
-      const savedGems = window.localStorage.getItem("noora_utopia_gems");
-      if (savedGems !== null) setUtopiaGems(Number(savedGems));
-
-      const savedHeroLevels = window.localStorage.getItem("noora_safiran_hero_levels");
-      if (savedHeroLevels) {
-        setHeroLevels((prev) => ({ ...prev, ...JSON.parse(savedHeroLevels) }));
-      }
-
-      const savedBuildings = window.localStorage.getItem("noora_utopia_buildings");
-      if (savedBuildings) setBuildingLevels(JSON.parse(savedBuildings));
-
-      const savedWave = Number(window.localStorage.getItem("noora_utopia_best_wave") || "0");
-      setBestWave(savedWave);
-
-      const savedBest = Number(window.localStorage.getItem("noora_safiran_best") || "0");
-      setBestScore(savedBest);
-
-      const savedCompleted = window.localStorage.getItem("noora_safiran_completed");
-      if (savedCompleted) setCompletedIds(JSON.parse(savedCompleted));
 
       const savedQuran = Number(window.localStorage.getItem("noora_safiran_quran") || "0");
       if (savedQuran > 0) setQuranVersesRead(savedQuran);
 
-      const savedClaimed = Number(window.localStorage.getItem("noora_utopia_claimed_quran") || "0");
-      if (savedClaimed > 0) setClaimedQuranVerses(savedClaimed);
-
-      // بررسی اینکه آیا بابا دانا قبلاً راهنمایی کرده یا نه
       const alreadyGuided = window.localStorage.getItem(SAGE_GUIDED_KEY) === "1";
-      if (!alreadyGuided && savedWave === 0) {
+      if (!alreadyGuided) {
         setIsNewUserSession(true);
         setWelcomeIdx(0);
         setPhase("welcome_steps");
@@ -371,9 +624,8 @@ export default function SafiranPage() {
       }
     } catch {}
     void refreshQuranProgress();
-  }, [appCheckStatus, refreshQuranProgress]);
+  }, [appCheckStatus, applyAccountSaveState, refreshQuranProgress]);
 
-  // بارگذاری رده‌بندی هنگام باز شدن تب رده‌بندی یا تغییر بازه زمانی
   useEffect(() => {
     if (appCheckStatus === "installed" && registeredPlayer && activeTab === "leaderboard") {
       void fetchLeaderboard(leaderboardPeriod, registeredPlayer.id);
@@ -388,41 +640,50 @@ export default function SafiranPage() {
     } catch {}
   }, []);
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRegError("");
+    setAuthError("");
 
-    const cleanName = regNameInput.replace(/\s+/g, " ").trim();
-    const cleanPhone = NORMALIZE_DIGITS(regPhoneInput).replace(/\s+/g, "");
-
-    if (!isValidPersianName(cleanName)) {
-      setRegError("لطفاً نام و نام خانوادگی خود را فقط با حروف فارسی وارد کنید.");
+    const cleanUsername = usernameInput.trim();
+    if (cleanUsername.length < 3) {
+      setAuthError("نام کاربری باید حداقل ۳ کاراکتر باشد.");
+      return;
+    }
+    if (passwordInput.length < 4) {
+      setAuthError("رمز عبور باید حداقل ۴ کاراکتر باشد.");
       return;
     }
 
-    if (!/^09\d{9}$/.test(cleanPhone)) {
-      setRegError("شماره تلفن همراه باید ۱۱ رقم و با ۰۹ شروع شود.");
-      return;
+    if (authMode === "register") {
+      const cleanName = regNameInput.replace(/\s+/g, " ").trim();
+      if (!isValidPersianName(cleanName)) {
+        setAuthError("لطفاً نام و نام خانوادگی خود را فقط با حروف فارسی وارد کنید.");
+        return;
+      }
     }
 
-    setRegLoading(true);
+    setAuthLoading(true);
     try {
-      const res = await fetch("/api/safiran/register", {
+      const endpoint = authMode === "register" ? "/api/safiran/register" : "/api/safiran/login";
+      const payload =
+        authMode === "register"
+          ? { fullName: regNameInput.replace(/\s+/g, " ").trim(), username: cleanUsername, password: passwordInput }
+          : { username: cleanUsername, password: passwordInput };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: cleanName, phone: cleanPhone }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !data?.success || !data?.player) {
-        throw new Error(data?.message || "ثبت‌نام انجام نشد. لطفاً دوباره تلاش کنید.");
+        throw new Error(data?.message || "عملیات ناموفق بود. لطفاً دوباره تلاش کنید.");
       }
 
-      const playerObj: RegisteredPlayer = {
-        id: data.player.id,
-        fullName: data.player.fullName,
-        phone: data.player.phone,
-      };
+      const playerObj: RegisteredPlayer = data.player;
       setRegisteredPlayer(playerObj);
+      applyAccountSaveState(playerObj);
+
       try {
         window.localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(playerObj));
         window.localStorage.setItem("noora_safiran_name", playerObj.fullName);
@@ -438,10 +699,22 @@ export default function SafiranPage() {
         setPhase("hub");
       }
     } catch (err) {
-      setRegError(err instanceof Error ? err.message : "خطا در ثبت اطلاعات");
+      setAuthError(err instanceof Error ? err.message : "خطا در برقراری ارتباط");
     } finally {
-      setRegLoading(false);
+      setAuthLoading(false);
     }
+  };
+
+  const handleLogoutAccount = () => {
+    void syncWithServer(0);
+    setRegisteredPlayer(null);
+    setUsernameInput("");
+    setPasswordInput("");
+    setAuthError("");
+    stateHydratedRef.current = false;
+    try {
+      window.localStorage.removeItem(PLAYER_STORAGE_KEY);
+    } catch {}
   };
 
   const toggleHeroInDeck = (key: HeroKey) => {
@@ -525,6 +798,10 @@ export default function SafiranPage() {
   };
 
   const startEndlessBattle = (mode: "endless" | "daily") => {
+    if (isDailyLimitReached) {
+      setQuotaEndedAlert(true);
+      return;
+    }
     if (selectedDeck.length !== 4) {
       setShowDeckPicker(true);
       return;
@@ -583,6 +860,10 @@ export default function SafiranPage() {
   );
 
   const startStoryMission = (mission: MissionConfig) => {
+    if (isDailyLimitReached) {
+      setQuotaEndedAlert(true);
+      return;
+    }
     if (selectedDeck.length !== 4) {
       setShowDeckPicker(true);
       return;
@@ -645,7 +926,6 @@ export default function SafiranPage() {
     } catch {}
   };
 
-  // حالت در حال بررسی محیط اجرا
   if (appCheckStatus === "checking") {
     return (
       <div dir="rtl" className="flex min-h-[100dvh] items-center justify-center bg-[#090215] text-amber-300">
@@ -654,7 +934,7 @@ export default function SafiranPage() {
     );
   }
 
-  // قفل ورود: فقط کاربرانی که فایل نصبی اپلیکیشن (APK) را نصب کرده‌اند مجاز به ورود هستند
+  // قفل ورود: فقط از طریق فایل نصبی اپلیکیشن (APK)
   if (appCheckStatus === "not_installed") {
     return (
       <div
@@ -675,7 +955,7 @@ export default function SafiranPage() {
               برای بازی کردن باید اپلیکیشن نورا را نصب کنید
             </h1>
             <p className="text-xs sm:text-sm font-bold leading-7 text-slate-200/90">
-              اجرای بازی <strong className="text-amber-300">«سفیران عهد»</strong> و ثبت امتیاز در جدول رده‌بندی کشوری فقط از طریق فایل نصبی اندروید (APK) امکان‌پذیر است.
+              اجرای بازی <strong className="text-amber-300">«سفیران عهد»</strong> و ذخیره پیشرفت حساب کاربری فقط از طریق فایل نصبی اندروید (APK) امکان‌پذیر است.
             </p>
           </div>
 
@@ -709,7 +989,7 @@ export default function SafiranPage() {
     );
   }
 
-  // فرم ثبت‌نام اولیه بازیکن (نام فارسی + شماره تلفن غیرتکراری متصل به Supabase)
+  // صفحه ساخت حساب کاربری یا ورود با نام کاربری و رمز عبور + توضیح قانون ۳۰ دقیقه روزانه
   if (!registeredPlayer) {
     return (
       <div
@@ -717,7 +997,7 @@ export default function SafiranPage() {
         lang="fa"
         className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 px-4 py-6 text-slate-800"
       >
-        <div className="w-full max-w-md rounded-3xl border-2 border-white bg-white/95 p-6 shadow-2xl space-y-5">
+        <div className="w-full max-w-md rounded-3xl border-2 border-white bg-white/95 p-5 shadow-2xl space-y-4">
           <div className="flex items-center justify-between">
             <Link
               href="/"
@@ -726,72 +1006,145 @@ export default function SafiranPage() {
               → بازگشت
             </Link>
             <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-900">
-              🕌 ثبت‌نام قرارگاه سفیران
+              🕌 حساب کاربری سفیران
             </span>
           </div>
 
-          <div className="text-center space-y-1.5">
+          <div className="text-center space-y-1">
             <div className="mx-auto flex justify-center">
-              <SageAvatarSvg talking={true} size={96} />
+              <SageAvatarSvg talking={true} size={86} />
             </div>
             <h1 className="text-lg font-black text-slate-900">
-              ورود به میدان دفاع از خیمه عهد
+              قرارگاه سفیران عهد
             </h1>
-            <p className="text-xs font-bold leading-6 text-slate-600">
-              برای ثبت رکورد در جدول رده‌بندی هفتگی، ماهانه و کلی، نام فارسی و شماره همراه خود را وارد کنید.
+          </div>
+
+          {/* توضیح قانون بازی روزانه ۳۰ دقیقه در ابتدای ورود */}
+          <div className="rounded-2xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-right space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-black text-amber-950">
+              <span>⏳</span>
+              <span>قانون بازی روزانه: حداکثر ۳۰ دقیقه در روز</span>
+            </div>
+            <p className="text-[11px] font-bold leading-5 text-amber-900/90">
+              هر بازیکن یک حساب اختصاصی با نام کاربری و رمز عبور دارد؛ تمام مراحل، سکه‌ها و ارتقاهای شما ذخیره می‌شود و روزانه تا <strong>۳۰ دقیقه</strong> می‌توانید بازی کنید.
             </p>
           </div>
 
-          <form onSubmit={(e) => void handleRegisterSubmit(e)} className="space-y-3.5">
+          {/* تب انتخاب ساخت حساب جدید یا ورود */}
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("register");
+                setAuthError("");
+              }}
+              className={`rounded-xl py-2.5 text-xs font-black transition ${
+                authMode === "register"
+                  ? "bg-amber-400 text-slate-950 shadow-xs"
+                  : "text-slate-600"
+              }`}
+            >
+              ✨ ساخت حساب جدید
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("login");
+                setAuthError("");
+              }}
+              className={`rounded-xl py-2.5 text-xs font-black transition ${
+                authMode === "login"
+                  ? "bg-emerald-500 text-white shadow-xs"
+                  : "text-slate-600"
+              }`}
+            >
+              🔑 ورود به حساب قبلی
+            </button>
+          </div>
+
+          <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-3">
+            {authMode === "register" && (
+              <div>
+                <label className="mb-1 block text-xs font-black text-slate-800">
+                  نام و نام خانوادگی (فقط فارسی — برای جدول رتبه‌ها)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={regNameInput}
+                  onChange={(e) => setRegNameInput(e.target.value)}
+                  placeholder="مثلاً: امیرعلی محمدی"
+                  maxLength={40}
+                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                />
+              </div>
+            )}
+
             <div>
               <label className="mb-1 block text-xs font-black text-slate-800">
-                نام و نام خانوادگی (فقط حروف فارسی)
+                نام کاربری در بازی (بدون فاصله)
               </label>
               <input
                 type="text"
+                dir="ltr"
                 required
-                value={regNameInput}
-                onChange={(e) => setRegNameInput(e.target.value)}
-                placeholder="مثلاً: امیرعلی محمدی"
-                maxLength={40}
-                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-3 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                placeholder="مثلاً: amirali_313"
+                maxLength={24}
+                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-black text-slate-800">
-                شماره تلفن همراه (غیرتکراری)
+                رمز عبور (حداقل ۴ کاراکتر)
               </label>
-              <input
-                type="tel"
-                dir="ltr"
-                required
-                value={regPhoneInput}
-                onChange={(e) => setRegPhoneInput(e.target.value)}
-                placeholder="09123456789"
-                maxLength={11}
-                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-3 text-left text-sm font-black tracking-wider text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  dir="ltr"
+                  required
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="••••••"
+                  maxLength={64}
+                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 pl-12 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500 hover:text-slate-800"
+                >
+                  {showPassword ? "🙈" : "👁️"}
+                </button>
+              </div>
             </div>
 
-            {regError && (
-              <div className="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-black leading-5 text-rose-800">
-                ⚠️ {regError}
+            {authError && (
+              <div className="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-black leading-5 text-rose-800">
+                ⚠️ {authError}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={regLoading}
+              disabled={authLoading}
               className="w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 py-3.5 text-sm font-black text-white shadow-lg transition active:scale-95 disabled:opacity-60"
             >
-              {regLoading ? "در حال ثبت اطلاعات..." : "ثبت مشخصات و ورود به بازی ◄"}
+              {authLoading
+                ? "در حال بررسی..."
+                : authMode === "register"
+                ? "ساخت حساب و شروع بازی ◄"
+                : "ورود به حساب و ادامه بازی ◄"}
             </button>
           </form>
         </div>
       </div>
     );
   }
+
+  const remainingPct = Math.max(0, Math.min(100, Math.round((remainingSeconds / DAILY_LIMIT_SECONDS) * 100)));
 
   return (
     <div
@@ -849,7 +1202,7 @@ export default function SafiranPage() {
             </div>
           </header>
 
-          {/* خوش‌آمدگویی ۳ قدمی بابا دانا (فقط یک‌بار نمایش داده می‌شود) */}
+          {/* خوش‌آمدگویی و توضیح قانون ۳۰ دقیقه‌ای بابا دانا (یک‌باره) */}
           {phase === "welcome_steps" && (
             <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
               <div className="flex items-center justify-center gap-1.5">
@@ -911,7 +1264,7 @@ export default function SafiranPage() {
                     }}
                     className="flex-1 rounded-2xl bg-emerald-500 py-3 text-sm font-black text-white shadow-lg"
                   >
-                    {"شروع بازی ◄"}
+                    {"ورود به قرارگاه ◄"}
                   </button>
                 )}
               </div>
@@ -920,26 +1273,101 @@ export default function SafiranPage() {
 
           {phase === "hub" && (
             <div className="space-y-3">
-              {/* کارت اصلی لابی بازی */}
+              {/* اعلان اتمام سهمیه ۳۰ دقیقه‌ای امروز */}
+              {quotaEndedAlert && (
+                <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-3.5 text-right shadow-sm space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-rose-900">
+                      ⏳ سهمیه ۳۰ دقیقه‌ای بازی امروز به پایان رسید!
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuotaEndedAlert(false)}
+                      className="text-xs font-black text-rose-700"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-[11px] font-bold leading-5 text-rose-800">
+                    تمام امتیازها و ارتقاهای شما در حساب کاربری ذخیره شد. فردا دوباره ۳۰ دقیقه سهمیه جدید خواهید داشت!
+                  </p>
+                </div>
+              )}
+
+              {/* کارت اصلی لابی بازی + تایمر سهمیه روزانه در صفحه اصلی بازی */}
               <div className="rounded-3xl border-2 border-white bg-white/95 p-4 shadow-xl space-y-3.5">
                 <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-sky-500 via-cyan-500 to-teal-500 p-3.5 text-white shadow-md">
-                  <div>
+                  <div className="min-w-0">
                     <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-black">
                       {"🕌 قرارگاه منتظران • سطح "} {PERSIAN_DIGITS(totalCityLevel)}
                     </span>
                     <h1 className="mt-1 text-lg font-black tracking-tight">
                       {"سفیران عهد"}
                     </h1>
-                    <p className="text-[11px] font-bold text-sky-100">
-                      {"سفیر: "} {registeredPlayer.fullName}
-                    </p>
+                    <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-sky-100">
+                      <span className="truncate">{registeredPlayer.fullName} (@{registeredPlayer.username})</span>
+                      <button
+                        type="button"
+                        onClick={handleLogoutAccount}
+                        className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
+                      >
+                        خروج از حساب
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="rounded-2xl bg-white/20 px-3.5 py-1.5 text-center backdrop-blur-xs">
+                  <div className="shrink-0 rounded-2xl bg-white/20 px-3.5 py-1.5 text-center backdrop-blur-xs">
                     <span className="block text-[9.5px] font-bold text-amber-100">{"رکورد موج"}</span>
                     <span className="text-xl font-black text-amber-300 tabular-nums">
                       {PERSIAN_DIGITS(bestWave)}
                     </span>
+                  </div>
+                </div>
+
+                {/* تایمر سهمیه ۳۰ دقیقه روزانه — قرار گرفته در صفحه اصلی بازی (لابی) */}
+                <div
+                  className={`rounded-2xl border px-3.5 py-2.5 space-y-1.5 ${
+                    isDailyLimitReached
+                      ? "border-rose-300 bg-rose-50"
+                      : remainingSeconds <= 300
+                      ? "border-amber-300 bg-amber-50"
+                      : "border-emerald-300 bg-emerald-50/80"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="block text-xs font-black text-slate-900">
+                        ⏱️ زمان باقی‌مانده بازی امروز
+                      </span>
+                      <span className="block text-[10px] font-bold text-slate-600">
+                        سهمیه روزانه ۳۰ دقیقه • ذخیره خودکار در حساب شما
+                      </span>
+                    </div>
+                    <div
+                      dir="ltr"
+                      className={`rounded-xl px-3 py-1 text-base font-black tabular-nums shadow-2xs ${
+                        isDailyLimitReached
+                          ? "bg-rose-600 text-white"
+                          : remainingSeconds <= 300
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-emerald-600 text-white"
+                      }`}
+                    >
+                      {formatTimerPersian(remainingSeconds)}
+                    </div>
+                  </div>
+
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-black/10">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isDailyLimitReached
+                          ? "bg-rose-500"
+                          : remainingSeconds <= 300
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
+                      }`}
+                      style={{ width: `${remainingPct}%` }}
+                    />
                   </div>
                 </div>
 
@@ -1033,27 +1461,33 @@ export default function SafiranPage() {
                 </div>
 
                 {/* دو دکمه اصلی شروع بازی */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={selectedDeck.length !== 4}
-                    onClick={() => startEndlessBattle("endless")}
-                    className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
-                  >
-                    <span className="text-xl">{"⚔️"}</span>
-                    <span className="mt-0.5 text-sm font-black">{"شروع بازی"}</span>
-                  </button>
+                {isDailyLimitReached ? (
+                  <div className="rounded-2xl bg-slate-200 py-3.5 px-3 text-center text-xs font-black text-slate-600">
+                    🔒 سهمیه ۳۰ دقیقه‌ای امروز تمام شد • فردا برگرد!
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={selectedDeck.length !== 4}
+                      onClick={() => startEndlessBattle("endless")}
+                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
+                    >
+                      <span className="text-xl">{"⚔️"}</span>
+                      <span className="mt-0.5 text-sm font-black">{"شروع بازی"}</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    disabled={selectedDeck.length !== 4}
-                    onClick={() => startEndlessBattle("daily")}
-                    className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
-                  >
-                    <span className="text-xl">{"⚡"}</span>
-                    <span className="mt-0.5 text-sm font-black">{"چالش امروز"}</span>
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      disabled={selectedDeck.length !== 4}
+                      onClick={() => startEndlessBattle("daily")}
+                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
+                    >
+                      <span className="text-xl">{"⚡"}</span>
+                      <span className="mt-0.5 text-sm font-black">{"چالش امروز"}</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* ۴ تب ساده پایین */}
@@ -1217,7 +1651,6 @@ export default function SafiranPage() {
                     </div>
                   </div>
 
-                  {/* انتخاب بازه رده‌بندی: هفته / ماه / کلی */}
                   <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
                     {[
                       { id: "weekly", label: "📅 برتر هفته" },
@@ -1326,10 +1759,15 @@ export default function SafiranPage() {
 
                           <button
                             type="button"
+                            disabled={isDailyLimitReached}
                             onClick={() => startStoryMission(m)}
-                            className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950"
+                            className={`rounded-xl px-3 py-1.5 text-xs font-black ${
+                              isDailyLimitReached
+                                ? "bg-slate-200 text-slate-400"
+                                : "bg-amber-400 text-slate-950"
+                            }`}
                           >
-                            {"شروع"}
+                            {isDailyLimitReached ? "پایان سهمیه" : "شروع"}
                           </button>
                         </div>
                       );
@@ -1338,7 +1776,7 @@ export default function SafiranPage() {
                 </div>
               )}
 
-              {/* دکمه جمع‌وجور بابا دانا در لابی (فقط در صورت کلیک کاربر باز می‌شود) */}
+              {/* دکمه جمع‌وجور بابا دانا در لابی */}
               <SageGuideOverlay
                 compact
                 minimized={hubSageMinimized}
@@ -1346,9 +1784,11 @@ export default function SafiranPage() {
                 onDismiss={() => setHubSageMinimized(true)}
                 badge="بابا دانا"
                 message={
-                  utopiaGems >= 30
+                  isDailyLimitReached
+                    ? "سهمیه ۳۰ دقیقه‌ای امروزت تموم شده! فردا با انرژی تازه برگرد."
+                    : utopiaGems >= 30
                     ? "توشه تلاوت داری! از تب «شهر» سنگرهای ایمانت رو قوی‌تر کن."
-                    : "۴ باور قرآنی رو بچین و دکمه «شروع بازی» رو بزن!"
+                    : "روزانه ۳۰ دقیقه فرصت داری؛ ۴ باور قرآنی رو بچین و بازی رو شروع کن!"
                 }
                 actionLabel={utopiaGems >= 30 ? "تقویت شهر ◄" : "شروع بازی ◄"}
                 onAction={() => {
@@ -1397,7 +1837,7 @@ export default function SafiranPage() {
               </div>
 
               <div className="rounded-2xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800">
-                ✓ امتیاز شما با نام «{registeredPlayer.fullName}» در جدول رده‌بندی ثبت شد
+                ✓ پیشرفت بازی و امتیاز شما در حساب «{registeredPlayer.username}» ذخیره شد
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -1413,10 +1853,11 @@ export default function SafiranPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isDailyLimitReached}
                   onClick={() => startEndlessBattle(gameMode === "daily" ? "daily" : "endless")}
-                  className="rounded-2xl bg-sky-100 py-3 text-xs font-black text-sky-900"
+                  className="rounded-2xl bg-sky-100 py-3 text-xs font-black text-sky-900 disabled:opacity-50"
                 >
-                  {"🔄 دوباره"}
+                  {isDailyLimitReached ? "پایان سهمیه امروز" : "🔄 دوباره"}
                 </button>
               </div>
             </div>
@@ -1477,10 +1918,11 @@ export default function SafiranPage() {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  disabled={isDailyLimitReached}
                   onClick={() => startStoryMission(activeMission)}
-                  className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+                  className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950 disabled:opacity-50"
                 >
-                  {"تلاش دوباره"}
+                  {isDailyLimitReached ? "پایان سهمیه امروز" : "تلاش دوباره"}
                 </button>
                 <button
                   type="button"
@@ -1495,6 +1937,7 @@ export default function SafiranPage() {
         </div>
       )}
 
+      {/* صفحه خود بازی: بدون نمایش تایمر مزاحم در صفحه نبرد */}
       {phase === "playing" && (
         <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-[#090215]">
           <SafiranBattleField

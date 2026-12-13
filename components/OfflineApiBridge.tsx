@@ -237,14 +237,29 @@ export default function OfflineApiBridge() {
         return jsonRes({ success: true, dua });
       }
 
-      // 3. /api/shohada-gallery (100% offline local Martyrs gallery)
+      // 3. /api/shohada-gallery (Online images from REMOTE_ORIGIN, offline notice when disconnected)
       if (pathname === "/api/shohada-gallery") {
+        if (!navigator.onLine) {
+          return jsonRes(
+            {
+              success: false,
+              offline: true,
+              images: [],
+              message: "برای مشاهده تصاویر و آلبوم عکس شهدا، اینترنت گوشی را روشن کنید.",
+            },
+            503
+          );
+        }
         if (!galleryCache) {
           const r = await originalFetch("/offline-data/shohada-gallery.json");
           galleryCache = await r.json();
         }
         const id = parsed.searchParams.get("id") || "";
-        return jsonRes({ images: galleryCache?.[id] || [] });
+        const rawList = galleryCache?.[id] || [];
+        const fullUrls = rawList.map((img) =>
+          img.startsWith("http") ? img : `${REMOTE_ORIGIN}${img}`
+        );
+        return jsonRes({ success: true, images: fullUrls });
       }
 
       // 4. /api/stats (Requires internet for live global Khatm stats)

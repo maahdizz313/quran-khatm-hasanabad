@@ -1,4 +1,4 @@
-:HL["/next-assets/static/chunks/2k031jj0pb52t.css","style"]
+:HL["/next-assets/static/chunks/26lr9jmf3lh8z.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"tilawat","h":96,"c":"$Q2"}]]
-0:{"b":"xY3UK-Ke22lYjSaS-Zme-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"IoK_92VIrIP3v6NvG_pCU","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

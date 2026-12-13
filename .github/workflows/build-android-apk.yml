@@ -75,11 +75,27 @@ jobs:
           name: Noora-Hasanabad-Release-APK
           path: release-apk/Noora-Hasanabad.apk
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0-release
-          name: "اپلیکیشن اندروید نورا (نسخه رسمی امضاشده)"
-          body: "نسخه کامل آفلاین و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
-          overwrite_files: true
-          files: release-apk/Noora-Hasanabad.apk
+      - name: Publish GitHub Release (with auto-retry)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0-release >/dev/null 2>&1; then
+            gh release edit v1.0-release \
+              --title "اپلیکیشن اندروید نورا (نسخه رسمی امضاشده)" \
+              --notes "نسخه بهینه‌شده و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
+          else
+            gh release create v1.0-release \
+              --title "اپلیکیشن اندروید نورا (نسخه رسمی امضاشده)" \
+              --notes "نسخه بهینه‌شده و امضاشده سامانه ختم قرآن، یادمان شهدا و بازی سفیران"
+          fi
+
+          for attempt in 1 2 3; do
+            echo "Uploading Noora-Hasanabad.apk (attempt $attempt/3)..."
+            if gh release upload v1.0-release release-apk/Noora-Hasanabad.apk --clobber; then
+              echo "Release APK uploaded successfully!"
+              exit 0
+            fi
+            echo "Upload interrupted, retrying in 10 seconds..."
+            sleep 10
+          done
+          exit 1

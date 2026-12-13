@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MARTYRS } from "@/lib/martyrs";
+import MartyrOnlineImg from "@/components/MartyrOnlineImg";
 
 const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
 
@@ -117,11 +118,7 @@ export default async function MartyrDetailPage({ params }: Props) {
 
         <article className="overflow-hidden rounded-3xl border border-amber-400/20 bg-[#140a2a]/90 p-6 shadow-2xl sm:p-8">
           <header className="flex flex-col items-center gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-start">
-            <img
-              src={martyr.image}
-              alt={martyr.name}
-              className="h-44 w-36 shrink-0 rounded-2xl border border-amber-400/30 object-cover shadow-lg"
-            />
+            <MartyrOnlineImg src={martyr.image} alt={martyr.name} className="h-44 w-36 shrink-0 rounded-2xl border border-amber-400/30 object-cover shadow-lg" />
 
             <div className="flex-1 text-center sm:text-right">
               {martyr.title && (

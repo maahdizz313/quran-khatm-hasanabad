@@ -5,6 +5,28 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
 
+const SHOHADA_REMOTE_ORIGIN = "https://quran-khatm-hasanabad.onrender.com";
+
+function isNativeAppEnv(): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window as unknown as {
+    NooraNative?: unknown;
+    Capacitor?: { isNativePlatform?: () => boolean };
+  };
+  return (
+    Boolean(w.NooraNative) ||
+    Boolean(w.Capacitor?.isNativePlatform && w.Capacitor.isNativePlatform())
+  );
+}
+
+function resolveMartyrAsset(src: string): string {
+  if (!src || src.startsWith("http://") || src.startsWith("https://")) return src;
+  if (isNativeAppEnv() && src.startsWith("/shohada/")) {
+    return `${SHOHADA_REMOTE_ORIGIN}${src}`;
+  }
+  return src;
+}
+
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
 
@@ -131,6 +153,26 @@ function ShohadaContent() {
   const [imgErrors, setImgErrors] = useState<Record<number, boolean>>({});
   const [dynamicGallery, setDynamicGallery] = useState<string[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [galleryOffline, setGalleryOffline] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncOnline = () => {
+      const online = navigator.onLine;
+      setIsOnline(online);
+      if (online) {
+        setImgErrors({});
+      }
+    };
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
@@ -642,7 +684,7 @@ function ShohadaContent() {
                     <div className="relative mb-2 aspect-[3/4] w-full overflow-hidden rounded-xl border border-[#e5d5b7]/40 bg-stone-900 shadow-inner">
                       {!hasImgError ? (
                         <img
-                          src={martyr.image}
+                          src={resolveMartyrAsset(martyr.image)}
                           alt={martyr.name}
                           onError={() =>
                             setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
@@ -709,7 +751,7 @@ function ShohadaContent() {
               <div className="h-24 w-[74px] shrink-0 overflow-hidden rounded-2xl border border-[#e5d5b7]/50 bg-stone-900 shadow-md">
                 {!imgErrors[selectedMartyr.id] ? (
                   <img
-                    src={selectedMartyr.image}
+                    src={resolveMartyrAsset(selectedMartyr.image)}
                     alt={selectedMartyr.name}
                     className="h-full w-full object-cover"
                   />
@@ -933,7 +975,7 @@ function ShohadaContent() {
                             )}
 
                             <img
-                              src={zoomedPhoto}
+                              src={resolveMartyrAsset(zoomedPhoto)}
                               alt={`${selectedMartyr.name} - \u062A\u0635\u0648\u06CC\u0631 ${zoomedIndex + 1}`}
                               className="max-h-[55vh] w-full rounded-xl object-contain"
                             />
@@ -967,7 +1009,7 @@ function ShohadaContent() {
                               }`}
                             >
                               <img
-                                src={photoSrc}
+                                src={resolveMartyrAsset(photoSrc)}
                                 alt={`${selectedMartyr.name} - \u062A\u0635\u0648\u06CC\u0631 ${idx + 1}`}
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
@@ -982,7 +1024,7 @@ function ShohadaContent() {
                   ) : (
                     <div className="rounded-2xl border border-white/15 bg-black/20 p-6 text-center text-xs leading-6 text-[#fef3c7]">
                       <span className="block text-2xl mb-2">{"\uD83D\uDCF7"}</span>
-                      {"\u0647\u0646\u0648\u0632 \u062A\u0635\u0648\u06CC\u0631\u06CC \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0634\u0647\u06CC\u062F \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0646\u0634\u062F\u0647 \u0627\u0633\u062A."}
+                      {galleryOffline || !isOnline ? "برای مشاهده آلبوم تصاویر این شهید، اینترنت گوشی را روشن کنید." : "هنوز تصویری برای این شهید بارگذاری نشده است."}
                     </div>
                   )}
                 </div>

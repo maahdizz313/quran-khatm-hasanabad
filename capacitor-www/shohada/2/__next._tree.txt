@@ -1,6 +1,5 @@
-:HL["/next-assets/static/chunks/2k031jj0pb52t.css","style"]
-:HL["/shohada/2.jpg","image"]
+:HL["/next-assets/static/chunks/26lr9jmf3lh8z.css","style"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":{"n":"id","t":"d","k":"2","s":[]},"h":96,"c":"$Q3"}]]
 1:[["children",{"s":"shohada","h":96,"c":"$Q2"}]]
-0:{"b":"xY3UK-Ke22lYjSaS-Zme-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"IoK_92VIrIP3v6NvG_pCU","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

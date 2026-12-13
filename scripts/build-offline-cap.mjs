@@ -238,7 +238,9 @@ export default nextConfig;
   for (const target of targets) {
     fs.rmSync(target, { recursive: true, force: true });
     copyDirFiltered(path.join(root, "out"), target, (rel) => {
-      return /\.mp3$/i.test(rel);
+      if (/\.mp3$/i.test(rel)) return true;
+      if (/^out\/shohada\/.+\.(jpe?g|png|webp|gif)$/i.test(rel)) return true;
+      return false;
     });
   }
 
