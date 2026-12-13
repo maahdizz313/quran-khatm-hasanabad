@@ -32,6 +32,9 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -61,9 +64,34 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
+          allprojects { proj ->
+              proj.buildscript.repositories.all { repo ->
+                  if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                      repo.setUrl(mirrorUrl)
+                  }
+              }
+              proj.repositories.all { repo ->
+                  if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                      repo.setUrl(mirrorUrl)
+                  }
+              }
+          }
+          EOF
           chmod +x gradlew
-          ./gradlew assembleRelease
-
+          for attempt in 1 2 3; do
+            echo "Building Android Release APK (attempt $attempt/3)..."
+            if ./gradlew assembleRelease --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            echo "Gradle build interrupted, retrying in 15 seconds..."
+            sleep 15
+          done
+          exit 1
       - name: Prepare Release APK
         run: |
           mkdir -p release-apk
