@@ -87,6 +87,7 @@ export function updateUnitHudSprite(
     lastHp: number;
     lastMaxHp: number;
     lastUnderAttack?: boolean;
+    lastDrawMs?: number;
   };
 
   if (
@@ -97,6 +98,17 @@ export function updateUnitHudSprite(
   ) {
     return;
   }
+  const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (
+    safeHp > 0 &&
+    data.lastName === name &&
+    Boolean(data.lastUnderAttack) === isUnderAttack &&
+    data.lastDrawMs &&
+    nowMs - data.lastDrawMs < 160
+  ) {
+    return;
+  }
+  data.lastDrawMs = nowMs;
   data.lastName = name;
   data.lastHp = safeHp;
   data.lastMaxHp = safeMax;
@@ -169,20 +181,19 @@ export function updateUnitHudSprite(
     ctx.fill();
   }
 
-  ctx.font = "bold 15px Tahoma, Arial, sans-serif";
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
-  ctx.lineWidth = 3;
-  const hpText = `${toFaNum(safeHp)}/${toFaNum(safeMax)}`;
-  ctx.strokeText(hpText, w / 2, barY + barH / 2 + 1);
-  ctx.fillText(hpText, w / 2, barY + barH / 2 + 1);
-
   data.texture.needsUpdate = true;
 }
 
-// متریال روشن، شاد و جواهرگونه برای فضای نونهال‌پسند
+const jewelMatCache = new Map<string, THREE.MeshStandardMaterial>();
+const edgeGeoCache = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
+const edgeLineMatCache = new Map<string, THREE.LineBasicMaterial>();
+
+// متریال روشن، شاد و جواهرگونه با کش اشتراکی برای جلوگیری از افت فریم
 function jewelMat(baseHex: number, emissiveHex: number, intensity = 0.28, opacity = 1): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+  const key = `${baseHex}:${emissiveHex}:${intensity}:${opacity}`;
+  const cached = jewelMatCache.get(key);
+  if (cached) return cached;
+  const mat = new THREE.MeshStandardMaterial({
     color: baseHex,
     emissive: emissiveHex,
     emissiveIntensity: intensity,
@@ -191,14 +202,23 @@ function jewelMat(baseHex: number, emissiveHex: number, intensity = 0.28, opacit
     transparent: opacity < 1,
     opacity,
   });
+  jewelMatCache.set(key, mat);
+  return mat;
 }
 
 function goldenEdge(geo: THREE.BufferGeometry, colorHex: number, opacity = 0.85): THREE.LineSegments {
-  const edges = new THREE.EdgesGeometry(geo);
-  return new THREE.LineSegments(
-    edges,
-    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity })
-  );
+  let edges = edgeGeoCache.get(geo);
+  if (!edges) {
+    edges = new THREE.EdgesGeometry(geo);
+    edgeGeoCache.set(geo, edges);
+  }
+  const matKey = `${colorHex}:${opacity}`;
+  let lineMat = edgeLineMatCache.get(matKey);
+  if (!lineMat) {
+    lineMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+    edgeLineMatCache.set(matKey, lineMat);
+  }
+  return new THREE.LineSegments(edges, lineMat);
 }
 
 function createExpressiveFace(opts: {
@@ -329,16 +349,37 @@ function createExpressiveFace(opts: {
 export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Group {
   const root = new THREE.Group();
 
-  const palette: Record<Defender3DType, { hull: number; neon: number; accent: number }> = {
-    torch: { hull: 0xf59e0b, neon: 0xfbbf24, accent: 0xfef08a },
-    salawat: { hull: 0x10b981, neon: 0x34d399, accent: 0xa7f3d0 },
-    shield: { hull: 0x0ea5e9, neon: 0x38bdf8, accent: 0xbae6fd },
-    lightning: { hull: 0x8b5cf6, neon: 0xa78bfa, accent: 0xf0abfc },
-    ilm: { hull: 0x06b6d4, neon: 0x22d3ee, accent: 0xfde047 },
-    taqwa: { hull: 0x059669, neon: 0x10b981, accent: 0x6ee7b7 },
-    isar: { hull: 0xf97316, neon: 0xfb923c, accent: 0xfde047 },
+  const tierPalettes: Record<number, Record<Defender3DType, { hull: number; neon: number; accent: number }>> = {
+    1: {
+      torch: { hull: 0xf59e0b, neon: 0xfbbf24, accent: 0xfef08a },
+      salawat: { hull: 0x10b981, neon: 0x34d399, accent: 0xa7f3d0 },
+      shield: { hull: 0x0ea5e9, neon: 0x38bdf8, accent: 0xbae6fd },
+      lightning: { hull: 0x8b5cf6, neon: 0xa78bfa, accent: 0xf0abfc },
+      ilm: { hull: 0x06b6d4, neon: 0x22d3ee, accent: 0xfde047 },
+      taqwa: { hull: 0x059669, neon: 0x10b981, accent: 0x6ee7b7 },
+      isar: { hull: 0xf97316, neon: 0xfb923c, accent: 0xfde047 },
+    },
+    2: {
+      torch: { hull: 0x0284c7, neon: 0x38bdf8, accent: 0xfef08a },
+      salawat: { hull: 0x059669, neon: 0xfbbf24, accent: 0xfef9c3 },
+      shield: { hull: 0x4338ca, neon: 0x38bdf8, accent: 0xe0f2fe },
+      lightning: { hull: 0xc026d3, neon: 0xf472b6, accent: 0xfef08a },
+      ilm: { hull: 0x0d9488, neon: 0xfacc15, accent: 0xffffff },
+      taqwa: { hull: 0x047857, neon: 0xfde047, accent: 0xd1fae5 },
+      isar: { hull: 0xe11d48, neon: 0xfbbf24, accent: 0xfef08a },
+    },
+    3: {
+      torch: { hull: 0xd97706, neon: 0xfef08a, accent: 0xf43f5e },
+      salawat: { hull: 0xf59e0b, neon: 0xfef08a, accent: 0x10b981 },
+      shield: { hull: 0xf59e0b, neon: 0xfef9c3, accent: 0x0ea5e9 },
+      lightning: { hull: 0xd97706, neon: 0xfef08a, accent: 0xa855f7 },
+      ilm: { hull: 0xf59e0b, neon: 0xffffff, accent: 0x38bdf8 },
+      taqwa: { hull: 0xd97706, neon: 0xfef08a, accent: 0x34d399 },
+      isar: { hull: 0xf59e0b, neon: 0xffffff, accent: 0xf43f5e },
+    },
   };
-  const pal = palette[type];
+  const tierKey = level >= 3 ? 3 : level === 2 ? 2 : 1;
+  const pal = tierPalettes[tierKey][type];
 
   const padGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.045, 8);
   const pad = new THREE.Mesh(padGeo, jewelMat(0x047857, pal.neon, 0.25));
@@ -662,13 +703,115 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
   root.add(rig);
 
   if (level > 1) {
+    const isMaster = level >= 3;
+    const crownColor = isMaster ? 0xfbbf24 : 0x38bdf8;
+    const gemColor = isMaster ? 0xf43f5e : 0xfef08a;
+
+    // 1. حلقه نورانی پایه (تک‌حلقه فیروزه‌ای-طلایی در سطح ۲ و دوحلقه سلطنتی در سطح ۳)
     const lvlRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.016, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      new THREE.TorusGeometry(0.43, isMaster ? 0.022 : 0.016, 8, 24),
+      new THREE.MeshBasicMaterial({ color: isMaster ? 0xfde047 : 0x38bdf8 })
     );
     lvlRing.rotation.x = Math.PI / 2;
-    lvlRing.position.y = 0.03;
+    lvlRing.position.y = 0.032;
     root.add(lvlRing);
+
+    if (isMaster) {
+      const outerRoyalRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.5, 0.014, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+      );
+      outerRoyalRing.rotation.x = Math.PI / 2;
+      outerRoyalRing.position.y = 0.026;
+      root.add(outerRoyalRing);
+    }
+
+    (groundAura.material as THREE.MeshBasicMaterial).opacity = isMaster ? 0.65 : 0.48;
+    groundAura.scale.setScalar(isMaster ? 1.24 : 1.12);
+
+    // 2. تاج قهرمانی و نقاب/عینک نوری روی چهره کاراکتر
+    const crownGroup = new THREE.Group();
+    const headCrownY = type === "torch" ? 0.77 : type === "salawat" ? 0.56 : 0.68;
+    crownGroup.position.set(-0.04, headCrownY, 0);
+
+    const diadem = new THREE.Mesh(
+      new THREE.TorusGeometry(0.145, 0.02, 8, 18),
+      jewelMat(crownColor, gemColor, isMaster ? 0.55 : 0.38)
+    );
+    diadem.rotation.x = Math.PI / 2;
+    crownGroup.add(diadem);
+
+    const spikeCount = isMaster ? 3 : 1;
+    for (let sp = 0; sp < spikeCount; sp++) {
+      const angle = spikeCount === 1 ? 0 : (sp - 1) * 0.55;
+      const spike = new THREE.Mesh(
+        new THREE.ConeGeometry(isMaster ? 0.036 : 0.032, isMaster ? 0.13 : 0.095, 6),
+        jewelMat(0xfef08a, crownColor, 0.5)
+      );
+      spike.position.set(-Math.cos(angle) * 0.11, isMaster ? 0.065 : 0.05, Math.sin(angle) * 0.11);
+      crownGroup.add(spike);
+    }
+
+    const foreheadGem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(isMaster ? 0.038 : 0.028, 0),
+      new THREE.MeshBasicMaterial({ color: gemColor })
+    );
+    foreheadGem.position.set(-0.145, 0.025, 0);
+    crownGroup.add(foreheadGem);
+    rig.add(crownGroup);
+
+    // نقاب نوری قهرمانی جلوی صورت
+    const visorGroup = new THREE.Group();
+    const visorY = type === "torch" ? 0.56 : type === "salawat" ? 0.36 : 0.48;
+    visorGroup.position.set(-0.175, visorY, 0);
+
+    const visorGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, isMaster ? 0.055 : 0.042, 0.22),
+      new THREE.MeshBasicMaterial({
+        color: isMaster ? 0xfef08a : 0x38bdf8,
+        transparent: true,
+        opacity: 0.85,
+      })
+    );
+    visorGroup.add(visorGlass);
+
+    for (const side of [-1, 1]) {
+      const cheekWing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.04, 0.025),
+        jewelMat(crownColor, gemColor, 0.45)
+      );
+      cheekWing.position.set(0.03, -0.02, side * 0.125);
+      cheekWing.rotation.y = side * 0.35;
+      visorGroup.add(cheekWing);
+    }
+    rig.add(visorGroup);
+
+    // 3. باله‌ها و زره شانه‌ای در طرفین نیرو
+    for (const side of [-1, 1]) {
+      const pauldron = new THREE.Mesh(
+        new THREE.ConeGeometry(0.075, isMaster ? 0.26 : 0.19, 5),
+        jewelMat(crownColor, gemColor, isMaster ? 0.5 : 0.35)
+      );
+      pauldron.position.set(0.02, 0.44, side * 0.24);
+      pauldron.rotation.x = side * 0.52;
+      rig.add(pauldron);
+    }
+
+    // 4. کریستال‌های نورانی چرخان در سطح ۳
+    if (isMaster) {
+      const orbitGroup = new THREE.Group();
+      orbitGroup.name = "spinRing";
+      orbitGroup.position.y = 0.62;
+      for (const side of [-1, 1]) {
+        const sat = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.055, 0),
+          new THREE.MeshBasicMaterial({ color: side < 0 ? 0xfef08a : 0x38bdf8 })
+        );
+        sat.position.set(0, 0, side * 0.36);
+        orbitGroup.add(sat);
+      }
+      rig.add(orbitGroup);
+    }
   }
 
   return root;
@@ -682,7 +825,34 @@ export function updateDefenderAnim3D(
   phaseSeed = 0,
   dt = 0.016
 ) {
-  const rig = mesh.getObjectByName("neonRig");
+  let refs = mesh.userData._animRefs as {
+    rig: THREE.Object3D | undefined;
+    cannon: THREE.Object3D | undefined;
+    flame: THREE.Object3D | undefined;
+    lotus: THREE.Object3D | undefined;
+    lp: THREE.Object3D | undefined;
+    rp: THREE.Object3D | undefined;
+    fuseSpark: THREE.Object3D | undefined;
+    core: THREE.Object3D | undefined;
+    spinRing: THREE.Object3D | undefined;
+  } | undefined;
+  if (!refs) {
+    const rigObj = mesh.getObjectByName("neonRig");
+    const openBookObj = rigObj?.getObjectByName("openBook");
+    refs = {
+      rig: rigObj,
+      cannon: rigObj?.getObjectByName("cannonBarrel"),
+      flame: rigObj?.getObjectByName("torchFlame"),
+      lotus: rigObj?.getObjectByName("lotusFlower"),
+      lp: openBookObj?.getObjectByName("leftPage"),
+      rp: openBookObj?.getObjectByName("rightPage"),
+      fuseSpark: rigObj?.getObjectByName("fuseSpark"),
+      core: rigObj?.getObjectByName("coreCrystal"),
+      spinRing: rigObj?.getObjectByName("spinRing"),
+    };
+    mesh.userData._animRefs = refs;
+  }
+  const rig = refs.rig;
   if (!rig) return;
 
   if (recoil > 0) {
@@ -698,12 +868,12 @@ export function updateDefenderAnim3D(
     rig.scale.set(1 - pulse * 0.4, 1 + pulse, 1 - pulse * 0.4);
   }
 
-  const cannon = rig.getObjectByName("cannonBarrel");
+  const cannon = refs.cannon;
   if (cannon) {
     cannon.position.x = -0.14 + (recoil > 0 ? Math.sin(recoil * Math.PI) * 0.15 : 0);
   }
 
-  const flame = rig.getObjectByName("torchFlame");
+  const flame = refs.flame;
   if (flame) {
     const shootBoost = recoil > 0 ? 1 + Math.sin(recoil * Math.PI) * 0.65 : 1;
     flame.scale.set(
@@ -713,33 +883,32 @@ export function updateDefenderAnim3D(
     );
   }
 
-  const lotus = rig.getObjectByName("lotusFlower");
+  const lotus = refs.lotus;
   if (lotus) {
     lotus.rotation.y += dt * 0.8;
     const bloom = 0.94 + Math.sin(time * 2.8 + phaseSeed) * 0.08;
     lotus.scale.set(bloom, 1, bloom);
   }
 
-  const openBook = rig.getObjectByName("openBook");
-  if (openBook) {
-    const lp = openBook.getObjectByName("leftPage");
-    const rp = openBook.getObjectByName("rightPage");
+  if (refs.lp || refs.rp) {
+    const lp = refs.lp;
+    const rp = refs.rp;
     const flap = Math.sin(time * 4.2 + phaseSeed) * 0.18;
     if (lp) lp.rotation.x = 0.28 + flap;
     if (rp) rp.rotation.x = -0.28 - flap;
   }
 
-  const fuseSpark = rig.getObjectByName("fuseSpark");
+  const fuseSpark = refs.fuseSpark;
   if (fuseSpark) {
     fuseSpark.rotation.y += dt * 8;
     fuseSpark.scale.setScalar(0.85 + Math.sin(time * 25) * 0.35);
   }
 
-  const core = rig.getObjectByName("coreCrystal");
+  const core = refs.core;
   if (core) {
     core.rotation.y += dt * 2.4;
   }
-  const spinRing = rig.getObjectByName("spinRing");
+  const spinRing = refs.spinRing;
   if (spinRing) {
     spinRing.rotation.y -= dt * 3.0;
   }
@@ -1980,15 +2149,16 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
 
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-    const mat = new THREE.MeshStandardMaterial({
+    const sharedMtnMat = (env.userData.sharedMtnMat as THREE.MeshStandardMaterial) || new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.92,
       metalness: 0.03,
       bumpMap: rockBumpTex,
       bumpScale: 0.055,
     });
+    env.userData.sharedMtnMat = sharedMtnMat;
 
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, sharedMtnMat);
     mesh.receiveShadow = true;
     return mesh;
   };
@@ -2336,48 +2506,38 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
     [-4.9, 1.3, 2],
   ];
 
+  const sharedLeafGeo = new THREE.ConeGeometry(0.14, 0.06, 5);
+  const sharedStemGeo = new THREE.CylinderGeometry(0.022, 0.028, 0.28, 5);
+  const sharedPetalGeo = new THREE.SphereGeometry(0.065, 5, 4);
+  const sharedCenterGeo = new THREE.SphereGeometry(0.052, 5, 5);
+  const sharedLeafMat = new THREE.MeshBasicMaterial({ color: 0x16a34a });
+  const sharedCenterMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const sharedPetalMats = flowerPalette.map((c) => new THREE.MeshBasicMaterial({ color: c }));
+
   flowerCoords.forEach(([fx, fz, cIdx], idx) => {
     const fGroup = new THREE.Group();
     fGroup.position.set(fx, 0.02, fz);
     fGroup.rotation.y = idx * 0.9;
 
-    // برگ‌های پایه گل
-    const leafGeo = new THREE.ConeGeometry(0.14, 0.06, 5);
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
-    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    const leaf = new THREE.Mesh(sharedLeafGeo, sharedLeafMat);
     leaf.position.y = 0.03;
     fGroup.add(leaf);
 
-    // ساقه سبز
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.028, 0.28, 6),
-      leafMat
-    );
+    const stem = new THREE.Mesh(sharedStemGeo, sharedLeafMat);
     stem.position.y = 0.14;
     fGroup.add(stem);
 
-    // گلبرگ‌های رنگی
-    const petalColor = flowerPalette[cIdx % flowerPalette.length];
-    const petalMat = new THREE.MeshStandardMaterial({
-      color: petalColor,
-      emissive: petalColor,
-      emissiveIntensity: 0.18,
-      roughness: 0.4,
-    });
+    const petalMat = sharedPetalMats[cIdx % sharedPetalMats.length];
     for (let p = 0; p < 5; p++) {
       const ang = (p / 5) * Math.PI * 2;
-      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 5), petalMat);
+      const petal = new THREE.Mesh(sharedPetalGeo, petalMat);
       petal.scale.set(1.2, 0.45, 0.9);
       petal.position.set(Math.cos(ang) * 0.085, 0.29, Math.sin(ang) * 0.085);
       petal.rotation.y = -ang;
       fGroup.add(petal);
     }
 
-    // پرچم طلایی وسط گل
-    const center = new THREE.Mesh(
-      new THREE.SphereGeometry(0.052, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
-    );
+    const center = new THREE.Mesh(sharedCenterGeo, sharedCenterMat);
     center.position.y = 0.305;
     fGroup.add(center);
 
@@ -2546,15 +2706,52 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
 }
 
 export function updateSanctuaryEnv3D(env: THREE.Group | undefined, time: number, dt: number) {
-      if (!env) return;
+  if (!env) return;
 
-  // حرکت بسیار آرام و دلنشین آب رودخانه
   const waterTex = env.userData.waterTexture as THREE.CanvasTexture | undefined;
   if (waterTex) {
     waterTex.offset.x = -(time * 0.11) % 1;
   }
 
-  env.children.forEach((child) => {
+  let animList = env.userData._cachedAnimNodes as Array<{
+    kind: "ripple" | "bird" | "butterfly";
+    obj: THREE.Object3D;
+    lw?: THREE.Object3D;
+    rw?: THREE.Object3D;
+    lTip?: THREE.Object3D;
+    rTip?: THREE.Object3D;
+  }> | undefined;
+
+  if (!animList) {
+    animList = [];
+    for (const child of env.children) {
+      if (child.name.startsWith("streamRipple_")) {
+        animList.push({ kind: "ripple", obj: child });
+      } else if (child.name.startsWith("gardenBird_")) {
+        const lw = child.getObjectByName("leftWing");
+        const rw = child.getObjectByName("rightWing");
+        animList.push({
+          kind: "bird",
+          obj: child,
+          lw,
+          rw,
+          lTip: lw?.getObjectByName("wingTip"),
+          rTip: rw?.getObjectByName("wingTip"),
+        });
+      } else if (child.name.startsWith("gardenButterfly_")) {
+        animList.push({
+          kind: "butterfly",
+          obj: child,
+          lw: child.getObjectByName("leftWing"),
+          rw: child.getObjectByName("rightWing"),
+        });
+      }
+    }
+    env.userData._cachedAnimNodes = animList;
+  }
+
+  for (const item of animList) {
+    const child = item.obj;
     if (child.name.startsWith("streamRipple_")) {
       const rip = child.userData as { startX: number; z: number; speed: number };
       const span = 19;
@@ -2574,7 +2771,7 @@ export function updateSanctuaryEnv3D(env: THREE.Group | undefined, time: number,
       const cyclePos = (time + cfg.timeOffset) % cfg.cycleDuration;
       if (cyclePos > cfg.passDuration) {
         child.visible = false;
-        return;
+        continue;
       }
 
       child.visible = true;
@@ -2593,17 +2790,13 @@ export function updateSanctuaryEnv3D(env: THREE.Group | undefined, time: number,
       const flap = Math.sin(time * 8.2 + cfg.timeOffset * 2) * 0.44;
       const tipLag = Math.sin(time * 8.2 + cfg.timeOffset * 2 - 0.65) * 0.32;
 
-      const lw = child.getObjectByName("leftWing");
-      const rw = child.getObjectByName("rightWing");
-      if (lw) {
-        lw.rotation.x = flap;
-        const lTip = lw.getObjectByName("wingTip");
-        if (lTip) lTip.rotation.x = tipLag;
+      if (item.lw) {
+        item.lw.rotation.x = flap;
+        if (item.lTip) item.lTip.rotation.x = tipLag;
       }
-      if (rw) {
-        rw.rotation.x = -flap;
-        const rTip = rw.getObjectByName("wingTip");
-        if (rTip) rTip.rotation.x = -tipLag;
+      if (item.rw) {
+        item.rw.rotation.x = -flap;
+        if (item.rTip) item.rTip.rotation.x = -tipLag;
       }
     } else if (child.name.startsWith("gardenButterfly_")) {
       const bf = child.userData as { baseX: number; baseZ: number; phase: number };
@@ -2614,13 +2807,25 @@ export function updateSanctuaryEnv3D(env: THREE.Group | undefined, time: number,
       );
       child.rotation.y = Math.sin(time * 2 + bf.phase) * 1.2;
       const flap = Math.sin(time * 18 + bf.phase) * 0.75;
-      const lw = child.getObjectByName("leftWing");
-      const rw = child.getObjectByName("rightWing");
-      if (lw) lw.rotation.x = flap;
-      if (rw) rw.rotation.x = -flap;
+      if (item.lw) item.lw.rotation.x = flap;
+      if (item.rw) item.rw.rotation.x = -flap;
     }
-  });
+  }
 }
+
+let sharedProjCoreGeo: THREE.SphereGeometry | null = null;
+let sharedProjAuraGeo: THREE.SphereGeometry | null = null;
+let sharedProjTailGeo: THREE.ConeGeometry | null = null;
+let sharedProjWaveGeo: THREE.TorusGeometry | null = null;
+let sharedProjWhiteMat: THREE.MeshBasicMaterial | null = null;
+const projAuraMatCache = new Map<number, THREE.MeshBasicMaterial>();
+const projTailMatCache = new Map<number, THREE.MeshBasicMaterial>();
+const projRingMatCache = new Map<number, THREE.MeshBasicMaterial>();
+
+let sharedFlashStarGeo: THREE.OctahedronGeometry | null = null;
+let sharedFlashRingGeo: THREE.RingGeometry | null = null;
+const flashStarMatCache = new Map<number, THREE.MeshBasicMaterial>();
+let sharedFlashWhiteMat: THREE.MeshBasicMaterial | null = null;
 
 export function buildProjectile3DMesh(
   colorOrKind: number | "ilm" | "amber" | "cyan" | "super" | string = 0xfde047,
@@ -2642,43 +2847,43 @@ export function buildProjectile3DMesh(
   const isIlm = colorOrKind === "ilm" || kind === "ilm" || kind === true;
   const isSuper = colorOrKind === "super";
 
+  if (!sharedProjCoreGeo) sharedProjCoreGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  if (!sharedProjAuraGeo) sharedProjAuraGeo = new THREE.SphereGeometry(0.16, 8, 6);
+  if (!sharedProjTailGeo) sharedProjTailGeo = new THREE.ConeGeometry(0.11, 0.34, 7);
+  if (!sharedProjWhiteMat) sharedProjWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  let auraMat = projAuraMatCache.get(resolvedColor);
+  if (!auraMat) {
+    auraMat = new THREE.MeshBasicMaterial({ color: resolvedColor, transparent: true, opacity: 0.78 });
+    projAuraMatCache.set(resolvedColor, auraMat);
+  }
+
+  let tailMat = projTailMatCache.get(resolvedColor);
+  if (!tailMat) {
+    tailMat = new THREE.MeshBasicMaterial({ color: resolvedColor, transparent: true, opacity: 0.55 });
+    projTailMatCache.set(resolvedColor, tailMat);
+  }
+
   const group = new THREE.Group();
   const scale = (isSuper ? 1.25 : 1) + Math.max(0, level - 1) * 0.12;
   group.scale.setScalar(scale);
 
-  const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
-  );
-  group.add(core);
+  group.add(new THREE.Mesh(sharedProjCoreGeo, sharedProjWhiteMat));
+  group.add(new THREE.Mesh(sharedProjAuraGeo, auraMat));
 
-  const aura = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 10, 8),
-    new THREE.MeshBasicMaterial({
-      color: resolvedColor,
-      transparent: true,
-      opacity: 0.78,
-    })
-  );
-  group.add(aura);
-
-  const tail = new THREE.Mesh(
-    new THREE.ConeGeometry(0.11, 0.34, 8),
-    new THREE.MeshBasicMaterial({
-      color: resolvedColor,
-      transparent: true,
-      opacity: 0.55,
-    })
-  );
+  const tail = new THREE.Mesh(sharedProjTailGeo, tailMat);
   tail.rotation.z = -Math.PI / 2;
   tail.position.x = 0.18;
   group.add(tail);
 
   if (isIlm || isSuper) {
-    const waveRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.2, 0.025, 6, 16),
-      new THREE.MeshBasicMaterial({ color: resolvedColor })
-    );
+    if (!sharedProjWaveGeo) sharedProjWaveGeo = new THREE.TorusGeometry(0.2, 0.025, 6, 12);
+    let ringMat = projRingMatCache.get(resolvedColor);
+    if (!ringMat) {
+      ringMat = new THREE.MeshBasicMaterial({ color: resolvedColor });
+      projRingMatCache.set(resolvedColor, ringMat);
+    }
+    const waveRing = new THREE.Mesh(sharedProjWaveGeo, ringMat);
     waveRing.rotation.y = Math.PI / 2;
     group.add(waveRing);
   }
@@ -2690,28 +2895,32 @@ export function buildMuzzleFlash3DMesh(
   color: number = 0xfef08a,
   scale: number = 1
 ): THREE.Group {
-  const flash = new THREE.Group();
-  flash.scale.setScalar(scale);
-
-  const star = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.18, 0),
-    new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0.9,
-    })
-  );
-  flash.add(star);
-
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.12, 0.26, 14),
-    new THREE.MeshBasicMaterial({
+  if (!sharedFlashStarGeo) sharedFlashStarGeo = new THREE.OctahedronGeometry(0.18, 0);
+  if (!sharedFlashRingGeo) sharedFlashRingGeo = new THREE.RingGeometry(0.12, 0.26, 12);
+  if (!sharedFlashWhiteMat) {
+    sharedFlashWhiteMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.75,
-    })
-  );
+    });
+  }
+
+  let starMat = flashStarMatCache.get(color);
+  if (!starMat) {
+    starMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.9,
+    });
+    flashStarMatCache.set(color, starMat);
+  }
+
+  const flash = new THREE.Group();
+  flash.scale.setScalar(scale);
+  flash.add(new THREE.Mesh(sharedFlashStarGeo, starMat));
+
+  const ring = new THREE.Mesh(sharedFlashRingGeo, sharedFlashWhiteMat);
   ring.rotation.y = Math.PI / 2;
   flash.add(ring);
 

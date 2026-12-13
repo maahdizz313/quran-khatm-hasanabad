@@ -14,46 +14,50 @@ type SageGuideProps = {
   backdrop?: boolean;
 };
 
-function useCleanCharacterCutout(candidates: string[]) {
-  const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+const cutoutUrlMemoryCache = new Map<string, string>();
+const cutoutPendingCache = new Map<string, Promise<string | null>>();
 
-  useEffect(() => {
-    let cancelled = false;
+function computeCleanCutoutOnce(candidates: string[]): Promise<string | null> {
+  const cacheKey = candidates.join("|");
+  const hit = cutoutUrlMemoryCache.get(cacheKey);
+  if (hit) return Promise.resolve(hit);
+  const pending = cutoutPendingCache.get(cacheKey);
+  if (pending) return pending;
+
+  const task = new Promise<string | null>((resolve) => {
     let idx = 0;
-
     const tryLoad = () => {
       if (idx >= candidates.length) {
-        if (!cancelled) setFailed(true);
+        resolve(null);
         return;
       }
       const src = candidates[idx++];
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        if (cancelled) return;
         try {
-          const w = img.naturalWidth || img.width;
-          const h = img.naturalHeight || img.height;
+          const rawW = img.naturalWidth || img.width;
+          const rawH = img.naturalHeight || img.height;
+          const maxDim = 240;
+          const scale = Math.min(1, maxDim / Math.max(1, rawW, rawH));
+          const w = Math.max(1, Math.round(rawW * scale));
+          const h = Math.max(1, Math.round(rawH * scale));
+
           const canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           if (!ctx) {
-            setCutoutUrl(src);
+            cutoutUrlMemoryCache.set(cacheKey, src);
+            resolve(src);
             return;
           }
 
-          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(img, 0, 0, w, h);
           const imageData = ctx.getImageData(0, 0, w, h);
           const data = imageData.data;
 
-          const corners = [
-            0,
-            (w - 1) * 4,
-            (h - 1) * w * 4,
-            ((h - 1) * w + (w - 1)) * 4,
-          ];
+          const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
           let bgR = 0, bgG = 0, bgB = 0;
           for (const c of corners) {
             bgR += data[c];
@@ -76,75 +80,30 @@ function useCleanCharacterCutout(candidates: string[]) {
             const dr = data[o] - bgR;
             const dg = data[o + 1] - bgG;
             const db = data[o + 2] - bgB;
-            return Math.sqrt(dr * dr + dg * dg + db * db) < 44;
+            return dr * dr + dg * dg + db * db < 1936;
           };
 
           for (let x = 0; x < w; x++) {
             const top = x;
             const bot = (h - 1) * w + x;
-            if (!visited[top] && matchesBg(top)) {
-              visited[top] = 1;
-              isBg[top] = 1;
-              queue[tail++] = top;
-            }
-            if (!visited[bot] && matchesBg(bot)) {
-              visited[bot] = 1;
-              isBg[bot] = 1;
-              queue[tail++] = bot;
-            }
+            if (!visited[top] && matchesBg(top)) { visited[top] = 1; isBg[top] = 1; queue[tail++] = top; }
+            if (!visited[bot] && matchesBg(bot)) { visited[bot] = 1; isBg[bot] = 1; queue[tail++] = bot; }
           }
           for (let y = 0; y < h; y++) {
             const left = y * w;
             const right = y * w + (w - 1);
-            if (!visited[left] && matchesBg(left)) {
-              visited[left] = 1;
-              isBg[left] = 1;
-              queue[tail++] = left;
-            }
-            if (!visited[right] && matchesBg(right)) {
-              visited[right] = 1;
-              isBg[right] = 1;
-              queue[tail++] = right;
-            }
+            if (!visited[left] && matchesBg(left)) { visited[left] = 1; isBg[left] = 1; queue[tail++] = left; }
+            if (!visited[right] && matchesBg(right)) { visited[right] = 1; isBg[right] = 1; queue[tail++] = right; }
           }
 
           while (head < tail) {
             const cur = queue[head++];
             const cx = cur % w;
             const cy = (cur - cx) / w;
-
-            if (cx > 0) {
-              const n = cur - 1;
-              if (!visited[n] && matchesBg(n)) {
-                visited[n] = 1;
-                isBg[n] = 1;
-                queue[tail++] = n;
-              }
-            }
-            if (cx < w - 1) {
-              const n = cur + 1;
-              if (!visited[n] && matchesBg(n)) {
-                visited[n] = 1;
-                isBg[n] = 1;
-                queue[tail++] = n;
-              }
-            }
-            if (cy > 0) {
-              const n = cur - w;
-              if (!visited[n] && matchesBg(n)) {
-                visited[n] = 1;
-                isBg[n] = 1;
-                queue[tail++] = n;
-              }
-            }
-            if (cy < h - 1) {
-              const n = cur + w;
-              if (!visited[n] && matchesBg(n)) {
-                visited[n] = 1;
-                isBg[n] = 1;
-                queue[tail++] = n;
-              }
-            }
+            if (cx > 0) { const n = cur - 1; if (!visited[n] && matchesBg(n)) { visited[n] = 1; isBg[n] = 1; queue[tail++] = n; } }
+            if (cx < w - 1) { const n = cur + 1; if (!visited[n] && matchesBg(n)) { visited[n] = 1; isBg[n] = 1; queue[tail++] = n; } }
+            if (cy > 0) { const n = cur - w; if (!visited[n] && matchesBg(n)) { visited[n] = 1; isBg[n] = 1; queue[tail++] = n; } }
+            if (cy < h - 1) { const n = cur + w; if (!visited[n] && matchesBg(n)) { visited[n] = 1; isBg[n] = 1; queue[tail++] = n; } }
           }
 
           let minX = w, minY = h, maxX = 0, maxY = 0;
@@ -155,14 +114,6 @@ function useCleanCharacterCutout(candidates: string[]) {
               if (isBg[p]) {
                 data[o + 3] = 0;
               } else {
-                let bgNeighbors = 0;
-                if (x > 0 && isBg[p - 1]) bgNeighbors++;
-                if (x < w - 1 && isBg[p + 1]) bgNeighbors++;
-                if (y > 0 && isBg[p - w]) bgNeighbors++;
-                if (y < h - 1 && isBg[p + w]) bgNeighbors++;
-                if (bgNeighbors > 0) {
-                  data[o + 3] = bgNeighbors >= 3 ? 95 : bgNeighbors === 2 ? 165 : 220;
-                }
                 if (x < minX) minX = x;
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
@@ -172,7 +123,7 @@ function useCleanCharacterCutout(candidates: string[]) {
           }
 
           ctx.putImageData(imageData, 0, 0);
-
+          let outUrl = "";
           if (maxX > minX && maxY > minY) {
             const cropW = maxX - minX + 1;
             const cropH = maxY - minY + 1;
@@ -182,25 +133,43 @@ function useCleanCharacterCutout(candidates: string[]) {
             const cCtx = cropped.getContext("2d");
             if (cCtx) {
               cCtx.drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-              setCutoutUrl(cropped.toDataURL("image/png"));
-              return;
+              outUrl = cropped.toDataURL("image/png");
             }
           }
-
-          setCutoutUrl(canvas.toDataURL("image/png"));
+          if (!outUrl) outUrl = canvas.toDataURL("image/png");
+          cutoutUrlMemoryCache.set(cacheKey, outUrl);
+          resolve(outUrl);
         } catch {
-          setCutoutUrl(src);
+          cutoutUrlMemoryCache.set(cacheKey, src);
+          resolve(src);
         }
       };
       img.onerror = tryLoad;
       img.src = src;
     };
-
     tryLoad();
+  });
+
+  cutoutPendingCache.set(cacheKey, task);
+  return task;
+}
+
+function useCleanCharacterCutout(candidates: string[]) {
+  const cacheKey = candidates.join("|");
+  const [cutoutUrl, setCutoutUrl] = useState<string | null>(() => cutoutUrlMemoryCache.get(cacheKey) || null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    computeCleanCutoutOnce(candidates).then((url) => {
+      if (cancelled) return;
+      if (url) setCutoutUrl(url);
+      else setFailed(true);
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cacheKey]);
 
   return { cutoutUrl, failed };
 }
@@ -276,7 +245,7 @@ export default function SageGuideOverlay({
   return (
     <>
       {backdrop && (
-        <div className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] transition-opacity" />
+        <div className="fixed inset-0 z-40 bg-slate-950/55 transition-opacity" />
       )}
 
       <div

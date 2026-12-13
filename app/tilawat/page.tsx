@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { HIZB_STARTS, JUZ_STARTS, PAGE_STARTS } from "@/lib/quran-divisions";
 import { useReaderPrefs } from "@/lib/reader-settings";
 import ReaderSettingsPanel from "@/components/ReaderSettingsPanel";
 import AiTafsirPanel from "@/components/AiTafsirPanel";
@@ -80,6 +81,75 @@ function normalizeArabicPersian(text: string): string {
     .replace(/ة/g, "ه")
     .replace(/[\u064B-\u065F\u0670]/g, "")
     .trim();
+}
+
+let localQuranVersesCache: ApiVerse[] | null = null;
+let localQuranIndexCache: Map<string, number> | null = null;
+
+function findDivisionNumber(startGlobals: number[], globalNum: number): number {
+  let res = 1;
+  for (let i = 0; i < startGlobals.length; i++) {
+    if (globalNum >= startGlobals[i]) res = i + 1;
+    else break;
+  }
+  return res;
+}
+
+async function loadVersesFromStaticBundle(
+  currentMode: NavMode,
+  params: { surah: number; page: number; juz: number; hizb: number }
+): Promise<ApiVerse[]> {
+  if (!localQuranVersesCache || !localQuranIndexCache) {
+    const res = await fetch("/offline-data/quran.json");
+    if (!res.ok) throw new Error("فایل آفلاین قرآن یافت نشد.");
+    const raw = await res.json();
+    const rawList: ApiVerse[] = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.verses)
+      ? raw.verses
+      : [];
+
+    const sorted = [...rawList].sort((a, b) => a.global_number - b.global_number);
+    const map = new Map<string, number>();
+    sorted.forEach((v, idx) => {
+      map.set(`${v.surah_number}:${v.ayah_number}`, idx);
+    });
+
+    const toGlobals = (starts: [number, number][]) =>
+      starts.map(([s, a]) => sorted[map.get(`${s}:${a}`) ?? 0]?.global_number ?? 1);
+
+    const pageGlobals = toGlobals(PAGE_STARTS);
+    const juzGlobals = toGlobals(JUZ_STARTS);
+    const hizbGlobals = toGlobals(HIZB_STARTS);
+
+    localQuranVersesCache = sorted.map((v) => ({
+      ...v,
+      page: v.page || findDivisionNumber(pageGlobals, v.global_number),
+      juz: v.juz || findDivisionNumber(juzGlobals, v.global_number),
+      hizb: v.hizb || findDivisionNumber(hizbGlobals, v.global_number),
+    }));
+    localQuranIndexCache = map;
+  }
+
+  const verses = localQuranVersesCache;
+  const indexMap = localQuranIndexCache;
+
+  const sliceByStarts = (starts: [number, number][], num: number): ApiVerse[] => {
+    const safe = Math.max(1, Math.min(starts.length, num));
+    const [sS, sA] = starts[safe - 1];
+    const startIdx = indexMap.get(`${sS}:${sA}`) ?? 0;
+    let endIdx = verses.length;
+    if (safe < starts.length) {
+      const [eS, eA] = starts[safe];
+      endIdx = indexMap.get(`${eS}:${eA}`) ?? verses.length;
+    }
+    return verses.slice(startIdx, endIdx);
+  };
+
+  if (currentMode === "page") return sliceByStarts(PAGE_STARTS, params.page);
+  if (currentMode === "juz") return sliceByStarts(JUZ_STARTS, params.juz);
+  if (currentMode === "hizb") return sliceByStarts(HIZB_STARTS, params.hizb);
+  return verses.filter((v) => v.surah_number === params.surah);
 }
 
 export default function TilawatPage() {
@@ -179,12 +249,33 @@ export default function TilawatPage() {
       else query = `mode=surah&surah=${params.surah}`;
 
       try {
-        const res = await fetch(`/api/verses/custom?${query}`, { cache: "no-store" });
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.message || "خطا در دریافت آیات.");
+        let loaded: ApiVerse[] = [];
+        try {
+          const ctrl = new AbortController();
+          const timeoutId = window.setTimeout(() => ctrl.abort(), 4000);
+          const res = await fetch(`/api/verses/custom?${query}`, {
+            cache: "no-store",
+            signal: ctrl.signal,
+          });
+          window.clearTimeout(timeoutId);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.success && Array.isArray(data.verses) && data.verses.length > 0) {
+              loaded = data.verses;
+            }
+          }
+        } catch {
+          // Fallback to static offline bundle
         }
-        const loaded: ApiVerse[] = data.verses || [];
+
+        if (loaded.length === 0) {
+          loaded = await loadVersesFromStaticBundle(currentMode, params);
+        }
+
+        if (loaded.length === 0) {
+          throw new Error("آیه‌ای برای این بخش یافت نشد.");
+        }
+
         setVerses(loaded);
 
         if (loaded.length > 0) {

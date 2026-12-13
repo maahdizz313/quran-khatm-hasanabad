@@ -2,10 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { MissionConfig } from "@/lib/safiran-missions";
 import { DEFAULT_RUN_MODIFIERS, pickThreeRandomBoons, type DailyChallengeInfo, type RunModifiers, type WaveBoon } from "@/lib/safiran/utopiaEngine";
 import { DefenderSvg } from "./SafiranArt";
@@ -291,29 +287,32 @@ export default function SafiranBattleField({
   const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
   const [sageAlert, setSageAlert] = useState<string | null>(null);
-  const triggerOneTimeSageAlert = useCallback((alertKey: string, text: string) => {
+  const triggerOneTimeSageAlert = useCallback((alertKey: string, text: string): boolean => {
     try {
       const raw = window.localStorage.getItem("noora_safiran_seen_alerts") || "[]";
       const seen: string[] = JSON.parse(raw);
-      if (seen.includes(alertKey)) return;
+      if (seen.includes(alertKey)) return false;
       window.localStorage.setItem("noora_safiran_seen_alerts", JSON.stringify([...seen, alertKey]));
     } catch {}
     setSageMinimized(false);
     setSageAlert(text);
+    return true;
   }, []);
 
   const [gameSpeed, setGameSpeed] = useState<1 | 2>(1);
   const gameSpeedRef = useRef<1 | 2>(1);
   const isSageBlocking = Boolean((coachStep > 0 || sageAlert) && !sageMinimized);
 
-  useEffect(() => {
-    simRef.current.paused = isSageBlocking;
-  }, [isSageBlocking]);
   const seenEnemyKindsRef = useRef<Record<string, boolean>>({});
   const [energy, setEnergy] = useState(startingSun);
   const [currentWave, setCurrentWave] = useState(1);
   const [gemsEarned, setGemsEarned] = useState(0);
   const [boonChoices, setBoonChoices] = useState<WaveBoon[] | null>(null);
+  const hasActiveModalRef = useRef<boolean>(false);
+  useEffect(() => {
+    hasActiveModalRef.current = Boolean(isSageBlocking || boonChoices || showStoryIntro);
+    simRef.current.paused = hasActiveModalRef.current;
+  }, [isSageBlocking, boonChoices, showStoryIntro]);
   const modifiersRef = useRef<RunModifiers>({ ...(cityModifiers || DEFAULT_RUN_MODIFIERS) });
   const [tentHp, setTentHp] = useState(100);
   const [score, setScore] = useState(initialScore);
@@ -328,16 +327,20 @@ export default function SafiranBattleField({
   const [defeatedCount, setDefeatedCount] = useState(0);
   const [ultimateCharge, setUltimateCharge] = useState(20);
   const [dangerAlert, setDangerAlert] = useState(false);
-  const [inspectedUnit, setInspectedUnit] = useState<{
-    id: string;
-    lane: number;
-    col: number;
-    type: DefenderType;
-    level: number;
-    hp: number;
-    maxHp: number;
+  const [upgradeHint, setUpgradeHint] = useState<{
+    text: string;
+    tone: "lack" | "max" | "done";
   } | null>(null);
-  const inspectedIdRef = useRef<string | null>(null);
+  const upgradeHintTimerRef = useRef<number | null>(null);
+  const showUpgradeHint = useCallback((text: string, tone: "lack" | "max" | "done", durationMs = 1500) => {
+    setUpgradeHint({ text, tone });
+    if (upgradeHintTimerRef.current) {
+      window.clearTimeout(upgradeHintTimerRef.current);
+    }
+    upgradeHintTimerRef.current = window.setTimeout(() => {
+      setUpgradeHint(null);
+    }, durationMs);
+  }, []);
 
   const mountRef = useRef<HTMLDivElement | null>(null);
   const threeContextRef = useRef<{
@@ -428,84 +431,139 @@ export default function SafiranBattleField({
     window.addEventListener("resize", checkOrientation);
     return () => window.removeEventListener("resize", checkOrientation);
   }, []);
+  const sharedShockwaveGeoRef = useRef<THREE.RingGeometry | null>(null);
+  const sharedParticleGeoRef = useRef<THREE.SphereGeometry | null>(null);
+  const shockwaveMatCacheRef = useRef<{ [color: number]: THREE.MeshBasicMaterial }>({});
+  const particleMatCacheRef = useRef<{ [color: number]: THREE.MeshBasicMaterial }>({});
+  const damageTexCacheRef = useRef<{ [key: string]: THREE.CanvasTexture }>({});
+  const damageSpriteMatCacheRef = useRef<{ [key: string]: THREE.SpriteMaterial }>({});
+  const damageTexKeysRef = useRef<string[]>([]);
+  const damagePopupsRef = useRef<{ sprite: THREE.Sprite; vy: number; life: number; maxLife: number }[]>([]);
+
   const spawnShockwaveRing = (wx: number, wy: number, wz: number, colorHex: number, maxScale = 2.4) => {
     const ctx3d = threeContextRef.current;
-    if (!ctx3d) return;
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.12, 0.24, 24),
-      new THREE.MeshBasicMaterial({
+    if (!ctx3d || simRef.current.shockwaves.length > 18) return;
+    if (!sharedShockwaveGeoRef.current) {
+      sharedShockwaveGeoRef.current = new THREE.RingGeometry(0.12, 0.24, 18);
+    }
+    const swCache = shockwaveMatCacheRef.current;
+    let swMat = swCache[colorHex];
+    if (!swMat) {
+      swMat = new THREE.MeshBasicMaterial({
         color: colorHex,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-      })
-    );
+      });
+      swCache[colorHex] = swMat;
+    }
+    const ring = new THREE.Mesh(sharedShockwaveGeoRef.current, swMat);
     ring.position.set(wx, wy, wz);
     ring.rotation.y = Math.PI / 2;
     ring.userData = { maxScale };
     ctx3d.scene.add(ring);
     simRef.current.shockwaves.push({
       life: 0,
-      maxLife: 0.34,
+      maxLife: 0.32,
       mesh: ring,
     });
   };
 
-  const damagePopups: { sprite: THREE.Sprite; vy: number; life: number; maxLife: number }[] = [];
-    const spawnDamagePopup = (wx: number, wy: number, wz: number, amount: number, isCrit = false) => {
-      if (amount <= 0) return;
-      const activeScene = threeContextRef.current?.scene;
-      if (!activeScene) return;
+  const getDamagePopupTexture = (amount: number, isCrit: boolean): THREE.CanvasTexture | null => {
+    const rounded = Math.round(amount);
+    const key = `${rounded}:${isCrit ? 1 : 0}`;
+    const cache = damageTexCacheRef.current;
+    const cached = cache[key];
+    if (cached) return cached;
 
-      const canvas = document.createElement("canvas");
-      canvas.width = 320;
-      canvas.height = 128;
-      const ctx2d = canvas.getContext("2d");
-      if (!ctx2d) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 64;
+    const ctx2d = canvas.getContext("2d");
+    if (!ctx2d) return null;
 
-      const label = `-${PERSIAN_DIGITS(Math.round(amount))}`;
-      ctx2d.font = "900 34px Tahoma, Arial, sans-serif";
-      ctx2d.textAlign = "center";
-      ctx2d.textBaseline = "middle";
-      ctx2d.lineWidth = 6;
-      ctx2d.strokeStyle = "rgba(15, 23, 42, 0.92)";
-      ctx2d.strokeText(label, 80, 32);
-      ctx2d.fillStyle = isCrit ? "#fde047" : "#ffffff";
-      ctx2d.fillText(label, 80, 32);
+    const label = `-${PERSIAN_DIGITS(rounded)}${isCrit ? "!" : ""}`;
+    ctx2d.font = isCrit ? "900 32px Tahoma, Arial, sans-serif" : "900 26px Tahoma, Arial, sans-serif";
+    ctx2d.textAlign = "center";
+    ctx2d.textBaseline = "middle";
+    ctx2d.lineWidth = 5;
+    ctx2d.strokeStyle = "rgba(15, 23, 42, 0.92)";
+    ctx2d.strokeText(label, 80, 32);
+    ctx2d.fillStyle = isCrit ? "#fde047" : "#ffffff";
+    ctx2d.fillText(label, 80, 32);
 
-      const tex = new THREE.CanvasTexture(canvas);
-      const mat = new THREE.SpriteMaterial({
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+
+    const keys = damageTexKeysRef.current;
+    if (keys.length >= 120) {
+      const oldestKey = keys.shift();
+      if (oldestKey && cache[oldestKey]) {
+        cache[oldestKey].dispose();
+        delete cache[oldestKey];
+      }
+    }
+    cache[key] = tex;
+    keys.push(key);
+    return tex;
+  };
+
+  const spawnDamagePopup = (wx: number, wy: number, wz: number, amount: number, isCrit = false) => {
+    if (amount <= 0 || damagePopupsRef.current.length > 24) return;
+    const activeScene = threeContextRef.current?.scene;
+    if (!activeScene) return;
+
+    const tex = getDamagePopupTexture(amount, isCrit);
+    if (!tex) return;
+
+    const matKey = `${Math.round(amount)}:${isCrit ? 1 : 0}`;
+    const spCache = damageSpriteMatCacheRef.current;
+    let mat = spCache[matKey];
+    if (!mat) {
+      mat = new THREE.SpriteMaterial({
         map: tex,
         transparent: true,
         depthTest: false,
+        depthWrite: false,
       });
-      const sprite = new THREE.Sprite(mat);
-      sprite.position.set(wx + (Math.random() - 0.5) * 0.22, wy, wz);
-      const scale = isCrit ? 1.15 : 0.9;
-      sprite.scale.set(scale, scale * 0.4, 1);
-      activeScene.add(sprite);
-      damagePopups.push({ sprite, vy: isCrit ? 1.45 : 1.15, life: 0, maxLife: 0.65 });
-    };
+      spCache[matKey] = mat;
+    }
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(wx + (Math.random() - 0.5) * 0.2, wy, wz);
+    const scale = isCrit ? 1.1 : 0.86;
+    sprite.scale.set(scale, scale * 0.4, 1);
+    activeScene.add(sprite);
+    damagePopupsRef.current.push({ sprite, vy: isCrit ? 1.4 : 1.1, life: 0, maxLife: 0.6 });
+  };
 
-    const spawn3DBurst = (wx: number, wy: number, wz: number, colorHex: number, count = 10) => {
+  const spawn3DBurst = (wx: number, wy: number, wz: number, colorHex: number, count = 8) => {
     const ctx3d = threeContextRef.current;
-    if (!ctx3d) return;
-    const geo = new THREE.SphereGeometry(0.065, 6, 6);
-    const matP = new THREE.MeshBasicMaterial({ color: colorHex });
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, matP);
+    if (!ctx3d || simRef.current.particles.length > 48) return;
+    if (!sharedParticleGeoRef.current) {
+      sharedParticleGeoRef.current = new THREE.SphereGeometry(0.065, 5, 5);
+    }
+    const matCache = particleMatCacheRef.current;
+    let matP = matCache[colorHex];
+    if (!matP) {
+      matP = new THREE.MeshBasicMaterial({ color: colorHex });
+      matCache[colorHex] = matP;
+    }
+    const safeCount = Math.min(8, count);
+    for (let i = 0; i < safeCount; i++) {
+      const m = new THREE.Mesh(sharedParticleGeoRef.current, matP);
       m.position.set(wx, wy, wz);
       ctx3d.scene.add(m);
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-      const spd = 1.2 + Math.random() * 2.2;
+      const ang = (Math.PI * 2 * i) / safeCount + Math.random() * 0.5;
+      const spd = 1.2 + Math.random() * 2.0;
       simRef.current.particles.push({
         vx: Math.cos(ang) * spd,
-        vy: 2.2 + Math.random() * 2.8,
+        vy: 2.1 + Math.random() * 2.4,
         vz: Math.sin(ang) * spd,
         life: 0,
-        maxLife: 0.45 + Math.random() * 0.25,
+        maxLife: 0.4 + Math.random() * 0.2,
         mesh: m,
       });
     }
@@ -525,13 +583,14 @@ export default function SafiranBattleField({
     camera.position.set(0.15, 3.85, 6.45);
     camera.lookAt(0.15, 0.95, -0.65);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const renderer = new THREE.WebGLRenderer({ antialias: dpr <= 1.25, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(1.25, dpr));
     renderer.setSize(w0, h0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = false;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -543,10 +602,10 @@ export default function SafiranBattleField({
 
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sunLight.position.set(-4, 11, 7);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
+    sunLight.castShadow = false;
+    sunLight.shadow.mapSize.width = 512;
     sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.mapSize.height = 512;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 30;
     const d = 7.5;
@@ -691,6 +750,28 @@ export default function SafiranBattleField({
       hoverTile: null,
     };
 
+    const syncViewportSize = () => {
+      const cw = Math.max(300, container.clientWidth);
+      const ch = Math.max(180, container.clientHeight);
+      const aspect = cw / ch;
+      camera.aspect = aspect;
+      if (aspect < 1.0) {
+        const zoomFactor = Math.max(1.0, 0.62 / Math.max(0.46, aspect));
+        camera.position.set(0.25, 6.2 * zoomFactor, 7.1 * zoomFactor);
+        camera.lookAt(0.25, 0.0, 0.45);
+      } else {
+        camera.position.set(0, 5.8, 6.9);
+        camera.lookAt(0.2, 0.1, 0.2);
+      }
+      camera.updateProjectionMatrix();
+      renderer.setSize(cw, ch);
+    };
+    syncViewportSize();
+    const resizeObserver = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => syncViewportSize())
+      : null;
+    resizeObserver?.observe(container);
+
     let animId = 0;
     let lastTime = performance.now();
 
@@ -699,25 +780,7 @@ export default function SafiranBattleField({
       lastTime = now;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
-      // تطبیق خودکار اندازه WebGL با کانتینر (حتی در حالت چرخیده موبایل)
-      const cw = Math.max(300, container.clientWidth);
-      const ch = Math.max(180, container.clientHeight);
-      if (renderer.domElement.width !== Math.floor(cw * renderer.getPixelRatio()) ||
-          renderer.domElement.height !== Math.floor(ch * renderer.getPixelRatio())) {
-        const aspect = cw / ch;
-        camera.aspect = aspect;
-        if (aspect < 1.0) {
-          // دور کردن دوربین در حالت عمودی گوشی تا خیمه عهد و مسیر کامل در کادر قرار گیرند
-          const zoomFactor = Math.max(1.0, 0.62 / Math.max(0.46, aspect));
-          camera.position.set(0.25, 6.2 * zoomFactor, 7.1 * zoomFactor);
-          camera.lookAt(0.25, 0.0, 0.45);
-        } else {
-          camera.position.set(0, 5.8, 6.9);
-          camera.lookAt(0.2, 0.1, 0.2);
-        }
-        camera.updateProjectionMatrix();
-        renderer.setSize(cw, ch);
-      }
+
 
       s.time += dt;
       if (s.screenShake > 0) s.screenShake = Math.max(0, s.screenShake - dt * 15);
@@ -744,6 +807,9 @@ export default function SafiranBattleField({
       }
 
       // ================= به‌روزرسانی منطق نبرد سه‌بعدی =================
+      if (s.paused && !hasActiveModalRef.current) {
+        s.paused = false;
+      }
       if (s.running && !s.paused) {
         s.passiveEnergyTimer += dt;
         if (s.passiveEnergyTimer >= 1.6) {
@@ -931,16 +997,19 @@ export default function SafiranBattleField({
               if (!seenEnemyKindsRef.current[kind]) {
                 seenEnemyKindsRef.current[kind] = true;
                 if (kind === "tardid") {
-                  s.paused = true;
-                  triggerOneTimeSageAlert("tardid", "مواظب باش! «وسوسه» خیلی تنده و مسیر عوض می‌کنه؛ «کتاب معرفت» جلوش رو می‌گیره!");
+                  if (triggerOneTimeSageAlert("tardid", "مواظب باش! «وسوسه» خیلی تنده و مسیر عوض می‌کنه؛ «کتاب معرفت» جلوش رو می‌گیره!")) {
+                    s.paused = true;
+                  }
                 } else if (kind === "naomidi") {
-                  s.paused = true;
-                  triggerOneTimeSageAlert("naomidi", "«غول ناامیدی» زره سنگی داره! «برق امید» سرعتش رو کم می‌کنه!");
+                  if (triggerOneTimeSageAlert("naomidi", "«غول ناامیدی» زره سنگی داره! «برق امید» سرعتش رو کم می‌کنه!")) {
+                    s.paused = true;
+                  }
                 } else if (kind === "boss") {
                   s.screenShake = 0.55;
                   safiranAudio.play("boom");
-                  s.paused = true;
-                  triggerOneTimeSageAlert("boss", "«هوای نفس» اومد! جلوش «سپر صبر» بذار و با «بمب ایثار» و «تقوا» مهارش کن!");
+                  if (triggerOneTimeSageAlert("boss", "«هوای نفس» اومد! جلوش «سپر صبر» بذار و با «بمب ایثار» و «تقوا» مهارش کن!")) {
+                    s.paused = true;
+                  }
                 }
               }
               s.enemies.push({
@@ -1075,8 +1144,6 @@ export default function SafiranBattleField({
 
             for (const tLane of targetLanes) {
               const pMesh = buildProjectile3DMesh(projColor);
-              const pLight = new THREE.PointLight(hexColor, projColor === "super" ? 2.4 : 1.5, 2.8);
-              pMesh.add(pLight);
               pMesh.position.set(colToWorldX(def.col) - 0.42, 0.46, laneToWorldZ(tLane));
               scene.add(pMesh);
 
@@ -1318,23 +1385,31 @@ export default function SafiranBattleField({
             );
             if (en.mesh && en.mesh.position.y < 0.135) en.mesh.position.y = 0.135;
 
-            // روشن شدن رنگی کل کاراکتر در لحظه برخورد تیر یا کند شدن با صاعقه
-            en.mesh.traverse((child) => {
-              if ((child as THREE.Mesh).isMesh) {
-                const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-                if (m && m.emissive) {
-                  if (en.hitFlash > 0) {
-                    m.emissive.setHex(en.hitColor);
-                    m.emissiveIntensity = Math.min(2.35, en.hitFlash * 10.5);
-                  } else if (en.slowTimer > 0) {
-                    m.emissive.setHex(0x0284c7);
-                    m.emissiveIntensity = 0.45;
-                  } else {
-                    m.emissiveIntensity = 0;
+            // به‌روزرسانی رنگ برخورد یا کندشدگی فقط هنگام تغییر وضعیت (جلوگیری از پیمایش تکراری در هر فریم)
+            const visualKey = en.hitFlash > 0
+              ? `hit:${en.hitColor}:${Math.round(en.hitFlash * 20)}`
+              : en.slowTimer > 0
+              ? "slow"
+              : "normal";
+            if (en.mesh.userData.lastVisualKey !== visualKey) {
+              en.mesh.userData.lastVisualKey = visualKey;
+              en.mesh.traverse((child) => {
+                if ((child as THREE.Mesh).isMesh) {
+                  const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+                  if (m && m.emissive) {
+                    if (en.hitFlash > 0) {
+                      m.emissive.setHex(en.hitColor);
+                      m.emissiveIntensity = Math.min(2.35, en.hitFlash * 10.5);
+                    } else if (en.slowTimer > 0) {
+                      m.emissive.setHex(0x0284c7);
+                      m.emissiveIntensity = 0.45;
+                    } else {
+                      m.emissiveIntensity = 0;
+                    }
                   }
                 }
-              }
-            });
+              });
+            }
           }
 
           if (en.x >= 100) {
@@ -1427,47 +1502,35 @@ export default function SafiranBattleField({
       }
 
       s.uiSyncTimer += dt;
-      if (s.uiSyncTimer >= 0.12) {
+      if (s.uiSyncTimer >= 0.16) {
         s.uiSyncTimer = 0;
-        setEnergy(Math.floor(s.energy));
-        setTentHp(Math.ceil(s.tentHp));
-        setScore(Math.floor(s.score));
-        setDefeatedCount(s.defeatedCount);
+        const nextEnergy = Math.floor(s.energy);
+        const nextTent = Math.ceil(s.tentHp);
+        const nextScore = Math.floor(s.score);
+        const nextUlt = Math.floor(s.ultimateCharge);
+        const nextDanger = s.enemies.some((e) => e.hp > 0 && e.x >= 76);
+
+        setEnergy((prev) => (prev === nextEnergy ? prev : nextEnergy));
+        setTentHp((prev) => (prev === nextTent ? prev : nextTent));
+        setScore((prev) => (prev === nextScore ? prev : nextScore));
+        setDefeatedCount((prev) => (prev === s.defeatedCount ? prev : s.defeatedCount));
         setCoachStep((prev) => {
           if (prev === 1 && s.energy > startingSun) return 2;
           if (prev === 2 && s.defenders.length >= 1) return 3;
           if (prev === 3 && (s.defenders.some((d) => d.level >= 2) || s.defeatedCount >= 1)) return 4;
           return prev;
         });
-        setUltimateCharge(Math.floor(s.ultimateCharge));
-        setDangerAlert(s.enemies.some((e) => e.hp > 0 && e.x >= 76));
-        if (inspectedIdRef.current) {
-          const foundDef = s.defenders.find((d) => d.id === inspectedIdRef.current && d.hp > 0);
-          if (foundDef) {
-            setInspectedUnit({
-              id: foundDef.id,
-              lane: foundDef.lane,
-              col: foundDef.col,
-              type: foundDef.type,
-              level: foundDef.level,
-              hp: Math.ceil(foundDef.hp),
-              maxHp: foundDef.maxHp,
-            });
-          } else {
-            inspectedIdRef.current = null;
-            setInspectedUnit(null);
-          }
-        }
+        setUltimateCharge((prev) => (prev === nextUlt ? prev : nextUlt));
+        setDangerAlert((prev) => (prev === nextDanger ? prev : nextDanger));
       }
 
-      for (let pIdx = damagePopups.length - 1; pIdx >= 0; pIdx--) {
-        const dp = damagePopups[pIdx];
+      const activePopups = damagePopupsRef.current;
+      for (let pIdx = activePopups.length - 1; pIdx >= 0; pIdx--) {
+        const dp = activePopups[pIdx];
         dp.life += dt;
         if (dp.life >= dp.maxLife) {
           scene.remove(dp.sprite);
-          dp.sprite.material.map?.dispose();
-          dp.sprite.material.dispose();
-          damagePopups.splice(pIdx, 1);
+          activePopups.splice(pIdx, 1);
         } else {
           dp.sprite.position.y += dp.vy * dt;
           dp.sprite.material.opacity = Math.max(0, 1 - dp.life / dp.maxLife);
@@ -1476,20 +1539,18 @@ export default function SafiranBattleField({
 
       camera.position.x = 0.25 + (s.screenShake > 0 ? (Math.random() - 0.5) * s.screenShake : 0);
       updateSanctuaryEnv3D(sacredEnv, s.time, dt);
-      if (!didSharpenTextures) {
-        didSharpenTextures = true;
-        sharpenTextures();
-      }
+
       renderer.render(scene, camera);
       animId = requestAnimationFrame(animate);
     };
 
     animId = requestAnimationFrame(animate);
     return () => {
+      resizeObserver?.disconnect();
       cancelAnimationFrame(animId);
       renderer.dispose();
     };
-  }, [mission, lanesCount, colsCount]);
+  }, [mission.id, lanesCount, colsCount]);
   // تبدیل دقیق لمس صفحه به مختصات نرمال‌شده سه‌بعدی (NDC) حتی وقتی صفحه روی گوشی ۹۰ درجه چرخیده است
   const raycastTileAtClient = (clientX: number, clientY: number) => {
     const container = mountRef.current;
@@ -1530,13 +1591,13 @@ export default function SafiranBattleField({
         if (s.energy >= upgradeCost) {
           s.energy -= upgradeCost;
           existing.level += 1;
-          existing.maxHp = Math.round(existing.maxHp * 1.4);
+          existing.maxHp = Math.round(existing.maxHp * 1.45);
           existing.hp = existing.maxHp;
           if (existing.mesh) {
             ctx3d.scene.remove(existing.mesh);
             const upgradedMesh = buildDefender3DMesh(existing.type, existing.level);
             upgradedMesh.position.set(colToWorldX(col), 0.05, laneToWorldZ(lane));
-            upgradedMesh.scale.setScalar(1 + (existing.level - 1) * 0.08);
+            upgradedMesh.scale.setScalar(1 + (existing.level - 1) * 0.09);
             const upHud = createUnitHudSprite(
               `${DEFENDER_CATALOG[existing.type].name} ★${PERSIAN_DIGITS(existing.level)}`,
               existing.hp,
@@ -1628,76 +1689,6 @@ export default function SafiranBattleField({
       window.removeEventListener("pointercancel", handleWindowPointerUp);
     };
   }, [draggingCard, lanesCount, colsCount]);
-
-  const upgradeDefenderById = (defId: string) => {
-    const s = simRef.current;
-    const ctx3d = threeContextRef.current;
-    if (!s.running || !ctx3d) return;
-
-    const existing = s.defenders.find((d) => d.id === defId && d.hp > 0);
-    if (!existing || existing.level >= 3 || existing.type === "isar") return;
-
-    const upgradeCost = Math.round(DEFENDER_CATALOG[existing.type].cost * 0.85 * existing.level);
-    if (s.energy < upgradeCost) return;
-
-    s.energy -= upgradeCost;
-    existing.level += 1;
-    existing.maxHp = Math.round(existing.maxHp * 1.4);
-    existing.hp = existing.maxHp;
-
-    if (existing.mesh) {
-      ctx3d.scene.remove(existing.mesh);
-      const upgradedMesh = buildDefender3DMesh(existing.type, existing.level);
-      upgradedMesh.position.set(colToWorldX(existing.col), 0.05, laneToWorldZ(existing.lane));
-      upgradedMesh.scale.setScalar(1 + (existing.level - 1) * 0.08);
-      const upHud = createUnitHudSprite(
-        `${DEFENDER_CATALOG[existing.type].name} ★${PERSIAN_DIGITS(existing.level)}`,
-        existing.hp,
-        existing.maxHp,
-        false
-      );
-      upHud.position.y = 1.24;
-      upgradedMesh.add(upHud);
-      existing.hudSprite = upHud;
-      ctx3d.scene.add(upgradedMesh);
-      existing.mesh = upgradedMesh;
-    }
-
-    spawn3DBurst(colToWorldX(existing.col), 0.55, laneToWorldZ(existing.lane), 0xfacc15, 18);
-    spawnShockwaveRing(colToWorldX(existing.col), 0.12, laneToWorldZ(existing.lane), 0xfde047, 2.6);
-    setEnergy(Math.floor(s.energy));
-    safiranAudio.play("upgrade");
-
-    setInspectedUnit({
-      id: existing.id,
-      lane: existing.lane,
-      col: existing.col,
-      type: existing.type,
-      level: existing.level,
-      hp: Math.ceil(existing.hp),
-      maxHp: existing.maxHp,
-    });
-  };
-
-  const recycleDefenderById = (defId: string) => {
-    const s = simRef.current;
-    const ctx3d = threeContextRef.current;
-    if (!s.running || !ctx3d) return;
-
-    const idx = s.defenders.findIndex((d) => d.id === defId);
-    if (idx === -1) return;
-
-    const existing = s.defenders[idx];
-    const refund = Math.round(DEFENDER_CATALOG[existing.type].cost * 0.7 * existing.level);
-    if (existing.mesh) ctx3d.scene.remove(existing.mesh);
-    s.defenders.splice(idx, 1);
-    s.energy = Math.min(650, s.energy + refund);
-    setEnergy(Math.floor(s.energy));
-    safiranAudio.play("place");
-
-    inspectedIdRef.current = null;
-    setInspectedUnit(null);
-  };
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const container = mountRef.current;
@@ -1801,28 +1792,56 @@ export default function SafiranBattleField({
 
     const existingAtTile = s.defenders.find((d) => d.lane === tile.lane && d.col === tile.col && d.hp > 0);
     if (existingAtTile) {
-      if (inspectedIdRef.current === existingAtTile.id) {
-        inspectedIdRef.current = null;
-        setInspectedUnit(null);
-      } else {
-        inspectedIdRef.current = existingAtTile.id;
-        setInspectedUnit({
-          id: existingAtTile.id,
-          lane: existingAtTile.lane,
-          col: existingAtTile.col,
-          type: existingAtTile.type,
-          level: existingAtTile.level,
-          hp: Math.ceil(existingAtTile.hp),
-          maxHp: existingAtTile.maxHp,
-        });
+      const spec = DEFENDER_CATALOG[existingAtTile.type];
+      if (existingAtTile.type === "isar" || existingAtTile.level >= 3) {
+        showUpgradeHint(`🌟 ${spec.name} در حداکثر سطح (${PERSIAN_DIGITS(existingAtTile.level)}) است`, "max", 1300);
         safiranAudio.play("place");
+        return;
       }
-      return;
-    }
 
-    if (inspectedIdRef.current) {
-      inspectedIdRef.current = null;
-      setInspectedUnit(null);
+      const upgradeCost = Math.round(spec.cost * 0.85 * existingAtTile.level);
+      if (s.energy < upgradeCost) {
+        showUpgradeHint(
+          `✨ برای ارتقای ${spec.name} به سطح ${PERSIAN_DIGITS(existingAtTile.level + 1)} به ${PERSIAN_DIGITS(upgradeCost)} انرژی نیاز داری`,
+          "lack",
+          1600
+        );
+        return;
+      }
+
+      s.energy -= upgradeCost;
+      existingAtTile.level += 1;
+      existingAtTile.maxHp = Math.round(existingAtTile.maxHp * 1.45);
+      existingAtTile.hp = existingAtTile.maxHp;
+
+      if (existingAtTile.mesh) {
+        ctx3d.scene.remove(existingAtTile.mesh);
+        const upgradedMesh = buildDefender3DMesh(existingAtTile.type, existingAtTile.level);
+        upgradedMesh.position.set(colToWorldX(existingAtTile.col), 0.05, laneToWorldZ(existingAtTile.lane));
+        upgradedMesh.scale.setScalar(1 + (existingAtTile.level - 1) * 0.09);
+        const upHud = createUnitHudSprite(
+          `${spec.name} ★${PERSIAN_DIGITS(existingAtTile.level)}`,
+          existingAtTile.hp,
+          existingAtTile.maxHp,
+          false
+        );
+        upHud.position.y = 1.24;
+        upgradedMesh.add(upHud);
+        existingAtTile.hudSprite = upHud;
+        ctx3d.scene.add(upgradedMesh);
+        existingAtTile.mesh = upgradedMesh;
+      }
+
+      spawn3DBurst(colToWorldX(existingAtTile.col), 0.55, laneToWorldZ(existingAtTile.lane), 0xfacc15, 14);
+      spawnShockwaveRing(colToWorldX(existingAtTile.col), 0.12, laneToWorldZ(existingAtTile.lane), 0x38bdf8, 2.6);
+      setEnergy(Math.floor(s.energy));
+      safiranAudio.play("upgrade");
+      showUpgradeHint(
+        `⬆️ ${spec.name} به سطح ${PERSIAN_DIGITS(existingAtTile.level)} ارتقا یافت!`,
+        "done",
+        1500
+      );
+      return;
     }
 
     placeOrUpgradeAtTile(tile.lane, tile.col, selectedCard);
@@ -2181,8 +2200,6 @@ export default function SafiranBattleField({
                       if (!canAfford) return;
                       e.preventDefault();
                       setRecycleMode(false);
-                      inspectedIdRef.current = null;
-                      setInspectedUnit(null);
                       setSelectedCard(key);
                       draggingCardRef.current = key;
                       setDraggingCard(key);
@@ -2238,97 +2255,20 @@ export default function SafiranBattleField({
               </div>
             )}
 
-            {inspectedUnit && (() => {
-              const spec = DEFENDER_CATALOG[inspectedUnit.type];
-              const isMaxLevel = inspectedUnit.level >= 3 || inspectedUnit.type === "isar";
-              const upCost = Math.round(spec.cost * 0.85 * inspectedUnit.level);
-              const canUpgrade = !isMaxLevel && energy >= upCost;
-              const refund = Math.round(spec.cost * 0.7 * inspectedUnit.level);
-              const hpPct = Math.max(0, Math.min(100, Math.round((inspectedUnit.hp / Math.max(1, inspectedUnit.maxHp)) * 100)));
-
-              return (
-                <div
-                  dir="rtl"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="absolute bottom-2.5 left-1/2 z-30 w-[92%] max-w-xs -translate-x-1/2 rounded-2xl border border-amber-400/75 bg-slate-900/95 p-2.5 text-white shadow-2xl backdrop-blur-md"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl border border-amber-300/30 bg-slate-800/90">
-                        <div className="scale-75">
-                          <DefenderSvg type={inspectedUnit.type} level={inspectedUnit.level} />
-                        </div>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-black text-amber-300">
-                            {spec.name}
-                          </span>
-                          <span className="shrink-0 rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-black text-amber-200">
-                            {`سطح ${PERSIAN_DIGITS(inspectedUnit.level)}`}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-700">
-                            <div
-                              style={{ width: `${hpPct}%` }}
-                              className="h-full rounded-full bg-emerald-400 transition-all"
-                            />
-                          </div>
-                          <span className="text-[9.5px] font-bold text-slate-300 tabular-nums">
-                            {`${PERSIAN_DIGITS(inspectedUnit.hp)}/${PERSIAN_DIGITS(inspectedUnit.maxHp)}`}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        inspectedIdRef.current = null;
-                        setInspectedUnit(null);
-                      }}
-                      className="rounded-lg bg-slate-800 px-2 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
-                    >
-                      {"✕"}
-                    </button>
-                  </div>
-
-                  <div className="mt-2 flex items-center gap-1.5">
-                    {inspectedUnit.type === "isar" ? (
-                      <div className="flex-1 rounded-xl border border-slate-700 bg-slate-800/80 py-1.5 text-center text-[10.5px] font-bold text-slate-300">
-                        {"واحد فداکار (تک‌سطح)"}
-                      </div>
-                    ) : isMaxLevel ? (
-                      <div className="flex-1 rounded-xl border border-amber-400/40 bg-amber-500/20 py-1.5 text-center text-[10.5px] font-black text-amber-300">
-                        {"🌟 حداکثر سطح (۳)"}
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!canUpgrade}
-                        onClick={() => upgradeDefenderById(inspectedUnit.id)}
-                        className={`flex-1 rounded-xl py-1.5 px-2 text-[10.5px] font-black transition ${
-                          canUpgrade
-                            ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md active:scale-95"
-                            : "bg-slate-800 text-slate-400 opacity-60"
-                        }`}
-                      >
-                        {`⬆️ ارتقا به سطح ${PERSIAN_DIGITS(inspectedUnit.level + 1)} (✨${PERSIAN_DIGITS(upCost)})`}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => recycleDefenderById(inspectedUnit.id)}
-                      className="rounded-xl border border-rose-400/40 bg-rose-600/25 px-2.5 py-1.5 text-[10.5px] font-black text-rose-200 transition hover:bg-rose-600/40 active:scale-95"
-                    >
-                      {`♻️ +✨${PERSIAN_DIGITS(refund)}`}
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
+            {upgradeHint && (
+              <div
+                dir="rtl"
+                className={`pointer-events-none absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1 text-[10.5px] sm:text-xs font-black shadow-lg transition-all ${
+                  upgradeHint.tone === "done"
+                    ? "border-amber-300 bg-emerald-600/95 text-white"
+                    : upgradeHint.tone === "max"
+                    ? "border-amber-300/80 bg-slate-900/90 text-amber-300"
+                    : "border-rose-300/80 bg-slate-900/90 text-amber-200"
+                }`}
+              >
+                {upgradeHint.text}
+              </div>
+            )}
           </div>
         </div>
 

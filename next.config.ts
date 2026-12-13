@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  reactStrictMode: false,
   async headers() {
     return [
       {
@@ -15,7 +16,6 @@ const nextConfig: NextConfig = {
   },
   /* config options here */
   experimental: {
-    agentFeedback: true,
   },
   cacheComponents: true,
   partialPrefetching: true,
