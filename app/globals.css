@@ -56,11 +56,57 @@
 }
 
 /* === NOORA THEME MODES START === */
+/* انیمیشن چرخش نرم خورشید و ماه هنگام لمس */
+@keyframes nooraSpinIcon {
+  0% {
+    transform: rotate(-180deg) scale(0.65);
+    opacity: 0.35;
+  }
+  65% {
+    transform: rotate(22deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.noora-icon-spin {
+  animation: nooraSpinIcon 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* تغییر نرم و تدریجی پالت رنگی در کل صفحه هنگام سوئیچ */
+html[data-theme-transitioning="true"],
+html[data-theme-transitioning="true"] body,
+html[data-theme-transitioning="true"] main,
+html[data-theme-transitioning="true"] section,
+html[data-theme-transitioning="true"] article,
+html[data-theme-transitioning="true"] header,
+html[data-theme-transitioning="true"] nav,
+html[data-theme-transitioning="true"] div,
+html[data-theme-transitioning="true"] button,
+html[data-theme-transitioning="true"] a,
+html[data-theme-transitioning="true"] input,
+html[data-theme-transitioning="true"] span,
+html[data-theme-transitioning="true"] p,
+html[data-theme-transitioning="true"] h1,
+html[data-theme-transitioning="true"] h2,
+html[data-theme-transitioning="true"] h3,
+html[data-theme-transitioning="true"] td,
+html[data-theme-transitioning="true"] th {
+  transition:
+    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
 html[data-theme="light"] .noora-theme-btn {
   background-color: #F7F3E8 !important;
-  border-color: rgba(6, 19, 30, 0.24) !important;
+  border-color: rgba(180, 83, 9, 0.38) !important;
   color: #B45309 !important;
-  box-shadow: 0 5px 16px rgba(6, 19, 30, 0.14) !important;
+  box-shadow: 0 6px 20px rgba(6, 19, 30, 0.15) !important;
 }
 
 html[data-theme="light"] .noora-icon-sun {
@@ -71,7 +117,7 @@ html[data-theme="light"] .noora-icon-moon {
   display: none !important;
 }
 
-/* پس‌زمینه اصلی کاغذی ملایم و کم‌نور (بدون سفیدی زننده) */
+/* پس‌زمینه اصلی کاغذی ملایم و کم‌نور در حالت روشن */
 html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: #EDE6D6 !important;
@@ -79,19 +125,26 @@ html[data-theme="light"] body {
   color: #06131E !important;
 }
 
-/* سطوح پایه صفحه */
 html[data-theme="light"] .bg-\[\#06131E\],
 html[data-theme="light"] .bg-\[\#090215\] {
   background-color: #EDE6D6 !important;
   background-image: none !important;
 }
 
-/* تمام کارت‌ها، پنل‌ها و گرادیان‌های تیره -> کرم نرم و خوانا */
+/* تمام کارت‌ها، پنل‌های تقویم، اوقات شرعی و گرادیان‌های تیره */
 html[data-theme="light"] .bg-\[\#0B1D2E\],
 html[data-theme="light"] [class*="bg-[#0B1D2E]"],
 html[data-theme="light"] [class*="bg-[#06131E]/"],
 html[data-theme="light"] [class*="bg-slate-9"],
+html[data-theme="light"] [class*="bg-slate-8"],
+html[data-theme="light"] [class*="bg-gray-9"],
+html[data-theme="light"] [class*="bg-gray-8"],
+html[data-theme="light"] [class*="bg-zinc-9"],
+html[data-theme="light"] [class*="bg-neutral-9"],
 html[data-theme="light"] [class*="bg-sky-9"],
+html[data-theme="light"] [class*="bg-indigo-9"],
+html[data-theme="light"] [class*="bg-emerald-950"],
+html[data-theme="light"] [class*="bg-amber-950"],
 html[data-theme="light"] [class*="from-[#0B1D2E]"],
 html[data-theme="light"] [class*="from-[#06131E]"],
 html[data-theme="light"] [class*="via-[#0B1D2E]"],
@@ -110,15 +163,21 @@ html[data-theme="light"] nav {
   border-color: rgba(6, 19, 30, 0.12) !important;
 }
 
-/* کادر جستجو، فیلدهای ورودی و دکمه‌های فرعی داخل کارت‌ها */
+/* سلول‌های داخلی تقویم، کادرهای اوقات شرعی و فیلدهای ورودی */
 html[data-theme="light"] input,
 html[data-theme="light"] textarea,
 html[data-theme="light"] select,
 html[data-theme="light"] [class*="bg-white/5"],
 html[data-theme="light"] [class*="bg-white/10"],
-html[data-theme="light"] [class*="bg-white/15"] {
+html[data-theme="light"] [class*="bg-white/15"],
+html[data-theme="light"] :not(.fixed) > [class*="bg-black/20"],
+html[data-theme="light"] :not(.fixed) > [class*="bg-black/30"],
+html[data-theme="light"] :not(.fixed) > [class*="bg-black/40"],
+html[data-theme="light"] [class*="bg-black/20"]:not(.fixed),
+html[data-theme="light"] [class*="bg-black/30"]:not(.fixed),
+html[data-theme="light"] [class*="bg-black/40"]:not(.fixed) {
   background-color: #E4DCC8 !important;
-  border-color: rgba(6, 19, 30, 0.16) !important;
+  border-color: rgba(6, 19, 30, 0.15) !important;
   color: #06131E !important;
 }
 
@@ -127,18 +186,35 @@ html[data-theme="light"] textarea::placeholder {
   color: rgba(6, 19, 30, 0.55) !important;
 }
 
-html[data-theme="light"] [class*="border-white/"] {
+html[data-theme="light"] [class*="border-white/"],
+html[data-theme="light"] [class*="border-slate-"],
+html[data-theme="light"] [class*="border-gray-"] {
   border-color: rgba(6, 19, 30, 0.14) !important;
 }
 
-/* رنگ متن‌های اصلی و فرعی */
+/* خوانایی کامل متن‌ها در تقویم و همه صفحات */
 html[data-theme="light"] [class*="text-white"],
 html[data-theme="light"] [class*="text-slate-"],
 html[data-theme="light"] [class*="text-gray-"],
 html[data-theme="light"] [class*="text-zinc-"],
 html[data-theme="light"] [class*="text-neutral-"],
-html[data-theme="light"] [class*="text-purple-"] {
+html[data-theme="light"] [class*="text-sky-"],
+html[data-theme="light"] [class*="text-blue-"],
+html[data-theme="light"] [class*="text-indigo-"],
+html[data-theme="light"] [class*="text-cyan-"] {
   color: #06131E !important;
+}
+
+/* روزهای تعطیل و مناسبت‌های تقویم */
+html[data-theme="light"] [class*="text-rose-"],
+html[data-theme="light"] [class*="text-red-"] {
+  color: #B91C1C !important;
+}
+
+html[data-theme="light"] [class*="bg-rose-500/"],
+html[data-theme="light"] [class*="bg-red-500/"] {
+  background-color: rgba(185, 28, 28, 0.11) !important;
+  border-color: rgba(185, 28, 28, 0.28) !important;
 }
 
 /* حفظ متن روشن در کارت‌های اختصاصی یادمان شهدا */
@@ -163,11 +239,15 @@ html[data-theme="light"] .bg-rose-600 * {
 }
 
 /* رنگ‌های تأکیدی طلایی و سبز زمردی متعادل روی زمینه کرم */
-html[data-theme="light"] [class*="text-amber-"] {
+html[data-theme="light"] [class*="text-amber-"],
+html[data-theme="light"] [class*="text-yellow-"],
+html[data-theme="light"] [class*="text-orange-"] {
   color: #B45309 !important;
 }
 
-html[data-theme="light"] [class*="text-emerald-"] {
+html[data-theme="light"] [class*="text-emerald-"],
+html[data-theme="light"] [class*="text-teal-"],
+html[data-theme="light"] [class*="text-green-"] {
   color: #047857 !important;
 }
 

@@ -1,4 +1,4 @@
-:HL["/next-assets/static/chunks/2t-altudqy1qo.css","style"]
+:HL["/next-assets/static/chunks/1897dk5z2ljqx.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"shohada","h":96,"c":"$Q2"}]]
-0:{"b":"5WTuPIdr2n_H7tm5F88xE","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"vLWGfhXt3BLxDRA4_yey4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
