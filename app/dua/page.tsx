@@ -577,7 +577,7 @@ export default function DuaPage() {
             </p>
           </div>
         ) : loadError ? (
-          <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-4 text-center text-xs text-red-200">
+          <div className="rounded-2xl border border-red-500/40 bg-[#0B1D2E]/60 p-4 text-center text-xs text-red-200">
             {loadError}
           </div>
         ) : activeDua.sections.length === 0 ? (

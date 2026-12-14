@@ -52,7 +52,7 @@ export default function MartyrOnlineImg({
   if (isOffline || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-1 bg-stone-900/90 p-2 text-center text-amber-500 ${className || ""}`}
+        className={`flex flex-col items-center justify-center gap-1 bg-[#0B1D2E]/90 p-2 text-center text-amber-500 ${className || ""}`}
       >
         <span className="text-2xl">📡</span>
         <span className="text-[10px] font-bold leading-4">

@@ -134,7 +134,7 @@ const FEATURE_CARDS = [
     title: "یادمان ۱۴ شهید",
     subtitle: "زندگینامه، پلاک و وصیت‌نامه",
     border: "border-amber-500/35",
-    gradient: "from-rose-950/60 to-[#0B1D2E]",
+    gradient: "from-[#0B1D2E]/60 to-[#0B1D2E]",
     accent: "text-amber-500",
     hasDogTag: true,
   },

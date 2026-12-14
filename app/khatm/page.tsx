@@ -422,7 +422,7 @@ export default function KhatmPage() {
                       onClick={() => setShowTranslation((prev) => !prev)}
                       className={`rounded-xl border py-2.5 text-xs font-extrabold transition ${
                         showTranslation
-                          ? "border-amber-500/70 bg-pink-950/70 text-white"
+                          ? "border-amber-500/70 bg-[#0B1D2E]/70 text-white"
                           : "border-amber-500/30 bg-[#06131E]/70 text-slate-200"
                       }`}
                     >
@@ -463,7 +463,7 @@ export default function KhatmPage() {
                     <button
                       type="button"
                       onClick={toggleTranslationAudio}
-                      className="rounded-xl border border-amber-500/35 bg-pink-950/60 px-3.5 py-1.5 text-xs font-bold text-amber-100"
+                      className="rounded-xl border border-amber-500/35 bg-[#0B1D2E]/60 px-3.5 py-1.5 text-xs font-bold text-amber-100"
                     >
                       {isPlayingTranslation ? "توقف صوت ترجمه ⏸️" : "پخش صوت ترجمه 🔊"}
                     </button>
@@ -474,7 +474,7 @@ export default function KhatmPage() {
           ) : null}
 
           {error && (
-            <p className="rounded-xl border border-red-500/40 bg-red-950/60 p-2.5 text-center text-xs text-red-200">
+            <p className="rounded-xl border border-red-500/40 bg-[#0B1D2E]/60 p-2.5 text-center text-xs text-red-200">
               {error}
             </p>
           )}

@@ -224,7 +224,7 @@ export default function AiTafsirPanel({
                   </div>
                 </div>
               ) : error ? (
-                <div className="rounded-2xl border border-amber-500/35 bg-rose-950/40 p-3.5 text-center">
+                <div className="rounded-2xl border border-amber-500/35 bg-[#0B1D2E]/40 p-3.5 text-center">
                   <p className="text-xs font-medium text-amber-500">{error}</p>
                   <button
                     type="button"
@@ -284,7 +284,7 @@ export default function AiTafsirPanel({
               )}
 
               {askError && (
-                <p className="mt-3 rounded-xl border border-amber-500/35 bg-rose-950/45 p-2.5 text-center text-xs text-amber-500">
+                <p className="mt-3 rounded-xl border border-amber-500/35 bg-[#0B1D2E]/45 p-2.5 text-center text-xs text-amber-500">
                   {askError}
                 </p>
               )}

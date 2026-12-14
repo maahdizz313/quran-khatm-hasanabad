@@ -381,7 +381,7 @@ export default function AwqatPage() {
               <div
                 className={`rounded-2xl border p-2.5 space-y-1.5 transition-all ${
                   calendarInfo.isHoliday
-                    ? "border-red-400/45 bg-red-950/35"
+                    ? "border-red-400/45 bg-[#0B1D2E]/35"
                     : "border-amber-500/30 bg-black/45"
                 }`}
               >
@@ -411,8 +411,8 @@ export default function AwqatPage() {
                   <div
                     className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold leading-snug ${
                       calendarInfo.isHoliday
-                        ? "border-red-400/40 bg-red-900/30 text-red-100"
-                        : "border-amber-500/30 bg-pink-950/35 text-amber-100"
+                        ? "border-red-400/40 bg-[#0B1D2E]/30 text-red-100"
+                        : "border-amber-500/30 bg-[#0B1D2E]/35 text-amber-100"
                     }`}
                   >
                     {"\u2728"} {calendarInfo.occasionText}
@@ -427,7 +427,7 @@ export default function AwqatPage() {
                   <Link
                     key={`${ev.martyr.id}-${ev.type}`}
                     href={`/shohada?martyr=${ev.martyr.id}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-rose-950/45 px-2.5 py-1.5 text-[11px] font-extrabold text-rose-100 transition hover:border-amber-500"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-[#0B1D2E]/45 px-2.5 py-1.5 text-[11px] font-extrabold text-rose-100 transition hover:border-amber-500"
                   >
                     <span className="truncate">
                       {"\uD83C\uDF37 \u0633\u0627\u0644\u0631\u0648\u0632"} {ev.type === "birth" ? "\u0648\u0644\u0627\u062F\u062A" : "\u0634\u0647\u0627\u062F\u062A"}{" "}

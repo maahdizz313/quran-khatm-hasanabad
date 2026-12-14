@@ -1050,7 +1050,7 @@ export default function TilawatPage() {
             </p>
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-4 text-center text-xs text-red-200">
+          <div className="rounded-2xl border border-red-500/40 bg-[#0B1D2E]/60 p-4 text-center text-xs text-red-200">
             {error}
           </div>
         ) : (
@@ -1153,7 +1153,7 @@ export default function TilawatPage() {
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
                                 isPlayingThis
                                   ? "bg-emerald-500/25 text-emerald-500 border border-emerald-500/40"
-                                  : readerPrefs.isLight ? "bg-stone-900/[0.06] text-stone-700 hover:bg-stone-900/12 hover:text-stone-950" : "bg-white/[0.04] text-slate-200/75 hover:bg-white/10 hover:text-white"
+                                  : readerPrefs.isLight ? "bg-[#0B1D2E]/[0.06] text-stone-700 hover:bg-[#0B1D2E]/12 hover:text-stone-950" : "bg-white/[0.04] text-slate-200/75 hover:bg-white/10 hover:text-white"
                               }`}
                             >
                               <span>{isPlayingThis ? "\u23F8" : "\uD83D\uDD0A"}</span>
