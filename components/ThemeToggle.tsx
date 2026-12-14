@@ -52,6 +52,16 @@ export default function ThemeToggle() {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const clean = (pathname || "").replace(/\/+$/, "");
+    if (clean === "/shohada" || clean.startsWith("/shohada/")) {
+      document.documentElement.dataset.routeShohada = "true";
+    } else {
+      delete document.documentElement.dataset.routeShohada;
+    }
+  }, [pathname]);
+
   // نمایش دکمه تغییر پوسته فقط در صفحه اصلی
   const cleanPath = (pathname || "").replace(/\/+$/, "");
   if (cleanPath !== "") {
