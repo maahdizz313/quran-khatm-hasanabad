@@ -192,7 +192,7 @@ export default function AiTafsirPanel({
         className={isOpen ? "" : "pointer-events-none"}
       >
         <div className="overflow-hidden">
-          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-[#0e142e]/95 via-[#160b2e]/95 to-[#1b0933]/95 p-4 sm:p-5 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl">
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-[#0B1D2E]/95 via-[#0B1D2E]/95 to-[#0B1D2E]/95 p-4 sm:p-5 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl">
             <div className="relative z-10 mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">

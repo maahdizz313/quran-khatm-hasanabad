@@ -76,7 +76,7 @@ export default function SadaghahPage() {
         {/* کارت اصلی واریز: کارت به کارت + درگاه پرداخت */}
         <section className="rounded-3xl border border-emerald-500/25 bg-[#06131E]/95 p-4 shadow-xl space-y-3.5">
           {/* بخش ۱: کارت به کارت با کپی سریع */}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#1d103d] to-[#110726] p-4 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-4 space-y-2.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-black text-emerald-500">مرکز نیکوکاری شهیدان</span>
               <span className="rounded-md bg-white/5 px-2 py-0.5 font-bold text-slate-200/75">

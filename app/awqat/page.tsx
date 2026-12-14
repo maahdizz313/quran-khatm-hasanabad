@@ -442,7 +442,7 @@ export default function AwqatPage() {
 
           {/* کارت فشرده اوقات شرعی */}
           {prayerTimes && (
-            <section className="lg:col-span-5 rounded-3xl border border-amber-500/35 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-3.5 sm:p-4 shadow-xl space-y-3">
+            <section className="lg:col-span-5 rounded-3xl border border-amber-500/35 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-3.5 sm:p-4 shadow-xl space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold text-slate-200/80">

@@ -72,7 +72,7 @@ export const READER_PALETTES: ReaderPalette[] = [
     id: "day",
     name: "سپیدِ روز",
     pageBgColor: "#F1F5F9",
-    bgColor: "#FFFFFF",
+    bgColor: "#F7F3E8",
     arabicColor: "#0F172A",
     translationColor: "#334155",
     accentColor: "#B45309",

@@ -220,7 +220,7 @@ export default function DuaPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={"\u062C\u0633\u062A\u062C\u0648\u06CC \u062F\u0639\u0627 \u06CC\u0627 \u0632\u06CC\u0627\u0631\u062A..."}
-                className="w-full rounded-xl border border-emerald-500/25 bg-[#1a0d36] px-3.5 py-2 text-xs font-bold text-white placeholder:text-amber-500/45 outline-none focus:border-emerald-500"
+                className="w-full rounded-xl border border-emerald-500/25 bg-[#0B1D2E] px-3.5 py-2 text-xs font-bold text-white placeholder:text-amber-500/45 outline-none focus:border-emerald-500"
               />
               {searchQuery && (
                 <button
@@ -246,7 +246,7 @@ export default function DuaPage() {
                 key={dua.id}
                 type="button"
                 onClick={() => void openDuaReader(dua)}
-                className="group flex flex-col justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-3 text-right shadow-sm transition hover:border-emerald-500/55 hover:bg-[#221247] active:scale-[0.97]"
+                className="group flex flex-col justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-3 text-right shadow-sm transition hover:border-emerald-500/55 hover:bg-[#0B1D2E] active:scale-[0.97]"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs">
@@ -553,7 +553,7 @@ export default function DuaPage() {
 
       <main className="mx-auto max-w-2xl lg:max-w-5xl px-3.5 pt-2 sm:px-6 space-y-4">
         {/* کارت عنوان و پخش صوتی دعا */}
-        <div className="rounded-3xl border border-amber-500/25 bg-gradient-to-b from-[#180c33] to-[#110724] p-4 sm:p-5 shadow-lg space-y-3">
+        <div className="rounded-3xl border border-amber-500/25 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-4 sm:p-5 shadow-lg space-y-3">
           <div className="text-center">
             <h1 className="text-base sm:text-xl font-black text-amber-500 leading-snug">
               {activeDua.title}

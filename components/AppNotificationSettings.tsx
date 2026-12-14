@@ -108,7 +108,7 @@ export default function AppNotificationSettings() {
   };
 
   return (
-    <section dir="rtl" className="mx-auto my-6 max-w-2xl rounded-3xl border border-amber-500/30 bg-[#130729]/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+    <section dir="rtl" className="mx-auto my-6 max-w-2xl rounded-3xl border border-amber-500/30 bg-[#0B1D2E]/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
         <div>
           <h2 className="text-lg font-black text-amber-500">🔔 تنظیمات تقویم نوار بالا و اعلان‌ها</h2>

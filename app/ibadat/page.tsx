@@ -243,8 +243,8 @@ export default function IbadatPage() {
             aria-label={isCompleted ? "ذکر تکمیل شد" : "ثبت یک ذکر"}
             className={`flex-1 w-full rounded-[32px] border-2 p-6 flex flex-col items-center justify-between transition-all duration-200 ${
               isCompleted
-                ? "cursor-default border-emerald-500/75 bg-gradient-to-b from-emerald-950/80 via-[#102624] to-[#0a1817] shadow-[0_0_35px_rgba(16,185,129,0.28)]"
-                : "cursor-pointer border-amber-500/35 bg-gradient-to-b from-[#1a0d38] via-[#06131E] to-[#0d051d] shadow-[0_0_30px_rgba(168,85,247,0.22)] active:scale-[0.985] active:border-amber-500/70"
+                ? "cursor-default border-emerald-500/75 bg-gradient-to-b from-emerald-950/80 via-[#0B1D2E] to-[#06131E] shadow-[0_0_35px_rgba(16,185,129,0.28)]"
+                : "cursor-pointer border-amber-500/35 bg-gradient-to-b from-[#0B1D2E] via-[#06131E] to-[#06131E] shadow-[0_0_30px_rgba(168,85,247,0.22)] active:scale-[0.985] active:border-amber-500/70"
             }`}
           >
             {/* نوار پیشرفت بالا */}
@@ -368,7 +368,7 @@ export default function IbadatPage() {
                     className={`truncate rounded-xl border px-2 py-2.5 text-[11px] font-black transition active:scale-95 ${
                       active
                         ? "border-amber-500 bg-amber-500/20 text-amber-500 shadow-sm"
-                        : "border-white/10 bg-[#1a0d36] text-slate-200/85 hover:border-white/25 hover:text-white"
+                        : "border-white/10 bg-[#0B1D2E] text-slate-200/85 hover:border-white/25 hover:text-white"
                     }`}
                   >
                     {preset.shortLabel}
@@ -466,7 +466,7 @@ export default function IbadatPage() {
 
         {/* نمایش سابقه اذکار تکمیل‌شده (آماده اتصال به Supabase) */}
         {history.length > 0 && (
-          <div className="rounded-3xl border border-white/10 bg-[#120826]/90 p-4 space-y-2.5">
+          <div className="rounded-3xl border border-white/10 bg-[#0B1D2E]/90 p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-emerald-500">
                 📜 سابقه اذکار اخیر ({PERSIAN_DIGITS(history.length)})

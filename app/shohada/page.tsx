@@ -542,8 +542,7 @@ function ShohadaContent() {
   };
 
   return (
-    <div
-      dir="rtl"
+    <div data-shohada-theme="true" dir="rtl"
       lang="fa"
       className="relative min-h-screen overflow-x-hidden bg-gradient-to-b from-[#61523b] via-[#524532] to-[#3f3526] text-stone-100 antialiased selection:bg-[#239f40] selection:text-white"
     >

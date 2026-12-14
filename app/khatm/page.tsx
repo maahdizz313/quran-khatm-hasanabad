@@ -306,7 +306,7 @@ export default function KhatmPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* کارت آمار ختم */}
-        <section className="lg:col-span-4 rounded-3xl border border-amber-500/35 bg-gradient-to-br from-[#210f45] to-[#06131E] p-5 shadow-xl space-y-4">
+        <section className="lg:col-span-4 rounded-3xl border border-amber-500/35 bg-gradient-to-br from-[#0B1D2E] to-[#06131E] p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-base sm:text-lg font-black text-white">

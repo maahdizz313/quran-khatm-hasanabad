@@ -16,7 +16,7 @@ export function applyNooraTheme(mode: NooraThemeMode, broadcast = true) {
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute("content", mode === "light" ? "#FFFDF8" : "#06131E");
+    metaTheme.setAttribute("content", mode === "light" ? "#EDE6D6" : "#06131E");
   }
 
   if (broadcast) {
@@ -55,10 +55,14 @@ export default function ThemeToggle() {
       data-no-theme-invert="true"
       aria-label={mode === "light" ? "حالت روشن (تغییر به تاریک)" : "حالت تاریک (تغییر به روشن)"}
       title={mode === "light" ? "حالت روشن" : "حالت تاریک"}
-      style={{ position: "fixed", bottom: "84px", left: "14px", zIndex: 9995 }}
+      style={{
+        position: "fixed",
+        bottom: "calc(78px + env(safe-area-inset-bottom, 0px))",
+        left: "14px",
+        zIndex: 9995,
+      }}
       className="noora-theme-btn flex h-9 w-9 items-center justify-center rounded-full border border-amber-500/55 bg-[#06131E]/95 text-amber-400 shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-90"
     >
-      {/* آیکون خورشید (حالت روشن) */}
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -79,7 +83,6 @@ export default function ThemeToggle() {
         <line x1="17.3" y1="6.7" x2="19.07" y2="4.93" />
       </svg>
 
-      {/* آیکون ماه (حالت تاریک) */}
       <svg
         viewBox="0 0 24 24"
         fill="currentColor"

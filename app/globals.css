@@ -32,7 +32,7 @@
 @layer base {
   body {
     background-color: #06131E !important;
-    color: #f3e8ff !important;
+    color: #F8FAFC !important;
     font-family: "VazirmatnLocal", "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif !important;
   }
 }
@@ -57,10 +57,10 @@
 
 /* === NOORA THEME MODES START === */
 html[data-theme="light"] .noora-theme-btn {
-  background-color: #FFFFFF !important;
-  border-color: rgba(6, 19, 30, 0.22) !important;
+  background-color: #F7F3E8 !important;
+  border-color: rgba(6, 19, 30, 0.24) !important;
   color: #B45309 !important;
-  box-shadow: 0 6px 18px rgba(6, 19, 30, 0.14) !important;
+  box-shadow: 0 5px 16px rgba(6, 19, 30, 0.14) !important;
 }
 
 html[data-theme="light"] .noora-icon-sun {
@@ -71,75 +71,67 @@ html[data-theme="light"] .noora-icon-moon {
   display: none !important;
 }
 
-/* پس‌زمینه اصلی صفحه در حالت روشن */
+/* پس‌زمینه اصلی کاغذی ملایم و کم‌نور (بدون سفیدی زننده) */
 html[data-theme="light"],
 html[data-theme="light"] body {
-  background-color: #FFFDF8 !important;
+  background-color: #EDE6D6 !important;
   background-image: none !important;
   color: #06131E !important;
 }
 
-/* تبدیل تمام پس‌زمینه‌های سرمه‌ای/تیره و گرادیان‌های تیره به سطوح روشن و تمیز */
+/* سطوح پایه صفحه */
 html[data-theme="light"] .bg-\[\#06131E\],
-html[data-theme="light"] .bg-\[\#090215\],
+html[data-theme="light"] .bg-\[\#090215\] {
+  background-color: #EDE6D6 !important;
+  background-image: none !important;
+}
+
+/* تمام کارت‌ها، پنل‌ها و گرادیان‌های تیره -> کرم نرم و خوانا */
 html[data-theme="light"] .bg-\[\#0B1D2E\],
-html[data-theme="light"] .bg-\[\#0D2338\] {
-  background-color: #FFFDF8 !important;
-  background-image: none !important;
-}
-
+html[data-theme="light"] [class*="bg-[#0B1D2E]"],
 html[data-theme="light"] [class*="bg-[#06131E]/"],
-html[data-theme="light"] [class*="bg-[#090215]/"],
-html[data-theme="light"] [class*="bg-[#0B1D2E]/"],
-html[data-theme="light"] [class*="bg-[#0D2338]/"],
-html[data-theme="light"] [class*="bg-slate-950"],
-html[data-theme="light"] [class*="bg-slate-900"],
-html[data-theme="light"] [class*="bg-sky-950"],
-html[data-theme="light"] [class*="bg-purple-950"] {
-  background-color: #FFFFFF !important;
-  background-image: none !important;
-  box-shadow: 0 6px 22px rgba(6, 19, 30, 0.06) !important;
-}
-
-/* حذف گرادیان‌های تیره روی کارت‌های بخش‌های سامانه و کارت ختم قرآن */
+html[data-theme="light"] [class*="bg-slate-9"],
+html[data-theme="light"] [class*="bg-sky-9"],
+html[data-theme="light"] [class*="from-[#0B1D2E]"],
 html[data-theme="light"] [class*="from-[#06131E]"],
-html[data-theme="light"] [class*="from-[#090215]"],
-html[data-theme="light"] [class*="via-[#06131E]"],
-html[data-theme="light"] [class*="to-[#06131E]"],
-html[data-theme="light"] [class*="from-slate-9"],
-html[data-theme="light"] [class*="from-sky-9"],
-html[data-theme="light"] [class*="from-purple-9"],
-html[data-theme="light"] [class*="from-indigo-9"] {
-  background-color: #FFFFFF !important;
-  background-image: linear-gradient(135deg, #FFFFFF 0%, #FFFBF0 100%) !important;
-  border-color: rgba(6, 19, 30, 0.12) !important;
-  box-shadow: 0 6px 20px rgba(6, 19, 30, 0.06) !important;
+html[data-theme="light"] [class*="via-[#0B1D2E]"],
+html[data-theme="light"] [class*="to-[#0B1D2E]"],
+html[data-theme="light"] [class*="to-[#06131E]"] {
+  background-color: #F7F3E8 !important;
+  background-image: none !important;
+  border-color: rgba(6, 19, 30, 0.14) !important;
+  box-shadow: 0 4px 16px rgba(6, 19, 30, 0.06) !important;
 }
 
-/* نوار بالای صفحه و دکمه‌های ناوبری */
+/* نوار بالا و نوار ناوبری پایین */
 html[data-theme="light"] header,
 html[data-theme="light"] nav {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-color: rgba(6, 19, 30, 0.1) !important;
+  background-color: rgba(247, 243, 232, 0.96) !important;
+  border-color: rgba(6, 19, 30, 0.12) !important;
 }
 
-html[data-theme="light"] [class*="bg-white/5"] {
-  background-color: rgba(6, 19, 30, 0.04) !important;
-}
-
-html[data-theme="light"] [class*="bg-white/10"] {
-  background-color: rgba(6, 19, 30, 0.07) !important;
-}
-
+/* کادر جستجو، فیلدهای ورودی و دکمه‌های فرعی داخل کارت‌ها */
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select,
+html[data-theme="light"] [class*="bg-white/5"],
+html[data-theme="light"] [class*="bg-white/10"],
 html[data-theme="light"] [class*="bg-white/15"] {
-  background-color: rgba(6, 19, 30, 0.11) !important;
+  background-color: #E4DCC8 !important;
+  border-color: rgba(6, 19, 30, 0.16) !important;
+  color: #06131E !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: rgba(6, 19, 30, 0.55) !important;
 }
 
 html[data-theme="light"] [class*="border-white/"] {
-  border-color: rgba(6, 19, 30, 0.13) !important;
+  border-color: rgba(6, 19, 30, 0.14) !important;
 }
 
-/* خوانایی کامل تمام متن‌های اصلی و فرعی در حالت روشن */
+/* رنگ متن‌های اصلی و فرعی */
 html[data-theme="light"] [class*="text-white"],
 html[data-theme="light"] [class*="text-slate-"],
 html[data-theme="light"] [class*="text-gray-"],
@@ -147,6 +139,11 @@ html[data-theme="light"] [class*="text-zinc-"],
 html[data-theme="light"] [class*="text-neutral-"],
 html[data-theme="light"] [class*="text-purple-"] {
   color: #06131E !important;
+}
+
+/* حفظ متن روشن در کارت‌های اختصاصی یادمان شهدا */
+html[data-theme="light"] [data-shohada-theme="true"] [class*="text-white"] {
+  color: #FFFFFF !important;
 }
 
 /* حفظ رنگ متن سفید روی دکمه‌های رنگی توپر */
@@ -165,7 +162,7 @@ html[data-theme="light"] .bg-rose-600 * {
   color: #FFFFFF !important;
 }
 
-/* رنگ‌های تأکیدی طلایی و سبز زمردی با کنتراست بالا روی زمینه روشن */
+/* رنگ‌های تأکیدی طلایی و سبز زمردی متعادل روی زمینه کرم */
 html[data-theme="light"] [class*="text-amber-"] {
   color: #B45309 !important;
 }
@@ -175,11 +172,11 @@ html[data-theme="light"] [class*="text-emerald-"] {
 }
 
 html[data-theme="light"] [class*="bg-amber-500/"] {
-  background-color: rgba(245, 158, 11, 0.14) !important;
+  background-color: rgba(180, 83, 9, 0.14) !important;
 }
 
 html[data-theme="light"] [class*="bg-emerald-500/"] {
-  background-color: rgba(16, 185, 129, 0.14) !important;
+  background-color: rgba(4, 120, 87, 0.14) !important;
 }
 
 html[data-theme="light"] [class*="border-amber-"] {

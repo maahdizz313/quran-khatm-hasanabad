@@ -505,7 +505,7 @@ export default function TilawatPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={"\u062C\u0633\u062A\u062C\u0648\u06CC \u0633\u0648\u0631\u0647..."}
-                className="w-full rounded-xl border border-white/15 bg-[#160a2e] px-3.5 py-2 text-xs sm:text-sm font-bold text-white placeholder:text-amber-500/45 outline-none focus:border-amber-500/60"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1D2E] px-3.5 py-2 text-xs sm:text-sm font-bold text-white placeholder:text-amber-500/45 outline-none focus:border-amber-500/60"
               />
               {searchQuery && (
                 <button
@@ -662,7 +662,7 @@ export default function TilawatPage() {
                       hizb: 1,
                     });
                   }}
-                  className="group flex items-center justify-between rounded-2xl border border-white/10 bg-gradient-to-l from-[#180c33] to-[#110724] p-3.5 text-right shadow-md transition hover:border-amber-500/55 hover:scale-[1.01] active:scale-[0.98]"
+                  className="group flex items-center justify-between rounded-2xl border border-white/10 bg-gradient-to-l from-[#0B1D2E] to-[#06131E] p-3.5 text-right shadow-md transition hover:border-amber-500/55 hover:scale-[1.01] active:scale-[0.98]"
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-xs font-black text-amber-500 tabular-nums">
@@ -867,7 +867,7 @@ export default function TilawatPage() {
                       });
                     }}
                     aria-label="\u0627\u0646\u062A\u062E\u0627\u0628 \u0633\u0648\u0631\u0647"
-                    className="col-span-7 rounded-xl border border-white/15 bg-[#1a0d36] px-2.5 py-2 text-xs font-black text-white outline-none transition focus:border-amber-500"
+                    className="col-span-7 rounded-xl border border-white/15 bg-[#0B1D2E] px-2.5 py-2 text-xs font-black text-white outline-none transition focus:border-amber-500"
                   >
                     {SURAH_NAMES.slice(1).map((name, idx) => (
                       <option key={idx + 1} value={idx + 1}>
@@ -901,7 +901,7 @@ export default function TilawatPage() {
                         }
                       }
                     }}
-                    className="col-span-5 flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#1a0d36] transition focus-within:border-amber-500"
+                    className="col-span-5 flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#0B1D2E] transition focus-within:border-amber-500"
                   >
                     <input
                       type="text"
@@ -939,7 +939,7 @@ export default function TilawatPage() {
                         });
                       }
                     }}
-                    className="flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#1a0d36] transition focus-within:border-amber-500"
+                    className="flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#0B1D2E] transition focus-within:border-amber-500"
                   >
                     <input
                       type="text"
@@ -975,7 +975,7 @@ export default function TilawatPage() {
                         });
                       }
                     }}
-                    className="flex items-center overflow-hidden rounded-xl border border-emerald-500/35 bg-[#1a0d36] transition focus-within:border-emerald-500"
+                    className="flex items-center overflow-hidden rounded-xl border border-emerald-500/35 bg-[#0B1D2E] transition focus-within:border-emerald-500"
                   >
                     <input
                       type="text"
@@ -1011,7 +1011,7 @@ export default function TilawatPage() {
                         });
                       }
                     }}
-                    className="flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#1a0d36] transition focus-within:border-amber-500"
+                    className="flex items-center overflow-hidden rounded-xl border border-amber-500/35 bg-[#0B1D2E] transition focus-within:border-amber-500"
                   >
                     <input
                       type="text"
@@ -1079,7 +1079,7 @@ export default function TilawatPage() {
                 return (
                   <div key={v.global_number}>
                     {isNewSurah && (
-                      <div className="my-3 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-950/45 via-[#1c0e3b] to-amber-950/45 py-2.5 px-4 text-center">
+                      <div className="my-3 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-950/45 via-[#0B1D2E] to-amber-950/45 py-2.5 px-4 text-center">
                         <span className="text-sm sm:text-base font-black text-amber-500">
                           {"\u06DE \u0633\u0648\u0631\u0647 \u0645\u0628\u0627\u0631\u06A9\u0647"} {surahName} {"\u06DE"}
                         </span>

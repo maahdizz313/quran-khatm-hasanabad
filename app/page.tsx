@@ -94,7 +94,7 @@ const FEATURE_CARDS = [
     title: "قرآن کریم (متن کامل)",
     subtitle: "۱۱۴ سوره و ۳۰ جزء با صوت و ترجمه",
     border: "border-emerald-500/35",
-    gradient: "from-emerald-950/60 to-[#230e45]",
+    gradient: "from-emerald-950/60 to-[#0B1D2E]",
     accent: "text-emerald-500",
     hasDogTag: false,
   },
@@ -104,7 +104,7 @@ const FEATURE_CARDS = [
     title: "ادعیه و زیارات منتخب",
     subtitle: "عاشورا، کمیل، توسل، عهد و...",
     border: "border-amber-500/35",
-    gradient: "from-amber-950/55 to-[#230e45]",
+    gradient: "from-amber-950/55 to-[#0B1D2E]",
     accent: "text-amber-500",
     hasDogTag: false,
   },
@@ -114,7 +114,7 @@ const FEATURE_CARDS = [
     title: "تقویم و اوقات",
     subtitle: "مناسبت‌ها و اذان شهر",
     border: "border-sky-400/35",
-    gradient: "from-[#06131E]/60 to-[#230e45]",
+    gradient: "from-[#06131E]/60 to-[#0B1D2E]",
     accent: "text-sky-300",
     hasDogTag: false,
   },
@@ -124,7 +124,7 @@ const FEATURE_CARDS = [
     title: "ذکرشمار",
     subtitle: "تسبیحات حضرت زهرا (س) و صلوات",
     border: "border-amber-500/35",
-    gradient: "from-[#06131E]/65 to-[#230e45]",
+    gradient: "from-[#06131E]/65 to-[#0B1D2E]",
     accent: "text-amber-500",
     hasDogTag: false,
   },
@@ -134,7 +134,7 @@ const FEATURE_CARDS = [
     title: "یادمان ۱۴ شهید",
     subtitle: "زندگینامه، پلاک و وصیت‌نامه",
     border: "border-amber-500/35",
-    gradient: "from-rose-950/60 to-[#230e45]",
+    gradient: "from-rose-950/60 to-[#0B1D2E]",
     accent: "text-amber-500",
     hasDogTag: true,
   },
@@ -144,7 +144,7 @@ const FEATURE_CARDS = [
     title: "صدقه و نذورات",
     subtitle: "پرداخت آنلاین خیرات",
     border: "border-emerald-500/35",
-    gradient: "from-teal-950/60 to-[#230e45]",
+    gradient: "from-teal-950/60 to-[#0B1D2E]",
     accent: "text-emerald-500",
     hasDogTag: false,
   },
@@ -352,7 +352,7 @@ export default function HomePage() {
 
       <div className="relative z-10 mx-auto max-w-xl lg:max-w-6xl px-3 pt-2.5 sm:pt-4 sm:px-6 lg:px-8 lg:pt-6 space-y-3 lg:space-y-6">
         {/* هدر فشرده موبایل */}
-        <header className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-[#120729]/90 px-3 py-2 shadow-md backdrop-blur-md">
+        <header className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-[#0B1D2E]/90 px-3 py-2 shadow-md backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
             <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/45 bg-gradient-to-br from-amber-500/20 to-emerald-500/25">
               <NooraLogo className="h-5 w-5" />
@@ -429,7 +429,7 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-7 items-start">
           {/* کارت فشرده و خلوت ختم همگانی */}
-          <section className="lg:col-span-5 relative overflow-hidden rounded-3xl border-2 border-amber-500/50 bg-gradient-to-br from-[#25104d]/95 via-[#06131E]/95 to-[#230e45]/95 px-4 py-3.5 sm:p-5 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex flex-col items-center text-center space-y-2">
+          <section className="lg:col-span-5 relative overflow-hidden rounded-3xl border-2 border-amber-500/50 bg-gradient-to-br from-[#0B1D2E]/95 via-[#06131E]/95 to-[#0B1D2E]/95 px-4 py-3.5 sm:p-5 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex flex-col items-center text-center space-y-2">
             <div>
               <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
                 آیه به آیه تا آسمان
@@ -600,8 +600,8 @@ export default function HomePage() {
         </div>
       )}
       {showFarewell && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#070112]/95 p-5 backdrop-blur-xl animate-page-enter">
-          <div className="w-full max-w-sm rounded-[32px] border border-amber-500/35 bg-gradient-to-b from-[#1a0d38] via-[#120729] to-[#06131E] p-7 text-center shadow-[0_0_50px_rgba(251,191,36,0.2)] space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06131E]/95 p-5 backdrop-blur-xl animate-page-enter">
+          <div className="w-full max-w-sm rounded-[32px] border border-amber-500/35 bg-gradient-to-b from-[#0B1D2E] via-[#0B1D2E] to-[#06131E] p-7 text-center shadow-[0_0_50px_rgba(251,191,36,0.2)] space-y-5">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 shadow-inner">
               <NooraLogo className="h-10 w-10" />
             </div>
