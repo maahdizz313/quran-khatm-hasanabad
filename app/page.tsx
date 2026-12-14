@@ -123,9 +123,9 @@ const FEATURE_CARDS = [
     icon: "📿",
     title: "ذکرشمار",
     subtitle: "تسبیحات حضرت زهرا (س) و صلوات",
-    border: "border-purple-400/35",
-    gradient: "from-purple-950/65 to-[#230e45]",
-    accent: "text-purple-300",
+    border: "border-amber-400/35",
+    gradient: "from-slate-950/65 to-[#230e45]",
+    accent: "text-amber-200",
     hasDogTag: false,
   },
   {
@@ -166,7 +166,7 @@ function PulsingQuranRahle() {
         className="absolute h-20 w-20 rounded-full border border-amber-300/35 animate-ping [animation-duration:2.8s]"
       />
 
-      <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-amber-300/45 bg-gradient-to-b from-amber-500/20 via-purple-900/45 to-amber-600/20 shadow-[0_0_26px_rgba(251,191,36,0.35)] backdrop-blur-sm transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
+      <div className="relative flex h-20 w-24 items-center justify-center rounded-2xl border border-amber-300/45 bg-gradient-to-b from-amber-500/20 via-sky-950/45 to-amber-600/20 shadow-[0_0_26px_rgba(251,191,36,0.35)] backdrop-blur-sm transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
         <span className="absolute -top-1 right-2.5 h-1.5 w-1.5 rounded-full bg-amber-200 animate-ping [animation-duration:2s]" />
         <span className="absolute -bottom-1 left-3.5 h-1.5 w-1.5 rounded-full bg-amber-300 animate-ping [animation-duration:2.5s]" />
 
@@ -315,15 +315,15 @@ export default function HomePage() {
     <div
       dir="rtl"
       lang="fa"
-      className="relative min-h-screen overflow-x-hidden bg-[#090215] text-slate-100 antialiased selection:bg-pink-500 selection:text-white pb-20"
+      className="relative min-h-screen overflow-x-hidden bg-[#06131E] text-slate-100 antialiased selection:bg-amber-400 selection:text-white pb-20"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <div className="absolute -top-24 -right-20 h-64 w-64 rounded-full bg-amber-500/10 blur-2xl" />
-        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-purple-600/15 blur-2xl" />
-        <div className="absolute bottom-10 right-1/4 h-64 w-64 rounded-full bg-pink-600/10 blur-2xl" />
+        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-emerald-600/15 blur-2xl" />
+        <div className="absolute bottom-10 right-1/4 h-64 w-64 rounded-full bg-amber-500/10 blur-2xl" />
 
         {BAGH_STARS.map((star) => {
           const offsetY = -(scrollY * star.speed);
@@ -354,7 +354,7 @@ export default function HomePage() {
         {/* هدر فشرده موبایل */}
         <header className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-[#120729]/90 px-3 py-2 shadow-md backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/45 bg-gradient-to-br from-amber-500/20 to-purple-600/25">
+            <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/45 bg-gradient-to-br from-amber-500/20 to-emerald-600/25">
               <NooraLogo className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -429,12 +429,12 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-7 items-start">
           {/* کارت فشرده و خلوت ختم همگانی */}
-          <section className="lg:col-span-5 relative overflow-hidden rounded-3xl border-2 border-amber-400/50 bg-gradient-to-br from-[#25104d]/95 via-[#170933]/95 to-[#230e45]/95 px-4 py-3.5 sm:p-5 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex flex-col items-center text-center space-y-2">
+          <section className="lg:col-span-5 relative overflow-hidden rounded-3xl border-2 border-amber-400/50 bg-gradient-to-br from-[#25104d]/95 via-[#0D2338]/95 to-[#230e45]/95 px-4 py-3.5 sm:p-5 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex flex-col items-center text-center space-y-2">
             <div>
               <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
                 آیه به آیه تا آسمان
               </h2>
-              <p className="text-[10px] sm:text-[11px] font-medium text-purple-200/80">
+              <p className="text-[10px] sm:text-[11px] font-medium text-slate-200/80">
                 به نیابت از ۱۴ شهید حسن‌آباد خالصه
               </p>
             </div>
@@ -444,12 +444,12 @@ export default function HomePage() {
             <div className="w-full space-y-1.5 pt-0.5">
               <div className="h-2 w-full overflow-hidden rounded-full bg-black/55 border border-white/15 p-0.5">
                 <div
-                  className="h-full rounded-full bg-gradient-to-l from-amber-400 via-pink-500 to-purple-500 transition-all duration-700"
+                  className="h-full rounded-full bg-gradient-to-l from-amber-400 via-amber-400 to-amber-500 transition-all duration-700"
                   style={{ width: `${progress}%` }}
                 />
               </div>
 
-              <div className="flex items-center justify-between px-0.5 text-[10px] sm:text-[11px] font-bold text-purple-200/85">
+              <div className="flex items-center justify-between px-0.5 text-[10px] sm:text-[11px] font-bold text-slate-200/85">
                 <span>
                   {stats?.khatmNumber
                     ? `ختم ${PERSIAN_DIGITS(stats.khatmNumber)}`
@@ -496,7 +496,7 @@ export default function HomePage() {
             {/* بنر ویژه بازی رقابتی سفیران صبح */}
             <Link
               href="/safiran"
-              className="group relative flex items-center justify-between overflow-hidden rounded-2xl border-2 border-amber-400/50 bg-gradient-to-l from-amber-500/25 via-purple-900/60 to-emerald-950/50 px-3.5 py-2.5 shadow-[0_6px_20px_rgba(251,191,36,0.18)] transition hover:scale-[1.01] active:scale-98"
+              className="group relative flex items-center justify-between overflow-hidden rounded-2xl border-2 border-amber-400/50 bg-gradient-to-l from-amber-500/25 via-sky-950/60 to-emerald-950/50 px-3.5 py-2.5 shadow-[0_6px_20px_rgba(251,191,36,0.18)] transition hover:scale-[1.01] active:scale-98"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 bg-amber-500/20 text-xl shadow-inner group-hover:scale-110 transition-transform">
@@ -511,7 +511,7 @@ export default function HomePage() {
                       جدید
                     </span>
                   </div>
-                  <p className="truncate text-[10px] font-bold text-purple-100/80">
+                  <p className="truncate text-[10px] font-bold text-slate-100/80">
                     بازی استراتژیک دفاع از خیمه نور • ویژه نوجوانان
                   </p>
                 </div>
@@ -543,7 +543,7 @@ export default function HomePage() {
                     <h3 className="text-xs sm:text-sm font-black text-white leading-tight">
                       {card.title}
                     </h3>
-                    <p className="mt-0.5 truncate text-[10px] font-medium text-purple-100/75">
+                    <p className="mt-0.5 truncate text-[10px] font-medium text-slate-100/75">
                       {card.subtitle}
                     </p>
                   </div>
@@ -553,13 +553,13 @@ export default function HomePage() {
           </section>
         </div>
 
-        <footer className="pt-1 text-center text-[10px] text-purple-300/55">
+        <footer className="pt-1 text-center text-[10px] text-amber-200/55">
           پایگاه بسیج شهیدان حسن‌آباد خالصه • متن قرآن:{" "}
           <a
             href="https://tanzil.net"
             target="_blank"
             rel="noreferrer"
-            className="font-bold text-pink-400 underline"
+            className="font-bold text-amber-300 underline"
           >
             Tanzil
           </a>
@@ -572,11 +572,11 @@ export default function HomePage() {
           onClick={() => setShowInstallGuide(false)}
         >
           <div
-            className="w-full max-w-sm rounded-[28px] border border-amber-400/35 bg-[#140a2a] p-6 text-center shadow-2xl space-y-3"
+            className="w-full max-w-sm rounded-[28px] border border-amber-400/35 bg-[#0B1D2E] p-6 text-center shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-black text-white">نصب روی صفحه اصلی گوشی یا دسکتاپ</h3>
-            <p className="text-xs leading-6 text-purple-200/85">
+            <p className="text-xs leading-6 text-slate-200/85">
               در منوی مرورگر خود گزینه <strong className="text-amber-300">Add to Home Screen</strong> یا <strong className="text-amber-300">Install App</strong> را انتخاب کنید تا اپلیکیشن بدون نیاز به دانلود نصب شود.
             </p>
             <button
@@ -601,7 +601,7 @@ export default function HomePage() {
       )}
       {showFarewell && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#070112]/95 p-5 backdrop-blur-xl animate-page-enter">
-          <div className="w-full max-w-sm rounded-[32px] border border-amber-400/35 bg-gradient-to-b from-[#1a0d38] via-[#120729] to-[#0c041c] p-7 text-center shadow-[0_0_50px_rgba(251,191,36,0.2)] space-y-5">
+          <div className="w-full max-w-sm rounded-[32px] border border-amber-400/35 bg-gradient-to-b from-[#1a0d38] via-[#120729] to-[#071522] p-7 text-center shadow-[0_0_50px_rgba(251,191,36,0.2)] space-y-5">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/15 shadow-inner">
               <NooraLogo className="h-10 w-10" />
             </div>
@@ -610,7 +610,7 @@ export default function HomePage() {
               <h2 className="text-xl font-black text-amber-300">
                 سپاس از همراهی نورانی شما
               </h2>
-              <p className="text-xs sm:text-sm font-bold leading-7 text-purple-100/90">
+              <p className="text-xs sm:text-sm font-bold leading-7 text-slate-100/90">
                 تلاوت‌ها، اذکار و عبادات شما مقبول درگاه حق باشد. به امید دیدار مجدد در پناه قرآن و اهل‌بیت (ع).
               </p>
               <p className="pt-1 text-xs font-black text-emerald-300">

@@ -18,7 +18,7 @@ export default function BottomNav() {
     <nav
       dir="rtl"
       aria-label="ناوبری پایین صفحه"
-      className="lg:hidden fixed right-0 bottom-0 left-0 z-40 border-t border-white/15 bg-[#0e0521]/95 px-1.5 py-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+      className="lg:hidden fixed right-0 bottom-0 left-0 z-40 border-t border-white/15 bg-[#081826]/95 px-1.5 py-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.65)] backdrop-blur-xl"
     >
       <div className="mx-auto flex max-w-xl items-center justify-around">
         {NAV_ITEMS.map((item) => {
@@ -33,8 +33,8 @@ export default function BottomNav() {
               href={item.href}
               className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition-all duration-200 ${
                 isActive
-                  ? "bg-gradient-to-t from-pink-500/20 to-purple-500/10 text-amber-300"
-                  : "text-purple-200/70 hover:text-white"
+                  ? "bg-gradient-to-t from-amber-400/20 to-amber-500/10 text-amber-300"
+                  : "text-slate-200/70 hover:text-white"
               }`}
             >
               <span className="text-base leading-none">{item.icon}</span>

@@ -91,7 +91,7 @@ export default function AndroidBackHandler() {
   return (
     <div
       dir="rtl"
-      className="pointer-events-none fixed bottom-20 left-1/2 z-[100] -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-400/50 bg-[#14072b]/95 px-4 py-2 text-xs font-black text-amber-200 shadow-2xl backdrop-blur-md"
+      className="pointer-events-none fixed bottom-20 left-1/2 z-[100] -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-400/50 bg-[#0B1D2E]/95 px-4 py-2 text-xs font-black text-amber-200 shadow-2xl backdrop-blur-md"
     >
       برای خروج از برنامه، دوباره دکمه برگشت را بزنید
     </div>

@@ -203,7 +203,7 @@ export default function AiTafsirPanel({
                   دستیار هوشمند تدبر در کلام وحی
                 </span>
               </div>
-              <span className="rounded-full border border-fuchsia-400/30 bg-fuchsia-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
                 AI TAFSIR
               </span>
             </div>
@@ -218,9 +218,9 @@ export default function AiTafsirPanel({
                     </span>
                   </div>
                   <div className="space-y-2 pt-1">
-                    <div className="h-2.5 w-11/12 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-purple-500/25 to-transparent" />
-                    <div className="h-2.5 w-full animate-pulse rounded-full bg-gradient-to-r from-fuchsia-500/25 via-indigo-500/25 to-transparent" />
-                    <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-purple-500/25 to-transparent" />
+                    <div className="h-2.5 w-11/12 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-amber-500/25 to-transparent" />
+                    <div className="h-2.5 w-full animate-pulse rounded-full bg-gradient-to-r from-emerald-500/25 via-indigo-500/25 to-transparent" />
+                    <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-amber-500/25 to-transparent" />
                   </div>
                 </div>
               ) : error ? (
@@ -294,7 +294,7 @@ export default function AiTafsirPanel({
                   {qaHistory.map((item) => (
                     <div
                       key={item.question}
-                      className="space-y-2 rounded-2xl border border-fuchsia-400/25 bg-black/45 p-3.5"
+                      className="space-y-2 rounded-2xl border border-emerald-400/25 bg-black/45 p-3.5"
                     >
                       <div className="flex items-start gap-2 text-xs font-extrabold text-amber-200">
                         <span>❓</span>
@@ -310,7 +310,7 @@ export default function AiTafsirPanel({
             </div>
 
             <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-              <span className="text-purple-300/70">✨ تدبر هوشمند قرآن کریم</span>
+              <span className="text-amber-200/70">✨ تدبر هوشمند قرآن کریم</span>
               <button
                 type="button"
                 onClick={() => setShowQaraatiHint((prev) => !prev)}
@@ -330,7 +330,7 @@ export default function AiTafsirPanel({
                   <button
                     type="button"
                     onClick={() => setShowQaraatiHint(false)}
-                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:bg-white/10"
+                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-white/10"
                   >
                     انصراف
                   </button>

@@ -227,14 +227,14 @@ export default function AwqatPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-20"
+      className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-20"
     >
       <div className="mx-auto max-w-lg lg:max-w-5xl px-3 pt-2.5 sm:px-6 lg:px-8 lg:pt-5 space-y-3">
         {/* نوار بالای فشرده */}
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-amber-400/50 hover:text-white"
           >
             <span>{"\u2192"}</span>
             <span>{"\u062E\u0627\u0646\u0647"}</span>
@@ -258,7 +258,7 @@ export default function AwqatPage() {
           <section
             onTouchStart={handleCalendarTouchStart}
             onTouchEnd={handleCalendarTouchEnd}
-            className="lg:col-span-7 rounded-3xl border border-amber-400/35 bg-[#130829]/95 p-3 sm:p-4 shadow-xl space-y-2.5 touch-pan-y"
+            className="lg:col-span-7 rounded-3xl border border-amber-400/35 bg-[#0B1D2E]/95 p-3 sm:p-4 shadow-xl space-y-2.5 touch-pan-y"
           >
             {/* کنترل ماه و سال */}
             <div className="flex items-center justify-between gap-1.5">
@@ -315,7 +315,7 @@ export default function AwqatPage() {
             </div>
 
             {/* سرستون ایام هفته */}
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-purple-200/80 border-b border-white/10 pb-1">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-200/80 border-b border-white/10 pb-1">
               {WEEK_DAYS.map((wd, idx) => (
                 <div key={wd} className={idx === 6 ? "text-red-400" : ""}>
                   {wd}
@@ -349,7 +349,7 @@ export default function AwqatPage() {
                       isSelected
                         ? cell.isHoliday
                           ? "bg-gradient-to-br from-red-600 to-rose-700 text-white shadow ring-1 ring-red-300"
-                          : "bg-gradient-to-br from-amber-500 to-pink-600 text-white shadow ring-1 ring-amber-300"
+                          : "bg-gradient-to-br from-amber-500 to-amber-500 text-white shadow ring-1 ring-amber-300"
                         : isToday
                         ? cell.isHoliday
                           ? "border border-red-400 bg-red-600/25 text-red-200"
@@ -382,7 +382,7 @@ export default function AwqatPage() {
                 className={`rounded-2xl border p-2.5 space-y-1.5 transition-all ${
                   calendarInfo.isHoliday
                     ? "border-red-400/45 bg-red-950/35"
-                    : "border-purple-400/30 bg-black/45"
+                    : "border-amber-400/30 bg-black/45"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
@@ -412,13 +412,13 @@ export default function AwqatPage() {
                     className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold leading-snug ${
                       calendarInfo.isHoliday
                         ? "border-red-400/40 bg-red-900/30 text-red-100"
-                        : "border-pink-400/30 bg-pink-950/35 text-pink-200"
+                        : "border-amber-300/30 bg-pink-950/35 text-amber-100"
                     }`}
                   >
                     {"\u2728"} {calendarInfo.occasionText}
                   </div>
                 ) : (
-                  <div className="text-[10px] font-medium text-purple-200/60 px-1">
+                  <div className="text-[10px] font-medium text-slate-200/60 px-1">
                     {"\u0645\u0646\u0627\u0633\u0628\u062A \u062E\u0627\u0635\u06CC \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0631\u0648\u0632 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A."}
                   </div>
                 )}
@@ -445,7 +445,7 @@ export default function AwqatPage() {
             <section className="lg:col-span-5 rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-3.5 sm:p-4 shadow-xl space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold text-purple-200/80">
+                  <div className="text-[10px] font-bold text-slate-200/80">
                     {isSelectedToday
                       ? "\u0648\u0642\u062A \u0634\u0631\u0639\u06CC \u0628\u0639\u062F\u06CC:"
                       : "\u0627\u0648\u0642\u0627\u062A \u0634\u0631\u0639\u06CC:"}
@@ -496,7 +496,7 @@ export default function AwqatPage() {
                     }`}
                   >
                     <div className="text-sm">{item.icon}</div>
-                    <div className="mt-0.5 text-[10px] font-bold text-purple-200/85">
+                    <div className="mt-0.5 text-[10px] font-bold text-slate-200/85">
                       {item.label}
                     </div>
                     <div

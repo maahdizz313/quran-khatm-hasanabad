@@ -25,7 +25,7 @@ public class MainActivity extends BridgeActivity {
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
-            webView.setBackgroundColor(Color.parseColor("#090215"));
+            webView.setBackgroundColor(Color.parseColor("#06131E"));
 
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);

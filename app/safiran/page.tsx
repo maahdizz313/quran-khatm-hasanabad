@@ -967,7 +967,7 @@ export default function SafiranPage() {
 
   if (appCheckStatus === "checking") {
     return (
-      <div dir="rtl" className="flex min-h-[100dvh] items-center justify-center bg-[#090215] text-amber-300">
+      <div dir="rtl" className="flex min-h-[100dvh] items-center justify-center bg-[#06131E] text-amber-300">
         <p className="text-sm font-black animate-pulse">در حال آماده‌سازی قرارگاه سفیران...</p>
       </div>
     );
@@ -979,9 +979,9 @@ export default function SafiranPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[#090215] via-[#170933] to-[#090215] px-4 py-8 text-slate-100"
+        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[#06131E] via-[#0D2338] to-[#06131E] px-4 py-8 text-slate-100"
       >
-        <div className="w-full max-w-md rounded-3xl border-2 border-amber-400/50 bg-[#140a2a]/95 p-6 text-center shadow-2xl space-y-5">
+        <div className="w-full max-w-md rounded-3xl border-2 border-amber-400/50 bg-[#0B1D2E]/95 p-6 text-center shadow-2xl space-y-5">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-amber-400/45 bg-amber-500/15 text-4xl shadow-lg">
             📲
           </div>
@@ -1018,7 +1018,7 @@ export default function SafiranPage() {
 
             <Link
               href="/"
-              className="inline-block pt-2 text-xs font-bold text-purple-300 hover:text-amber-300"
+              className="inline-block pt-2 text-xs font-bold text-amber-200 hover:text-amber-300"
             >
               → بازگشت به صفحه اصلی سامانه
             </Link>
@@ -1979,7 +1979,7 @@ export default function SafiranPage() {
 
       {/* صفحه خود بازی: بدون نمایش تایمر مزاحم در صفحه نبرد */}
       {phase === "playing" && (
-        <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-[#090215]">
+        <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-[#06131E]">
           <SafiranBattleField
             mission={activeMission}
             initialScore={score}

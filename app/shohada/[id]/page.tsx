@@ -84,7 +84,7 @@ export default async function MartyrDetailPage({ params }: Props) {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#090215] px-4 py-10 text-slate-100 sm:px-6"
+      className="min-h-screen bg-[#06131E] px-4 py-10 text-slate-100 sm:px-6"
     >
       <script
         type="application/ld+json"
@@ -116,7 +116,7 @@ export default async function MartyrDetailPage({ params }: Props) {
           </Link>
         </nav>
 
-        <article className="overflow-hidden rounded-3xl border border-amber-400/20 bg-[#140a2a]/90 p-6 shadow-2xl sm:p-8">
+        <article className="overflow-hidden rounded-3xl border border-amber-400/20 bg-[#0B1D2E]/90 p-6 shadow-2xl sm:p-8">
           <header className="flex flex-col items-center gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-start">
             <MartyrOnlineImg src={martyr.image} alt={martyr.name} className="h-44 w-36 shrink-0 rounded-2xl border border-amber-400/30 object-cover shadow-lg" />
 
@@ -185,14 +185,14 @@ export default async function MartyrDetailPage({ params }: Props) {
             </section>
           )}
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-pink-500/20 bg-pink-500/10 p-5 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5 sm:flex-row">
             <p className="text-center text-sm text-slate-200 sm:text-right">
               هدیه به روح مطهر <strong>{martyr.name}</strong> و ۱۴ شهید
               حسن‌آباد خالصه، در ختم آیه‌ای قرآن کریم مشارکت کنید.
             </p>
             <Link
               href="/"
-              className="shrink-0 rounded-xl bg-gradient-to-l from-pink-600 to-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
+              className="shrink-0 rounded-xl bg-gradient-to-l from-amber-500 to-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
             >
               قرائت یک آیه قرآن
             </Link>

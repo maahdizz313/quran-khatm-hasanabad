@@ -42,7 +42,7 @@ export default function ReaderSettingsPanel({
 
   return (
     <div
-      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#15092e]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
+      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#0D2338]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
     >
       {/* سربرگ */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
@@ -52,7 +52,7 @@ export default function ReaderSettingsPanel({
             type="button"
             onClick={onReset}
             title="بازنشانی تنظیمات"
-            className="rounded-lg bg-white/5 px-2 py-0.5 text-[10px] font-bold text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
+            className="rounded-lg bg-white/5 px-2 py-0.5 text-[10px] font-bold text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-90"
           >
             {"بازنشانی ↺"}
           </button>
@@ -60,7 +60,7 @@ export default function ReaderSettingsPanel({
             type="button"
             onClick={onClose}
             aria-label="بستن تنظیمات"
-            className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
+            className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-90"
           >
             {"✕"}
           </button>
@@ -142,7 +142,7 @@ export default function ReaderSettingsPanel({
       {showTranslation && (
         <div className="space-y-1.5 border-t border-white/10 pt-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-purple-200">
+            <span className="text-xs font-black text-slate-200">
               {"اندازه متن ترجمه"}
             </span>
             <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-black text-emerald-300 tabular-nums">

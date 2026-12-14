@@ -460,16 +460,16 @@ export default function TilawatPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-10"
+        className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-10"
       >
         {/* هدر خلوت و مرتب فهرست سوره‌ها */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0e0521]/95 px-4 py-3 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#081826]/95 px-4 py-3 backdrop-blur-xl">
           <div className="mx-auto max-w-2xl lg:max-w-5xl space-y-2.5">
             <div className="grid grid-cols-[72px_1fr_72px] items-center">
               <div className="flex justify-start">
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-black text-purple-200 hover:text-white transition"
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-black text-slate-200 hover:text-white transition"
                 >
                   <span>{"\u2192"}</span>
                   <span>{"\u062E\u0627\u0646\u0647"}</span>
@@ -505,13 +505,13 @@ export default function TilawatPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={"\u062C\u0633\u062A\u062C\u0648\u06CC \u0633\u0648\u0631\u0647..."}
-                className="w-full rounded-xl border border-white/15 bg-[#160a2e] px-3.5 py-2 text-xs sm:text-sm font-bold text-white placeholder:text-purple-300/45 outline-none focus:border-amber-400/60"
+                className="w-full rounded-xl border border-white/15 bg-[#160a2e] px-3.5 py-2 text-xs sm:text-sm font-bold text-white placeholder:text-amber-200/45 outline-none focus:border-amber-400/60"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-purple-300 hover:text-white"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-amber-200 hover:text-white"
                 >
                   {"\u2715"}
                 </button>
@@ -539,7 +539,7 @@ export default function TilawatPage() {
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                         active
                           ? "bg-amber-400/20 text-amber-200 border border-amber-400/40"
-                          : "bg-white/5 text-purple-200/75 hover:bg-white/10"
+                          : "bg-white/5 text-slate-200/75 hover:bg-white/10"
                       }`}
                     >
                       {tab.label}
@@ -644,7 +644,7 @@ export default function TilawatPage() {
         {/* لیست ۱۱۴ سوره قرآن */}
         <main className="mx-auto max-w-2xl lg:max-w-5xl px-4 pt-4 sm:px-6">
           {filteredSurahs.length === 0 ? (
-            <div className="rounded-3xl border border-white/10 bg-[#140a2a] p-8 text-center text-xs font-bold text-purple-200">
+            <div className="rounded-3xl border border-white/10 bg-[#0B1D2E] p-8 text-center text-xs font-bold text-slate-200">
               سوره‌ای با این نام یافت نشد.
             </div>
           ) : (
@@ -672,7 +672,7 @@ export default function TilawatPage() {
                       <div className="text-sm font-black text-white group-hover:text-amber-300 transition">
                         سوره مبارکه {s.name}
                       </div>
-                      <div className="mt-0.5 text-[11px] font-bold text-purple-300/70">
+                      <div className="mt-0.5 text-[11px] font-bold text-amber-200/70">
                         {PERSIAN_DIGITS(s.ayahCount)} آیه
                       </div>
                     </div>
@@ -701,7 +701,7 @@ export default function TilawatPage() {
       <div className="fixed top-3 inset-x-0 z-40 px-3 pointer-events-none">
         <div ref={floatingBarRef} className="mx-auto max-w-sm flex flex-col items-center">
           {/* کپسول واحد سه‌بخشی: بازگشت | تنظیمات | انتخاب */}
-          <div className="pointer-events-auto inline-flex items-center rounded-full border border-amber-400/35 bg-[#130829]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
+          <div className="pointer-events-auto inline-flex items-center rounded-full border border-amber-400/35 bg-[#0B1D2E]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
             {/* بخش ۱: دکمه بازگشت فقط با آیکون */}
             <button
               type="button"
@@ -712,7 +712,7 @@ export default function TilawatPage() {
                 setIsSettingsOpen(false);
                 setView("index");
               }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-purple-200 transition hover:bg-white/10 hover:text-amber-200 active:scale-90"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-amber-200 active:scale-90"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -741,7 +741,7 @@ export default function TilawatPage() {
               className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all duration-300 active:scale-95 ${
                 isSettingsOpen
                   ? "bg-amber-400/20 text-amber-200"
-                  : "text-purple-100 hover:bg-white/10 hover:text-amber-200"
+                  : "text-slate-100 hover:bg-white/10 hover:text-amber-200"
               }`}
             >
               <svg
@@ -838,7 +838,7 @@ export default function TilawatPage() {
             }`}
           >
             <div className="overflow-hidden">
-              <div className="w-full rounded-2xl border border-amber-400/40 bg-[#15092e]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-3">
+              <div className="w-full rounded-2xl border border-amber-400/40 bg-[#0D2338]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-3">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-amber-300">
                     {"\u0646\u0627\u0648\u0628\u0631\u06CC \u0633\u0631\u06CC\u0639 (\u0633\u0648\u0631\u0647"} {SURAH_NAMES[livePosition.surah]}{")"}
@@ -846,7 +846,7 @@ export default function TilawatPage() {
                   <button
                     type="button"
                     onClick={() => setIsDrawerOpen(false)}
-                    className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
+                    className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-90"
                   >
                     {"\u2715"}
                   </button>
@@ -901,7 +901,7 @@ export default function TilawatPage() {
                         }
                       }
                     }}
-                    className="col-span-5 flex items-center overflow-hidden rounded-xl border border-pink-400/35 bg-[#1a0d36] transition focus-within:border-pink-400"
+                    className="col-span-5 flex items-center overflow-hidden rounded-xl border border-amber-300/35 bg-[#1a0d36] transition focus-within:border-amber-300"
                   >
                     <input
                       type="text"
@@ -909,12 +909,12 @@ export default function TilawatPage() {
                       value={ayahInput}
                       onChange={(e) => setAyahInput(e.target.value)}
                       placeholder={`\u0622\u06CC\u0647 (\u06F1-${PERSIAN_DIGITS(SURAH_VERSE_COUNTS[livePosition.surah] || 1)})`}
-                      className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-xs font-black text-pink-200 placeholder:text-pink-200/50 outline-none"
+                      className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-xs font-black text-amber-100 placeholder:text-amber-100/50 outline-none"
                     />
                     {parseNumberInput(ayahInput, 1, SURAH_VERSE_COUNTS[livePosition.surah] || 286) && (
                       <button
                         type="submit"
-                        className="shrink-0 bg-pink-500/25 px-2.5 py-2 text-[11px] font-black text-pink-200 transition hover:bg-pink-500/40 active:scale-90"
+                        className="shrink-0 bg-amber-400/25 px-2.5 py-2 text-[11px] font-black text-amber-100 transition hover:bg-amber-400/40 active:scale-90"
                       >
                         {"\u0628\u0631\u0648"}
                       </button>
@@ -1011,7 +1011,7 @@ export default function TilawatPage() {
                         });
                       }
                     }}
-                    className="flex items-center overflow-hidden rounded-xl border border-purple-400/35 bg-[#1a0d36] transition focus-within:border-purple-400"
+                    className="flex items-center overflow-hidden rounded-xl border border-amber-400/35 bg-[#1a0d36] transition focus-within:border-amber-400"
                   >
                     <input
                       type="text"
@@ -1019,12 +1019,12 @@ export default function TilawatPage() {
                       value={hizbInput}
                       onChange={(e) => setHizbInput(e.target.value)}
                       placeholder={`\u062D\u0632\u0628 (${PERSIAN_DIGITS(livePosition.hizb)})`}
-                      className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-xs font-black text-purple-200 placeholder:text-purple-200/55 outline-none"
+                      className="w-full min-w-0 bg-transparent px-2 py-2 text-center text-xs font-black text-slate-200 placeholder:text-slate-200/55 outline-none"
                     />
                     {parseNumberInput(hizbInput, 1, 120) && (
                       <button
                         type="submit"
-                        className="shrink-0 bg-purple-500/25 px-2 py-2 text-[10px] font-black text-purple-200 transition hover:bg-purple-500/40 active:scale-90"
+                        className="shrink-0 bg-amber-500/25 px-2 py-2 text-[10px] font-black text-slate-200 transition hover:bg-amber-500/40 active:scale-90"
                       >
                         {"\u0628\u0631\u0648"}
                       </button>
@@ -1044,8 +1044,8 @@ export default function TilawatPage() {
       <main className="mx-auto max-w-2xl lg:max-w-5xl px-3.5 pt-4 sm:px-6 space-y-4">
         {loading ? (
           <div className="py-16 text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-pink-500" />
-            <p className="mt-3 text-xs font-bold text-purple-200">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-amber-400" />
+            <p className="mt-3 text-xs font-bold text-slate-200">
               {"\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0622\u06CC\u0627\u062A \u0646\u0648\u0631\u0627\u0646\u06CC..."}
             </p>
           </div>
@@ -1153,7 +1153,7 @@ export default function TilawatPage() {
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
                                 isPlayingThis
                                   ? "bg-emerald-500/25 text-emerald-200 border border-emerald-400/40"
-                                  : readerPrefs.isLight ? "bg-stone-900/[0.06] text-stone-700 hover:bg-stone-900/12 hover:text-stone-950" : "bg-white/[0.04] text-purple-200/75 hover:bg-white/10 hover:text-white"
+                                  : readerPrefs.isLight ? "bg-stone-900/[0.06] text-stone-700 hover:bg-stone-900/12 hover:text-stone-950" : "bg-white/[0.04] text-slate-200/75 hover:bg-white/10 hover:text-white"
                               }`}
                             >
                               <span>{isPlayingThis ? "\u23F8" : "\uD83D\uDD0A"}</span>
@@ -1189,10 +1189,10 @@ export default function TilawatPage() {
                         )}
 
                         {hizbEnded && !juzEnded && (
-                          <div className="flex items-center gap-2 px-2 py-1 text-center text-[10px] font-bold text-purple-300/80">
-                            <span className="h-px flex-1 bg-purple-400/25" />
+                          <div className="flex items-center gap-2 px-2 py-1 text-center text-[10px] font-bold text-amber-200/80">
+                            <span className="h-px flex-1 bg-amber-400/25" />
                             <span>{"\u067E\u0627\u06CC\u0627\u0646 \u062D\u0632\u0628"} {PERSIAN_DIGITS(v.hizb)}</span>
-                            <span className="h-px flex-1 bg-purple-400/25" />
+                            <span className="h-px flex-1 bg-amber-400/25" />
                           </div>
                         )}
 
@@ -1219,7 +1219,7 @@ export default function TilawatPage() {
                   setView("index");
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-black text-purple-200 hover:bg-white/10"
+                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-black text-slate-200 hover:bg-white/10"
               >
                 ☰ بازگشت به فهرست سوره‌ها
               </button>
@@ -1269,7 +1269,7 @@ export default function TilawatPage() {
                       hizb: livePosition.hizb + 1,
                     })
                   }
-                  className="flex-1 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-600 py-3 text-xs font-black text-white shadow-lg"
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-500 py-3 text-xs font-black text-white shadow-lg"
                 >
                   حزب بعدی ({PERSIAN_DIGITS(livePosition.hizb + 1)}) ←
                 </button>

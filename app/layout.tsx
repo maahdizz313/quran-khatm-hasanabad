@@ -13,7 +13,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#090215",
+  themeColor: "#06131E",
 };
 
 export const metadata: Metadata = {
@@ -103,7 +103,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
+      <body className="flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-400 selection:text-white">
         <OfflineApiBridge />
         <AndroidBackHandler />
         <AppDownloadBanner />

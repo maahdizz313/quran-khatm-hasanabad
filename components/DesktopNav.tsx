@@ -22,7 +22,7 @@ export default function DesktopNav() {
   return (
     <nav
       dir="rtl"
-      className="hidden lg:block sticky top-0 z-40 border-b border-white/10 bg-[#0c041c]/95 backdrop-blur-xl"
+      className="hidden lg:block sticky top-0 z-40 border-b border-white/10 bg-[#071522]/95 backdrop-blur-xl"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-3">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
@@ -46,8 +46,8 @@ export default function DesktopNav() {
                 href={item.href}
                 className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-black transition ${
                   active
-                    ? "border border-amber-400/50 bg-gradient-to-l from-amber-500/25 to-pink-500/20 text-amber-200 shadow-sm"
-                    : "text-purple-200/80 hover:bg-white/5 hover:text-white"
+                    ? "border border-amber-400/50 bg-gradient-to-l from-amber-500/25 to-amber-400/20 text-amber-200 shadow-sm"
+                    : "text-slate-200/80 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <span>{item.icon}</span>

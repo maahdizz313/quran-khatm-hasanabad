@@ -32,7 +32,7 @@ export default function SadaghahPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-20"
+      className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-20"
     >
       <div className="mx-auto max-w-md px-4 pt-3.5 space-y-3.5">
         {/* نوار بالای جمع‌وجور */}
@@ -40,7 +40,7 @@ export default function SadaghahPage() {
           <Link
             href="/"
             aria-label="بازگشت به خانه"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-purple-200 transition hover:border-teal-400/50 hover:text-white active:scale-90"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:border-teal-400/50 hover:text-white active:scale-90"
           >
             <svg
               viewBox="0 0 24 24"
@@ -68,18 +68,18 @@ export default function SadaghahPage() {
           <p className="text-xs font-bold text-amber-200">
             «الصَّدَقَةُ تَدْفَعُ الْبَلَاءَ الْمُبْرَمَ»
           </p>
-          <p className="text-[11px] text-purple-200/75">
+          <p className="text-[11px] text-slate-200/75">
             امام صادق (ع): صدقه، بلای حتمی و قطعی را برطرف می‌سازد.
           </p>
         </div>
 
         {/* کارت اصلی واریز: کارت به کارت + درگاه پرداخت */}
-        <section className="rounded-3xl border border-teal-400/25 bg-[#140a2a]/95 p-4 shadow-xl space-y-3.5">
+        <section className="rounded-3xl border border-teal-400/25 bg-[#0B1D2E]/95 p-4 shadow-xl space-y-3.5">
           {/* بخش ۱: کارت به کارت با کپی سریع */}
           <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#1d103d] to-[#110726] p-4 space-y-2.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-black text-teal-300">مرکز نیکوکاری شهیدان</span>
-              <span className="rounded-md bg-white/5 px-2 py-0.5 font-bold text-purple-200/75">
+              <span className="rounded-md bg-white/5 px-2 py-0.5 font-bold text-slate-200/75">
                 کارت به کارت
               </span>
             </div>

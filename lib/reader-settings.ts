@@ -29,9 +29,19 @@ export const READER_STORAGE_KEY = "noora_reader_prefs_v1";
 
 export const READER_PALETTES: ReaderPalette[] = [
   {
+    id: "noora_mishkat",
+    name: "نورا (مشکات)",
+    bgColor: "#0B1D2E",
+    pageBgColor: "#06131E",
+    arabicColor: "#FDE68A",
+    translationColor: "#E2E8F0",
+    accentColor: "#F59E0B",
+    isLight: false,
+  },
+  {
     id: "night",
     name: "شبِ آرام",
-    pageBgColor: "#090215",
+    pageBgColor: "#06131E",
     bgColor: "#120826",
     arabicColor: "#FFFFFF",
     translationColor: "#E9D5FF",
@@ -91,7 +101,7 @@ export const READER_PALETTES: ReaderPalette[] = [
 ];
 
 export const CUSTOM_BG_SWATCHES = [
-  { label: "شب بنفش", bg: "#120826", pageBg: "#090215" },
+  { label: "شب بنفش", bg: "#120826", pageBg: "#06131E" },
   { label: "مشکی مطلق", bg: "#050505", pageBg: "#000000" },
   { label: "سبز حرم", bg: "#0C261D", pageBg: "#061711" },
   { label: "لاجوردی", bg: "#0B202E", pageBg: "#06131C" },

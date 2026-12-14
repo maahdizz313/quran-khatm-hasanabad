@@ -194,13 +194,13 @@ export default function DuaPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-12"
+        className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-12"
       >
-        <header className="border-b border-emerald-400/20 bg-[#0e0521]/95 px-4 py-3 lg:py-4">
+        <header className="border-b border-emerald-400/20 bg-[#081826]/95 px-4 py-3 lg:py-4">
           <div className="mx-auto max-w-2xl lg:max-w-5xl space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <Link
-                className="lg:hidden inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-purple-200 hover:text-white"
+                className="lg:hidden inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-slate-200 hover:text-white"
                 href="/"
               >
                 <span>{"\u2192"}</span>
@@ -220,13 +220,13 @@ export default function DuaPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={"\u062C\u0633\u062A\u062C\u0648\u06CC \u062F\u0639\u0627 \u06CC\u0627 \u0632\u06CC\u0627\u0631\u062A..."}
-                className="w-full rounded-xl border border-emerald-400/25 bg-[#1a0d36] px-3.5 py-2 text-xs font-bold text-white placeholder:text-purple-300/45 outline-none focus:border-emerald-400"
+                className="w-full rounded-xl border border-emerald-400/25 bg-[#1a0d36] px-3.5 py-2 text-xs font-bold text-white placeholder:text-amber-200/45 outline-none focus:border-emerald-400"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-purple-300 hover:text-white"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-amber-200 hover:text-white"
                 >
                   {"\u2715"}
                 </button>
@@ -237,7 +237,7 @@ export default function DuaPage() {
 
         <main className="mx-auto max-w-2xl lg:max-w-5xl px-4 pt-4 sm:px-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {filteredDuas.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-white/10 bg-[#140a2a] p-6 text-center text-xs font-bold text-purple-200">
+            <div className="col-span-full rounded-2xl border border-white/10 bg-[#0B1D2E] p-6 text-center text-xs font-bold text-slate-200">
               {"\u062F\u0639\u0627 \u06CC\u0627 \u0632\u06CC\u0627\u0631\u062A\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0639\u0646\u0648\u0627\u0646 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F."}
             </div>
           ) : (
@@ -296,7 +296,7 @@ export default function DuaPage() {
         )}
 
         <div ref={floatingBarRef} className="mx-auto max-w-sm flex flex-col items-center">
-          <div className="pointer-events-auto inline-flex items-center rounded-full border border-emerald-400/35 bg-[#130829]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
+          <div className="pointer-events-auto inline-flex items-center rounded-full border border-emerald-400/35 bg-[#0B1D2E]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
             {/* بخش ۱: دکمه بازگشت فقط با آیکون */}
             <button
               type="button"
@@ -307,7 +307,7 @@ export default function DuaPage() {
                 setIsAudioDrawerOpen(false);
                 setView("index");
               }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-purple-200 transition hover:bg-white/10 hover:text-emerald-200 active:scale-90"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-emerald-200 active:scale-90"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -336,7 +336,7 @@ export default function DuaPage() {
               className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all duration-300 active:scale-95 ${
                 isSettingsOpen
                   ? "bg-emerald-400/20 text-emerald-200"
-                  : "text-purple-100 hover:bg-white/10 hover:text-emerald-200"
+                  : "text-slate-100 hover:bg-white/10 hover:text-emerald-200"
               }`}
             >
               <svg
@@ -435,7 +435,7 @@ export default function DuaPage() {
                           className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
                             autoScrollSpeed === opt.speed
                               ? "bg-amber-500 text-white"
-                              : "bg-white/5 text-purple-200 hover:bg-white/10"
+                              : "bg-white/5 text-slate-200 hover:bg-white/10"
                           }`}
                         >
                           {opt.label}
@@ -459,7 +459,7 @@ export default function DuaPage() {
               }`}
             >
               <div className="overflow-hidden">
-                <div className="w-full rounded-2xl border border-amber-400/40 bg-[#15092e]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-2.5">
+                <div className="w-full rounded-2xl border border-amber-400/40 bg-[#0D2338]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-2.5">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
                     <span className="text-[11px] font-black text-amber-300">
                       {"\uD83C\uDF99\uFE0F \u0646\u0648\u0627\u06CC"} {activeDua.id === "kisa" || activeDua.id === "faraj" ? "\u0639\u0644\u06CC \u0641\u0627\u0646\u06CC" : "\u0627\u0633\u062A\u0627\u062F \u0633\u0645\u0627\u0648\u0627\u062A\u06CC"}
@@ -467,7 +467,7 @@ export default function DuaPage() {
                     <button
                       type="button"
                       onClick={() => setIsAudioDrawerOpen(false)}
-                      className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
+                      className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-90"
                     >
                       {"\u2715"}
                     </button>
@@ -497,7 +497,7 @@ export default function DuaPage() {
                     </button>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-purple-200/85 tabular-nums">
+                      <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-slate-200/85 tabular-nums">
                         <span>{formatAudioTime(audioCurrentTime)}</span>
                         <span>{formatAudioTime(audioDuration)}</span>
                       </div>
@@ -527,7 +527,7 @@ export default function DuaPage() {
                         type="button"
                         onClick={() => skipDuaAudio(15)}
                         title="+\u06F1\u06F5 \u062B\u0627\u0646\u06CC\u0647"
-                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
+                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-slate-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
                       >
                         {"+\u06F1\u06F5"}
                       </button>
@@ -535,7 +535,7 @@ export default function DuaPage() {
                         type="button"
                         onClick={() => skipDuaAudio(-15)}
                         title="-\u06F1\u06F5 \u062B\u0627\u0646\u06CC\u0647"
-                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
+                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-slate-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
                       >
                         {"-\u06F1\u06F5"}
                       </button>
@@ -559,7 +559,7 @@ export default function DuaPage() {
               {activeDua.title}
             </h1>
             {activeDua.recommendedTime && (
-              <p className="mt-1 text-[11px] sm:text-xs text-purple-200/75">
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-200/75">
                 {activeDua.recommendedTime}
               </p>
             )}
@@ -570,9 +570,9 @@ export default function DuaPage() {
 
         {/* متن یکپارچه دعا */}
         {loadingDua ? (
-          <div className="py-16 text-center rounded-3xl border border-white/10 bg-[#140a2a]/60">
+          <div className="py-16 text-center rounded-3xl border border-white/10 bg-[#0B1D2E]/60">
             <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-emerald-400 border-t-amber-400" />
-            <p className="mt-3 text-xs font-bold text-purple-200">
+            <p className="mt-3 text-xs font-bold text-slate-200">
               {"\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u062A\u0646 \u06A9\u0627\u0645\u0644 \u062F\u0639\u0627..."}
             </p>
           </div>
@@ -581,7 +581,7 @@ export default function DuaPage() {
             {loadError}
           </div>
         ) : activeDua.sections.length === 0 ? (
-          <div className="rounded-2xl border border-amber-400/30 bg-[#140a2a] p-6 text-center text-xs text-amber-200">
+          <div className="rounded-2xl border border-amber-400/30 bg-[#0B1D2E] p-6 text-center text-xs text-amber-200">
             {"\u0645\u062A\u0646 \u0627\u06CC\u0646 \u062F\u0639\u0627 \u062F\u0631 \u0645\u0633\u06CC\u0631"} <code dir="ltr">data/duas/{activeDua.id}.json</code> {"\u0622\u0645\u0627\u062F\u0647 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0633\u062A."}
           </div>
         ) : (
@@ -653,7 +653,7 @@ export default function DuaPage() {
                             onClick={() =>
                               setSectionCounts((prev) => ({ ...prev, [idx]: 0 }))
                             }
-                            className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-purple-200"
+                            className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-slate-200"
                           >
                             {"\u21BB"}
                           </button>
