@@ -245,7 +245,7 @@ export default function SageGuideOverlay({
   return (
     <>
       {backdrop && (
-        <div className="fixed inset-0 z-40 bg-slate-950/55 transition-opacity" />
+        <div className="fixed inset-0 z-40 bg-[#06131E]/55 transition-opacity" />
       )}
 
       <div
@@ -266,8 +266,8 @@ export default function SageGuideOverlay({
             }`}
           >
             <div className="mb-1 flex items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-100/90 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-950">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500 bg-amber-100/90 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-950">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 <span>{badge}</span>
               </span>
 
@@ -283,7 +283,7 @@ export default function SageGuideOverlay({
               )}
             </div>
 
-            <p className="text-[11.5px] sm:text-[13px] font-bold leading-5 sm:leading-6 text-slate-800">
+            <p className="text-[11.5px] sm:text-[13px] font-bold leading-5 sm:leading-6 text-[#06131E]">
               {message}
             </p>
 

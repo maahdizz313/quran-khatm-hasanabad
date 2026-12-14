@@ -103,7 +103,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-400 selection:text-white">
+      <body className="flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-500 selection:text-white">
         <OfflineApiBridge />
         <AndroidBackHandler />
         <AppDownloadBanner />

@@ -30,15 +30,15 @@ export default function AppDownloadBanner() {
   return (
     <div
       dir="rtl"
-      className="sticky top-0 z-50 border-b border-amber-400/40 bg-slate-950/95 px-3 py-2 text-white shadow-md backdrop-blur-md"
+      className="sticky top-0 z-50 border-b border-amber-500/40 bg-[#06131E]/95 px-3 py-2 text-white shadow-md backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-emerald-950 text-base">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-500/50 bg-emerald-950 text-base">
             {"🕌"}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-black text-amber-300">
+            <p className="truncate text-xs font-black text-amber-500">
               {"اپلیکیشن اندروید نورا"}
             </p>
             <p className="truncate text-[10px] text-slate-300">
@@ -50,7 +50,7 @@ export default function AppDownloadBanner() {
         <div className="flex shrink-0 items-center gap-1.5">
           <a
             href={APK_DIRECT_URL}
-            className="rounded-xl bg-amber-400 px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-xs active:scale-95"
+            className="rounded-xl bg-amber-500 px-2.5 py-1.5 text-[11px] font-black text-[#06131E] shadow-xs active:scale-95"
           >
             {"دانلود مستقیم"}
           </a>

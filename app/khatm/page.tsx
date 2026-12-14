@@ -293,20 +293,20 @@ export default function KhatmPage() {
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-black text-slate-200 transition hover:border-amber-400/50 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-black text-slate-200 transition hover:border-amber-500/50 hover:text-white"
           >
             <span>→</span>
             <span>بازگشت به خانه</span>
           </Link>
 
-          <span className="rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-100">
+          <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-3 py-1 text-[11px] font-extrabold text-amber-100">
             🌟 ختم همگانی قرآن کریم
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* کارت آمار ختم */}
-        <section className="lg:col-span-4 rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#210f45] to-[#0B1D2E] p-5 shadow-xl space-y-4">
+        <section className="lg:col-span-4 rounded-3xl border border-amber-500/35 bg-gradient-to-br from-[#210f45] to-[#06131E] p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-base sm:text-lg font-black text-white">
@@ -318,14 +318,14 @@ export default function KhatmPage() {
                 به نیابت از ۱۴ شهید حسن‌آباد خالصه
               </p>
             </div>
-            <span className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-300 tabular-nums">
+            <span className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-500 tabular-nums">
               {PERSIAN_DIGITS(progress)}٪
             </span>
           </div>
 
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/50 border border-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-l from-amber-400 via-amber-400 to-amber-500 transition-all duration-700"
+              className="h-full rounded-full bg-gradient-to-l from-amber-500 via-amber-500 to-amber-500 transition-all duration-700"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -336,7 +336,7 @@ export default function KhatmPage() {
                 key={item.label}
                 className="rounded-2xl border border-white/10 bg-black/35 py-2 px-1"
               >
-                <div className="text-sm sm:text-base font-black text-amber-300 tabular-nums">
+                <div className="text-sm sm:text-base font-black text-amber-500 tabular-nums">
                   {item.value}
                 </div>
                 <div className="text-[10px] font-bold text-slate-200/75">{item.label}</div>
@@ -346,16 +346,16 @@ export default function KhatmPage() {
         </section>
 
         {/* کارت آیه سهم کاربر */}
-        <section className="lg:col-span-8 rounded-[30px] border border-amber-300/35 bg-[#0B1D2E]/95 p-5 sm:p-6 lg:p-8 shadow-2xl space-y-5">
+        <section className="lg:col-span-8 rounded-[30px] border border-amber-500/35 bg-[#06131E]/95 p-5 sm:p-6 lg:p-8 shadow-2xl space-y-5">
           <div className="text-center">
-            <span className="inline-block rounded-full border border-amber-300/30 bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-100">
+            <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-[11px] font-extrabold text-amber-100">
               {isViewingPrevious ? "مشاهده آیه قبلی شما" : "آیه اختصاص‌یافته به شما"}
             </span>
           </div>
 
           {loadingVerse ? (
             <div className="py-12 text-center">
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-400 border-t-amber-400" />
+              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-amber-500 border-t-amber-500" />
               <p className="mt-3 text-xs font-bold text-slate-200">
                 در حال دریافت آیه نورانی...
               </p>
@@ -363,10 +363,10 @@ export default function KhatmPage() {
           ) : verse ? (
             <div className="space-y-4">
               <div className="flex items-center justify-center gap-2 text-xs font-bold">
-                <span className="rounded-xl border border-amber-400/35 bg-sky-950/55 px-3.5 py-1.5 text-slate-100">
+                <span className="rounded-xl border border-amber-500/35 bg-[#06131E]/55 px-3.5 py-1.5 text-slate-100">
                   سوره مبارکه {currentSurahName}
                 </span>
-                <span className="rounded-xl border border-amber-400/35 bg-amber-950/55 px-3.5 py-1.5 text-amber-300">
+                <span className="rounded-xl border border-amber-500/35 bg-amber-950/55 px-3.5 py-1.5 text-amber-500">
                   آیه {PERSIAN_DIGITS(verse.ayah_number)}
                 </span>
               </div>
@@ -379,7 +379,7 @@ export default function KhatmPage() {
                   style={{ fontFamily: ARABIC_FONT }}
                 >
                   {verse.arabic_text}{" "}
-                  <span className="text-lg text-amber-400">
+                  <span className="text-lg text-amber-500">
                     ﴿{PERSIAN_DIGITS(verse.ayah_number)}﴾
                   </span>
                 </p>
@@ -402,7 +402,7 @@ export default function KhatmPage() {
                 <button
                   type="button"
                   onClick={() => void getNextVerse()}
-                  className="flex-1 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-500 to-emerald-600 py-3.5 text-xs sm:text-sm font-black text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-500 to-emerald-500 py-3.5 text-xs sm:text-sm font-black text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
                 >
                   {isViewingPrevious ? "بازگشت به ادامه تلاوت ←" : "ثبت و دریافت آیه بعدی ✨"}
                 </button>
@@ -422,8 +422,8 @@ export default function KhatmPage() {
                       onClick={() => setShowTranslation((prev) => !prev)}
                       className={`rounded-xl border py-2.5 text-xs font-extrabold transition ${
                         showTranslation
-                          ? "border-amber-300/70 bg-pink-950/70 text-white"
-                          : "border-amber-400/30 bg-slate-950/70 text-slate-200"
+                          ? "border-amber-500/70 bg-pink-950/70 text-white"
+                          : "border-amber-500/30 bg-[#06131E]/70 text-slate-200"
                       }`}
                     >
                       ترجمه {showTranslation ? "▲" : "▼"}
@@ -434,8 +434,8 @@ export default function KhatmPage() {
                       onClick={toggleTafsir}
                       className={`rounded-xl border py-2.5 text-xs font-extrabold transition ${
                         isTafsirOpen
-                          ? "border-cyan-400/80 bg-cyan-950/80 text-white"
-                          : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200"
+                          ? "border-emerald-500/80 bg-cyan-950/80 text-white"
+                          : "border-emerald-500/35 bg-cyan-950/60 text-emerald-500"
                       }`}
                     >
                       تدبر ✨
@@ -446,8 +446,8 @@ export default function KhatmPage() {
                       onClick={toggleAudio}
                       className={`rounded-xl border py-2.5 text-xs font-extrabold transition ${
                         isPlaying
-                          ? "border-emerald-400/70 bg-emerald-900/85 text-emerald-100"
-                          : "border-sky-400/30 bg-sky-950/75 text-sky-200"
+                          ? "border-emerald-500/70 bg-emerald-900/85 text-emerald-100"
+                          : "border-sky-400/30 bg-[#06131E]/75 text-sky-200"
                       }`}
                     >
                       {isPlaying ? "توقف ⏸️" : "تلاوت 🎧"}
@@ -456,14 +456,14 @@ export default function KhatmPage() {
                 )}
               >
                 {showTranslation && (
-                  <div className="mt-3 rounded-2xl border border-amber-500/25 bg-slate-950/65 p-3.5 text-center space-y-2.5">
+                  <div className="mt-3 rounded-2xl border border-amber-500/25 bg-[#06131E]/65 p-3.5 text-center space-y-2.5">
                     <p className="text-xs sm:text-sm leading-7 text-slate-100">
                       {verse.translation || "ترجمه ثبت نشده است."}
                     </p>
                     <button
                       type="button"
                       onClick={toggleTranslationAudio}
-                      className="rounded-xl border border-amber-300/35 bg-pink-950/60 px-3.5 py-1.5 text-xs font-bold text-amber-100"
+                      className="rounded-xl border border-amber-500/35 bg-pink-950/60 px-3.5 py-1.5 text-xs font-bold text-amber-100"
                     >
                       {isPlayingTranslation ? "توقف صوت ترجمه ⏸️" : "پخش صوت ترجمه 🔊"}
                     </button>

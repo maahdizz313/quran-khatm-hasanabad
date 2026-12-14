@@ -97,32 +97,32 @@ export default async function MartyrDetailPage({ params }: Props) {
           className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm backdrop-blur-md"
         >
           <div className="flex items-center gap-2 text-slate-300">
-            <Link href="/" className="transition hover:text-amber-300">
+            <Link href="/" className="transition hover:text-amber-500">
               صفحه اصلی ختم قرآن
             </Link>
             <span>/</span>
-            <Link href="/shohada" className="transition hover:text-amber-300">
+            <Link href="/shohada" className="transition hover:text-amber-500">
               یادمان شهدا
             </Link>
             <span>/</span>
-            <span className="font-semibold text-amber-300">{martyr.name}</span>
+            <span className="font-semibold text-amber-500">{martyr.name}</span>
           </div>
 
           <Link
             href={`/shohada?martyr=${martyr.id}`}
-            className="rounded-xl bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/30"
+            className="rounded-xl bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-500 transition hover:bg-amber-500/30"
           >
             مشاهده در نمای یادمان و گالری
           </Link>
         </nav>
 
-        <article className="overflow-hidden rounded-3xl border border-amber-400/20 bg-[#0B1D2E]/90 p-6 shadow-2xl sm:p-8">
+        <article className="overflow-hidden rounded-3xl border border-amber-500/20 bg-[#06131E]/90 p-6 shadow-2xl sm:p-8">
           <header className="flex flex-col items-center gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-start">
-            <MartyrOnlineImg src={martyr.image} alt={martyr.name} className="h-44 w-36 shrink-0 rounded-2xl border border-amber-400/30 object-cover shadow-lg" />
+            <MartyrOnlineImg src={martyr.image} alt={martyr.name} className="h-44 w-36 shrink-0 rounded-2xl border border-amber-500/30 object-cover shadow-lg" />
 
             <div className="flex-1 text-center sm:text-right">
               {martyr.title && (
-                <span className="mb-2 inline-block rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-300">
+                <span className="mb-2 inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-500">
                   {martyr.title}
                 </span>
               )}
@@ -162,7 +162,7 @@ export default async function MartyrDetailPage({ params }: Props) {
           </header>
 
           <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold text-amber-300">
+            <h2 className="mb-3 text-lg font-bold text-amber-500">
               زندگینامه {martyr.name}
             </h2>
             <div className="space-y-4 text-justify leading-8 text-slate-200">
@@ -173,8 +173,8 @@ export default async function MartyrDetailPage({ params }: Props) {
           </section>
 
           {martyr.will && (
-            <section className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-500/5 p-5 sm:p-6">
-              <h2 className="mb-3 text-lg font-bold text-amber-300">
+            <section className="mt-8 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 sm:p-6">
+              <h2 className="mb-3 text-lg font-bold text-amber-500">
                 فرازی از وصیت‌نامه {martyr.name}
               </h2>
               <blockquote className="space-y-4 text-justify leading-8 text-slate-200">
@@ -185,14 +185,14 @@ export default async function MartyrDetailPage({ params }: Props) {
             </section>
           )}
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5 sm:flex-row">
             <p className="text-center text-sm text-slate-200 sm:text-right">
               هدیه به روح مطهر <strong>{martyr.name}</strong> و ۱۴ شهید
               حسن‌آباد خالصه، در ختم آیه‌ای قرآن کریم مشارکت کنید.
             </p>
             <Link
               href="/"
-              className="shrink-0 rounded-xl bg-gradient-to-l from-amber-500 to-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
+              className="shrink-0 rounded-xl bg-gradient-to-l from-amber-500 to-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
             >
               قرائت یک آیه قرآن
             </Link>
@@ -203,7 +203,7 @@ export default async function MartyrDetailPage({ params }: Props) {
           {prevMartyr ? (
             <Link
               href={`/shohada/${prevMartyr.id}`}
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-slate-200 transition hover:border-amber-400/40 hover:text-amber-300"
+              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-slate-200 transition hover:border-amber-500/40 hover:text-amber-500"
             >
               → {prevMartyr.name}
             </Link>
@@ -214,7 +214,7 @@ export default async function MartyrDetailPage({ params }: Props) {
           {nextMartyr ? (
             <Link
               href={`/shohada/${nextMartyr.id}`}
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-slate-200 transition hover:border-amber-400/40 hover:text-amber-300"
+              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-slate-200 transition hover:border-amber-500/40 hover:text-amber-500"
             >
               {nextMartyr.name} ←
             </Link>

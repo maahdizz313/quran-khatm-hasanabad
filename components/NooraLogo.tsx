@@ -8,9 +8,9 @@ export default function NooraLogo({ className = "h-6 w-6" }: { className?: strin
     >
       <defs>
         <linearGradient id="nooraGold" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="50%" stopColor="#FBBF24" />
-          <stop offset="100%" stopColor="#D97706" />
+          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
       <path

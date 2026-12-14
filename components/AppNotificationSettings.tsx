@@ -108,13 +108,13 @@ export default function AppNotificationSettings() {
   };
 
   return (
-    <section dir="rtl" className="mx-auto my-6 max-w-2xl rounded-3xl border border-amber-400/30 bg-[#130729]/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+    <section dir="rtl" className="mx-auto my-6 max-w-2xl rounded-3xl border border-amber-500/30 bg-[#130729]/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
         <div>
-          <h2 className="text-lg font-black text-amber-300">🔔 تنظیمات تقویم نوار بالا و اعلان‌ها</h2>
+          <h2 className="text-lg font-black text-amber-500">🔔 تنظیمات تقویم نوار بالا و اعلان‌ها</h2>
           <p className="mt-1 text-xs text-slate-300">نمایش تاریخ شمسی و سالروز ۱۴ شهید حسن‌آباد خالصه در نوار بالای موبایل</p>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-[11px] font-bold ${isNative ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200" : "border-amber-400/40 bg-amber-500/15 text-slate-200"}`}>
+        <span className={`rounded-full border px-3 py-1 text-[11px] font-bold ${isNative ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500" : "border-amber-500/40 bg-amber-500/15 text-slate-200"}`}>
           {isNative ? "📱 متصل به اپ اندروید" : "🌐 نسخه وب / PWA"}
         </span>
       </div>
@@ -137,13 +137,13 @@ export default function AppNotificationSettings() {
             </div>
             <label className="relative inline-flex shrink-0 cursor-pointer items-center">
               <input type="checkbox" checked={dailyReminder} onChange={(e) => { setDailyReminder(e.target.checked); updateReminder(e.target.checked, reminderTime); }} className="peer sr-only" />
-              <div className="h-7 w-12 rounded-full bg-slate-700 transition peer-checked:bg-amber-400 after:absolute after:top-1 after:right-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:after:-translate-x-5" />
+              <div className="h-7 w-12 rounded-full bg-slate-700 transition peer-checked:bg-amber-500 after:absolute after:top-1 after:right-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:after:-translate-x-5" />
             </label>
           </div>
           {dailyReminder && (
             <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
               <span className="text-xs font-bold text-slate-300">ساعت ارسال یادآور:</span>
-              <input type="time" value={reminderTime} onChange={(e) => { setReminderTime(e.target.value); updateReminder(true, e.target.value); }} className="rounded-xl border border-amber-400/40 bg-[#06131E] px-3 py-1.5 text-sm font-black text-amber-300 outline-none" />
+              <input type="time" value={reminderTime} onChange={(e) => { setReminderTime(e.target.value); updateReminder(true, e.target.value); }} className="rounded-xl border border-amber-500/40 bg-[#06131E] px-3 py-1.5 text-sm font-black text-amber-500 outline-none" />
             </div>
           )}
         </div>
@@ -151,9 +151,9 @@ export default function AppNotificationSettings() {
           <button type="button" onClick={sendTest} className="rounded-2xl bg-gradient-to-l from-amber-500 to-amber-500 px-5 py-2.5 text-xs font-black text-white shadow-lg transition hover:opacity-95">
             🔔 ارسال اعلان آزمایشی
           </button>
-          {!isNative && permission === "denied" && <span className="text-xs text-rose-400">دسترسی اعلان در مرورگر مسدود است.</span>}
+          {!isNative && permission === "denied" && <span className="text-xs text-amber-500">دسترسی اعلان در مرورگر مسدود است.</span>}
         </div>
-        {statusMsg && <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200">✓ {statusMsg}</div>}
+        {statusMsg && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-500">✓ {statusMsg}</div>}
       </div>
     </section>
   );

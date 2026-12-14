@@ -51,7 +51,7 @@ export default function AudioSettingsControl({ muted, onToggleMute }: Props) {
         title="تنظیمات صدا"
         aria-label="تنظیمات صدا"
         style={{ position: "fixed", top: "12px", left: "12px", zIndex: 9999 }}
-        className="flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-amber-200 shadow-xl backdrop-blur-md transition hover:scale-105 hover:bg-slate-800 active:scale-95"
+        className="flex items-center gap-1.5 rounded-full border border-amber-500/60 bg-[#06131E]/90 px-3 py-1.5 text-xs font-bold text-amber-500 shadow-xl backdrop-blur-md transition hover:scale-105 hover:bg-[#06131E] active:scale-95"
       >
         <span className="text-base leading-none">{muted ? "🔇" : "🎚️"}</span>
         <span>صدا</span>
@@ -61,34 +61,34 @@ export default function AudioSettingsControl({ muted, onToggleMute }: Props) {
         <div
           dir="rtl"
           style={{ position: "fixed", inset: 0, zIndex: 10000 }}
-          className="flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          className="flex items-center justify-center bg-[#06131E]/70 p-4 backdrop-blur-sm"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-xs rounded-2xl border border-amber-400/50 bg-slate-900/95 p-5 text-white shadow-2xl"
+            className="w-full max-w-xs rounded-2xl border border-amber-500/50 bg-[#06131E]/95 p-5 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between border-b border-slate-700/80 pb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🎵</span>
-                <h3 className="text-base font-extrabold text-amber-300">
+                <h3 className="text-base font-extrabold text-amber-500">
                   تنظیمات صدای بازی
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
+                className="rounded-lg bg-[#06131E] px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3">
+              <div className="rounded-xl border border-[#06131E] bg-[#06131E]/60 p-3">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold">
-                  <span className="text-emerald-300">🎶 موسیقی پس‌زمینه</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 text-amber-300">
+                  <span className="text-emerald-500">🎶 موسیقی پس‌زمینه</span>
+                  <span className="rounded bg-[#06131E] px-2 py-0.5 text-amber-500">
                     {muted ? "بی‌صدا" : `${toFaDigits(musicVol)}٪`}
                   </span>
                 </div>
@@ -99,14 +99,14 @@ export default function AudioSettingsControl({ muted, onToggleMute }: Props) {
                   step={5}
                   value={muted ? 0 : musicVol}
                   onChange={(e) => handleMusicChange(Number(e.target.value))}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-amber-400"
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-amber-500"
                 />
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3">
+              <div className="rounded-xl border border-[#06131E] bg-[#06131E]/60 p-3">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold">
                   <span className="text-sky-300">⚔️ افکت‌های صوتی نبرد</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 text-amber-300">
+                  <span className="rounded bg-[#06131E] px-2 py-0.5 text-amber-500">
                     {muted ? "بی‌صدا" : `${toFaDigits(sfxVol)}٪`}
                   </span>
                 </div>
@@ -132,8 +132,8 @@ export default function AudioSettingsControl({ muted, onToggleMute }: Props) {
                   onClick={onToggleMute}
                   className={`flex-1 rounded-xl py-2.5 text-xs font-extrabold transition ${
                     muted
-                      ? "bg-emerald-600 text-white hover:bg-emerald-500"
-                      : "bg-rose-600/90 text-white hover:bg-rose-500"
+                      ? "bg-emerald-500 text-white hover:bg-emerald-500"
+                      : "bg-amber-500/90 text-white hover:bg-amber-500"
                   }`}
                 >
                   {muted ? "🔊 وصل کردن همه صداها" : "🔇 قطع کامل صدا"}
@@ -141,7 +141,7 @@ export default function AudioSettingsControl({ muted, onToggleMute }: Props) {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+                  className="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-extrabold text-[#06131E] transition hover:bg-amber-500"
                 >
                   تأیید
                 </button>

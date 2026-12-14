@@ -67,13 +67,13 @@ export default function InstallPwaBanner() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-amber-500/30 bg-[#0B1D2E]/95 p-3.5 shadow-2xl backdrop-blur-md">
+    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-amber-500/30 bg-[#06131E]/95 p-3.5 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <img
             src="/icon-192.png"
             alt="آیکون اپلیکیشن ختم قرآن"
-            className="h-11 w-11 rounded-xl border border-amber-400/30"
+            className="h-11 w-11 rounded-xl border border-amber-500/30"
           />
           <div>
             <p className="text-sm font-bold text-white">نصب اپلیکیشن ختم قرآن</p>
@@ -85,7 +85,7 @@ export default function InstallPwaBanner() {
           <button
             type="button"
             onClick={handleInstallClick}
-            className="rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-md transition hover:opacity-95"
+            className="rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 px-3.5 py-2 text-xs font-bold text-white shadow-md transition hover:opacity-95"
           >
             نصب برنامه
           </button>
@@ -101,9 +101,9 @@ export default function InstallPwaBanner() {
       </div>
 
       {showIosGuide && isIos && (
-        <div className="mt-3 rounded-xl border border-amber-400/20 bg-white/5 p-2.5 text-xs leading-6 text-slate-200">
-          در مرورگر Safari دکمه <strong className="text-amber-300">Share</strong> (مربع و فلش رو به بالا) را بزنید و گزینه{" "}
-          <strong className="text-amber-300">Add to Home Screen</strong> را انتخاب کنید.
+        <div className="mt-3 rounded-xl border border-amber-500/20 bg-white/5 p-2.5 text-xs leading-6 text-slate-200">
+          در مرورگر Safari دکمه <strong className="text-amber-500">Share</strong> (مربع و فلش رو به بالا) را بزنید و گزینه{" "}
+          <strong className="text-amber-500">Add to Home Screen</strong> را انتخاب کنید.
         </div>
       )}
     </div>

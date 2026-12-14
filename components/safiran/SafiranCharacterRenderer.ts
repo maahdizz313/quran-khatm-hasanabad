@@ -185,8 +185,8 @@ export function drawDetailedDefender(
     // بدنه آجری کرم-طلایی مناره
     const bodyGrad = ctx.createLinearGradient(base.x - 10 * sc, 0, base.x + 10 * sc, 0);
     bodyGrad.addColorStop(0, "#fef3c7");
-    bodyGrad.addColorStop(0.55, "#fde68a");
-    bodyGrad.addColorStop(1, "#d97706");
+    bodyGrad.addColorStop(0.55, "#F59E0B");
+    bodyGrad.addColorStop(1, "#F59E0B");
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(top.x - 8.5 * sc, headY);
@@ -218,7 +218,7 @@ export function drawDetailedDefender(
 
     // دهانه شلیک شیپوری رو به چپ (مشابه Peashooter در PvZ)
     const muzzleX = top.x - 16 * sc - recoil * 2.5 * sc;
-    ctx.fillStyle = "#fbbf24";
+    ctx.fillStyle = "#F59E0B";
     ctx.beginPath();
     ctx.roundRect(muzzleX, headY - 12 * sc, 11 * sc, 9 * sc, 3 * sc);
     ctx.fill();
@@ -293,8 +293,8 @@ export function drawDetailedDefender(
 
     // چهره مهربان مرکز گل
     const faceGrad = ctx.createRadialGradient(base.x - 3 * sc, flowerY - 3 * sc, 1, base.x, flowerY, 10 * sc);
-    faceGrad.addColorStop(0, "#6ee7b7");
-    faceGrad.addColorStop(1, "#059669");
+    faceGrad.addColorStop(0, "#10B981");
+    faceGrad.addColorStop(1, "#10B981");
     ctx.fillStyle = faceGrad;
     ctx.strokeStyle = "#064e3b";
     ctx.lineWidth = 1.6;
@@ -317,7 +317,7 @@ export function drawDetailedDefender(
     // سپر سلطنتی چندلایه (مشابه Wall-nut با بافت چوب/فلز و چهره مقاوم)
     const shieldGrad = ctx.createLinearGradient(top.x - 16 * sc, top.y, base.x + 16 * sc, base.y);
     shieldGrad.addColorStop(0, "#fde047");
-    shieldGrad.addColorStop(0.5, "#d97706");
+    shieldGrad.addColorStop(0.5, "#F59E0B");
     shieldGrad.addColorStop(1, "#78350f");
     ctx.fillStyle = shieldGrad;
     ctx.strokeStyle = "#451a03";
@@ -446,9 +446,9 @@ export function drawDetailedDefender(
     ctx.fill();
 
     const pillars = [
-      { dx: -10, h: 22, c1: "#6ee7b7", c2: "#047857" },
-      { dx: 10, h: 22, c1: "#6ee7b7", c2: "#047857" },
-      { dx: 0, h: 32, c1: "#fef08a", c2: "#059669" },
+      { dx: -10, h: 22, c1: "#10B981", c2: "#047857" },
+      { dx: 10, h: 22, c1: "#10B981", c2: "#047857" },
+      { dx: 0, h: 32, c1: "#fef08a", c2: "#10B981" },
     ];
     for (const pl of pillars) {
       const px = base.x + pl.dx * sc;

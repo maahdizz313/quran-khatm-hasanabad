@@ -967,7 +967,7 @@ export default function SafiranPage() {
 
   if (appCheckStatus === "checking") {
     return (
-      <div dir="rtl" className="flex min-h-[100dvh] items-center justify-center bg-[#06131E] text-amber-300">
+      <div dir="rtl" className="flex min-h-[100dvh] items-center justify-center bg-[#06131E] text-amber-500">
         <p className="text-sm font-black animate-pulse">در حال آماده‌سازی قرارگاه سفیران...</p>
       </div>
     );
@@ -979,22 +979,22 @@ export default function SafiranPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[#06131E] via-[#0D2338] to-[#06131E] px-4 py-8 text-slate-100"
+        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[#06131E] via-[#06131E] to-[#06131E] px-4 py-8 text-slate-100"
       >
-        <div className="w-full max-w-md rounded-3xl border-2 border-amber-400/50 bg-[#0B1D2E]/95 p-6 text-center shadow-2xl space-y-5">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-amber-400/45 bg-amber-500/15 text-4xl shadow-lg">
+        <div className="w-full max-w-md rounded-3xl border-2 border-amber-500/50 bg-[#06131E]/95 p-6 text-center shadow-2xl space-y-5">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-amber-500/45 bg-amber-500/15 text-4xl shadow-lg">
             📲
           </div>
 
           <div className="space-y-2">
-            <span className="inline-block rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-[11px] font-black text-rose-200">
+            <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-black text-amber-500">
               محدودیت نسخه وب و مرورگر
             </span>
-            <h1 className="text-lg sm:text-xl font-black text-amber-300">
+            <h1 className="text-lg sm:text-xl font-black text-amber-500">
               برای بازی کردن باید اپلیکیشن نورا را نصب کنید
             </h1>
             <p className="text-xs sm:text-sm font-bold leading-7 text-slate-200/90">
-              اجرای بازی <strong className="text-amber-300">«سفیران عهد»</strong> و ذخیره پیشرفت حساب کاربری فقط از طریق فایل نصبی اندروید (APK) امکان‌پذیر است.
+              اجرای بازی <strong className="text-amber-500">«سفیران عهد»</strong> و ذخیره پیشرفت حساب کاربری فقط از طریق فایل نصبی اندروید (APK) امکان‌پذیر است.
             </p>
           </div>
 
@@ -1002,7 +1002,7 @@ export default function SafiranPage() {
             <a
               href="/api/download-apk"
               download="Noora-Hasanabad.apk"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-400 to-amber-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-lg transition active:scale-95"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-500 to-amber-500 px-5 py-3.5 text-sm font-black text-[#06131E] shadow-lg transition active:scale-95"
             >
               <span>📥</span>
               <span>دانلود مستقیم فایل نصبی (APK)</span>
@@ -1018,7 +1018,7 @@ export default function SafiranPage() {
 
             <Link
               href="/"
-              className="inline-block pt-2 text-xs font-bold text-amber-200 hover:text-amber-300"
+              className="inline-block pt-2 text-xs font-bold text-amber-500 hover:text-amber-500"
             >
               → بازگشت به صفحه اصلی سامانه
             </Link>
@@ -1034,13 +1034,13 @@ export default function SafiranPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 px-4 py-6 text-slate-800"
+        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 px-4 py-6 text-[#06131E]"
       >
         <div className="w-full max-w-md rounded-3xl border-2 border-white bg-white/95 p-5 shadow-2xl space-y-4">
           <div className="flex items-center justify-between">
             <Link
               href="/"
-              className="rounded-xl bg-sky-100 px-3 py-1.5 text-xs font-black text-sky-900"
+              className="rounded-xl bg-sky-100 px-3 py-1.5 text-xs font-black text-[#06131E]"
             >
               → بازگشت
             </Link>
@@ -1053,13 +1053,13 @@ export default function SafiranPage() {
             <div className="mx-auto flex justify-center">
               <SageAvatarSvg talking={true} size={86} />
             </div>
-            <h1 className="text-lg font-black text-slate-900">
+            <h1 className="text-lg font-black text-[#06131E]">
               قرارگاه سفیران عهد
             </h1>
           </div>
 
           {/* توضیح قانون بازی روزانه ۳۰ دقیقه در ابتدای ورود */}
-          <div className="rounded-2xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-right space-y-1">
+          <div className="rounded-2xl border border-amber-500 bg-amber-50/90 px-3.5 py-2.5 text-right space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-black text-amber-950">
               <span>⏳</span>
               <span>قانون بازی روزانه: حداکثر ۳۰ دقیقه در روز</span>
@@ -1079,7 +1079,7 @@ export default function SafiranPage() {
               }}
               className={`rounded-xl py-2.5 text-xs font-black transition ${
                 authMode === "register"
-                  ? "bg-amber-400 text-slate-950 shadow-xs"
+                  ? "bg-amber-500 text-[#06131E] shadow-xs"
                   : "text-slate-600"
               }`}
             >
@@ -1104,7 +1104,7 @@ export default function SafiranPage() {
           <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-3">
             {authMode === "register" && (
               <div>
-                <label className="mb-1 block text-xs font-black text-slate-800">
+                <label className="mb-1 block text-xs font-black text-[#06131E]">
                   نام و نام خانوادگی (فقط فارسی — برای جدول رتبه‌ها)
                 </label>
                 <input
@@ -1114,13 +1114,13 @@ export default function SafiranPage() {
                   onChange={(e) => setRegNameInput(e.target.value)}
                   placeholder="مثلاً: امیرعلی محمدی"
                   maxLength={40}
-                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-sm font-bold text-[#06131E] placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-black text-slate-800">
+              <label className="mb-1 block text-xs font-black text-[#06131E]">
                 نام کاربری در بازی (بدون فاصله)
               </label>
               <input
@@ -1131,12 +1131,12 @@ export default function SafiranPage() {
                 onChange={(e) => setUsernameInput(e.target.value)}
                 placeholder="مثلاً: amirali_313"
                 maxLength={24}
-                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left text-sm font-black text-[#06131E] placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-black text-slate-800">
+              <label className="mb-1 block text-xs font-black text-[#06131E]">
                 رمز عبور (حداقل ۴ کاراکتر)
               </label>
               <div className="relative">
@@ -1148,12 +1148,12 @@ export default function SafiranPage() {
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="••••••"
                   maxLength={64}
-                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 pl-12 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 pl-12 text-left text-sm font-black text-[#06131E] placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500 hover:text-slate-800"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500 hover:text-[#06131E]"
                 >
                   {showPassword ? "🙈" : "👁️"}
                 </button>
@@ -1161,7 +1161,7 @@ export default function SafiranPage() {
             </div>
 
             {authError && (
-              <div className="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-black leading-5 text-rose-800">
+              <div className="rounded-2xl border border-amber-500 bg-rose-50 px-3.5 py-2 text-xs font-black leading-5 text-rose-800">
                 ⚠️ {authError}
               </div>
             )}
@@ -1169,7 +1169,7 @@ export default function SafiranPage() {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 py-3.5 text-sm font-black text-white shadow-lg transition active:scale-95 disabled:opacity-60"
+              className="w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-emerald-500 py-3.5 text-sm font-black text-white shadow-lg transition active:scale-95 disabled:opacity-60"
             >
               {authLoading
                 ? "در حال بررسی..."
@@ -1189,7 +1189,7 @@ export default function SafiranPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-[100dvh] overflow-x-hidden bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 text-slate-800 antialiased pb-20"
+      className="min-h-[100dvh] overflow-x-hidden bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 text-[#06131E] antialiased pb-20"
     >
       {phase !== "playing" && (
         <div className="mx-auto w-full max-w-lg px-3 pt-3 space-y-3">
@@ -1198,7 +1198,7 @@ export default function SafiranPage() {
             <Link
               href="/"
               onClick={() => safiranMusic.stop()}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sm font-black text-sky-900"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sm font-black text-[#06131E]"
               title="خانه"
             >
               {"→"}
@@ -1213,7 +1213,7 @@ export default function SafiranPage() {
               <button
                 type="button"
                 onClick={() => setShowShowcaseModal(true)}
-                className="inline-flex items-center gap-1 rounded-xl bg-sky-100 px-2.5 py-1 text-xs font-black text-sky-900"
+                className="inline-flex items-center gap-1 rounded-xl bg-sky-100 px-2.5 py-1 text-xs font-black text-[#06131E]"
               >
                 <span>{"🦸"}</span>
                 <span>{"باورها"}</span>
@@ -1244,13 +1244,13 @@ export default function SafiranPage() {
 
           {/* خوش‌آمدگویی و توضیح قانون ۳۰ دقیقه‌ای بابا دانا (یک‌باره) */}
           {phase === "welcome_steps" && (
-            <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
+            <div className="rounded-3xl border-2 border-amber-500 bg-white p-5 text-center shadow-xl space-y-4">
               <div className="flex items-center justify-center gap-1.5">
                 {ONBOARDING_STEPS.map((st, idx) => (
                   <span
                     key={st.step}
                     className={`h-2 rounded-full transition-all ${
-                      idx === welcomeIdx ? "w-7 bg-amber-400" : "w-2 bg-slate-200"
+                      idx === welcomeIdx ? "w-7 bg-amber-500" : "w-2 bg-slate-200"
                     }`}
                   />
                 ))}
@@ -1264,7 +1264,7 @@ export default function SafiranPage() {
               </div>
 
               <div className="space-y-1">
-                <h2 className="text-lg font-black text-slate-900">
+                <h2 className="text-lg font-black text-[#06131E]">
                   {ONBOARDING_STEPS[welcomeIdx].title}
                 </h2>
                 <p className="text-xs font-bold leading-6 text-slate-600">
@@ -1291,7 +1291,7 @@ export default function SafiranPage() {
                       playTone("place");
                       setWelcomeIdx((i) => i + 1);
                     }}
-                    className="flex-1 rounded-2xl bg-amber-400 py-3 text-sm font-black text-slate-950 shadow"
+                    className="flex-1 rounded-2xl bg-amber-500 py-3 text-sm font-black text-[#06131E] shadow"
                   >
                     {"بعدی ◄"}
                   </button>
@@ -1315,7 +1315,7 @@ export default function SafiranPage() {
             <div className="space-y-3">
               {/* اعلان اتمام سهمیه ۳۰ دقیقه‌ای امروز */}
               {quotaEndedAlert && (
-                <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-3.5 text-right shadow-sm space-y-1">
+                <div className="rounded-2xl border-2 border-amber-500 bg-rose-50 p-3.5 text-right shadow-sm space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-rose-900">
                       ⏳ سهمیه ۳۰ دقیقه‌ای بازی امروز به پایان رسید!
@@ -1336,7 +1336,7 @@ export default function SafiranPage() {
 
               {/* کارت اصلی لابی بازی + تایمر سهمیه روزانه در صفحه اصلی بازی */}
               <div className="rounded-3xl border-2 border-white bg-white/95 p-4 shadow-xl space-y-3.5">
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-sky-500 via-cyan-500 to-teal-500 p-3.5 text-white shadow-md">
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-sky-500 via-emerald-500 to-emerald-500 p-3.5 text-white shadow-md">
                   <div className="min-w-0">
                     <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-black">
                       {"🕌 قرارگاه منتظران • سطح "} {PERSIAN_DIGITS(totalCityLevel)}
@@ -1349,7 +1349,7 @@ export default function SafiranPage() {
                       <button
                         type="button"
                         onClick={handleLogoutAccount}
-                        className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
+                        className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-500 hover:bg-black/40"
                       >
                         خروج از حساب
                       </button>
@@ -1358,7 +1358,7 @@ export default function SafiranPage() {
 
                   <div className="shrink-0 rounded-2xl bg-white/20 px-3.5 py-1.5 text-center backdrop-blur-xs">
                     <span className="block text-[9.5px] font-bold text-amber-100">{"رکورد موج"}</span>
-                    <span className="text-xl font-black text-amber-300 tabular-nums">
+                    <span className="text-xl font-black text-amber-500 tabular-nums">
                       {PERSIAN_DIGITS(bestWave)}
                     </span>
                   </div>
@@ -1368,15 +1368,15 @@ export default function SafiranPage() {
                 <div
                   className={`rounded-2xl border px-3.5 py-2.5 space-y-1.5 ${
                     isDailyLimitReached
-                      ? "border-rose-300 bg-rose-50"
+                      ? "border-amber-500 bg-rose-50"
                       : remainingSeconds <= 300
-                      ? "border-amber-300 bg-amber-50"
-                      : "border-emerald-300 bg-emerald-50/80"
+                      ? "border-amber-500 bg-amber-50"
+                      : "border-emerald-500 bg-emerald-50/80"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="block text-xs font-black text-slate-900">
+                      <span className="block text-xs font-black text-[#06131E]">
                         ⏱️ زمان باقی‌مانده بازی امروز
                       </span>
                       <span className="block text-[10px] font-bold text-slate-600">
@@ -1387,10 +1387,10 @@ export default function SafiranPage() {
                       dir="ltr"
                       className={`rounded-xl px-3 py-1 text-base font-black tabular-nums shadow-2xs ${
                         isDailyLimitReached
-                          ? "bg-rose-600 text-white"
+                          ? "bg-amber-500 text-white"
                           : remainingSeconds <= 300
-                          ? "bg-amber-400 text-slate-950"
-                          : "bg-emerald-600 text-white"
+                          ? "bg-amber-500 text-[#06131E]"
+                          : "bg-emerald-500 text-white"
                       }`}
                     >
                       {formatTimerPersian(remainingSeconds)}
@@ -1401,7 +1401,7 @@ export default function SafiranPage() {
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         isDailyLimitReached
-                          ? "bg-rose-500"
+                          ? "bg-amber-500"
                           : remainingSeconds <= 300
                           ? "bg-amber-500"
                           : "bg-emerald-500"
@@ -1414,13 +1414,13 @@ export default function SafiranPage() {
                 {/* ترکیب ۴ قهرمان */}
                 <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-800">
+                    <span className="text-xs font-black text-[#06131E]">
                       {"🃏 ۴ قهرمان من"}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowDeckPicker((v) => !v)}
-                      className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-sky-800 shadow-xs border border-sky-200"
+                      className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-[#06131E] shadow-xs border border-sky-200"
                     >
                       {showDeckPicker ? "بستن ▲" : "تغییر ✎"}
                     </button>
@@ -1434,12 +1434,12 @@ export default function SafiranPage() {
                           key={k}
                           type="button"
                           onClick={() => setShowDeckPicker((v) => !v)}
-                          className="flex flex-col items-center rounded-xl border border-emerald-300 bg-white py-1.5 px-1 shadow-2xs"
+                          className="flex flex-col items-center rounded-xl border border-emerald-500 bg-white py-1.5 px-1 shadow-2xs"
                         >
                           <div className="scale-90">
                             <DefenderSvg type={k} level={1} />
                           </div>
-                          <span className="text-[10px] font-black text-slate-900 truncate max-w-full">
+                          <span className="text-[10px] font-black text-[#06131E] truncate max-w-full">
                             {info.name}
                           </span>
                           <span className="mt-0.5 rounded bg-amber-100 px-1.5 text-[8.5px] font-black text-amber-900">
@@ -1472,7 +1472,7 @@ export default function SafiranPage() {
                               <div className="scale-75 -my-1">
                                 <DefenderSvg type={hero.key} level={Math.min(3, hLvl)} />
                               </div>
-                              <span className="text-[9.5px] font-black text-slate-900 truncate max-w-full">
+                              <span className="text-[9.5px] font-black text-[#06131E] truncate max-w-full">
                                 {hero.name}
                               </span>
                               <span className="text-[8.5px] font-bold text-emerald-700">
@@ -1487,7 +1487,7 @@ export default function SafiranPage() {
                                 isMaxLvl
                                   ? "bg-amber-100 text-amber-800"
                                   : canUp
-                                  ? "bg-amber-400 text-slate-950 shadow-2xs active:scale-95"
+                                  ? "bg-amber-500 text-[#06131E] shadow-2xs active:scale-95"
                                   : "bg-slate-200 text-slate-500 opacity-60"
                               }`}
                             >
@@ -1511,7 +1511,7 @@ export default function SafiranPage() {
                       type="button"
                       disabled={selectedDeck.length !== 4}
                       onClick={() => startEndlessBattle("endless")}
-                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
+                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-500 to-amber-500 py-3.5 px-2 text-[#06131E] shadow-lg transition active:scale-95"
                     >
                       <span className="text-xl">{"⚔️"}</span>
                       <span className="mt-0.5 text-sm font-black">{"شروع بازی"}</span>
@@ -1521,7 +1521,7 @@ export default function SafiranPage() {
                       type="button"
                       disabled={selectedDeck.length !== 4}
                       onClick={() => startEndlessBattle("daily")}
-                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
+                      className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-500 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
                     >
                       <span className="text-xl">{"⚡"}</span>
                       <span className="mt-0.5 text-sm font-black">{"چالش امروز"}</span>
@@ -1544,7 +1544,7 @@ export default function SafiranPage() {
                     onClick={() => setActiveTab(t.id as HubTab)}
                     className={`rounded-xl py-2 text-xs font-black transition ${
                       activeTab === t.id
-                        ? "bg-amber-400 text-slate-950 shadow-xs"
+                        ? "bg-amber-500 text-[#06131E] shadow-xs"
                         : "text-slate-600"
                     }`}
                   >
@@ -1556,7 +1556,7 @@ export default function SafiranPage() {
               {/* محتوای تب شهر */}
               {activeTab === "utopia" && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2.5">
+                  <div className="flex items-center justify-between rounded-2xl border border-emerald-500 bg-emerald-50 px-3 py-2.5">
                     <span className="text-xs font-black text-emerald-900">
                       {unclaimedVerses > 0
                         ? `📖 ${PERSIAN_DIGITS(unclaimedVerses)} آیه جدید (+${PERSIAN_DIGITS(unclaimedVerses * 8)} ✨)`
@@ -1566,7 +1566,7 @@ export default function SafiranPage() {
                       <button
                         type="button"
                         onClick={handleClaimQuranGems}
-                        className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white"
+                        className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-white"
                       >
                         {"دریافت"}
                       </button>
@@ -1574,14 +1574,14 @@ export default function SafiranPage() {
                       <div className="flex items-center gap-1">
                         <Link
                           href="/khatm"
-                          className="rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-black text-white"
+                          className="rounded-xl bg-emerald-500 px-2.5 py-1.5 text-[11px] font-black text-white"
                         >
                           {"ختم"}
                         </Link>
                         <button
                           type="button"
                           onClick={() => void refreshQuranProgress()}
-                          className="rounded-xl bg-white px-2 py-1.5 text-xs border border-emerald-200"
+                          className="rounded-xl bg-white px-2 py-1.5 text-xs border border-emerald-500"
                         >
                           {checkingQuran ? "..." : "🔄"}
                         </button>
@@ -1603,7 +1603,7 @@ export default function SafiranPage() {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <h3 className="text-xs font-black text-slate-900">{b.title}</h3>
+                              <h3 className="text-xs font-black text-[#06131E]">{b.title}</h3>
                               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
                                 {PERSIAN_DIGITS(lvl)}/{PERSIAN_DIGITS(b.maxLevel)}
                               </span>
@@ -1621,7 +1621,7 @@ export default function SafiranPage() {
                               isMax
                                 ? "bg-emerald-100 text-emerald-800"
                                 : canAfford
-                                ? "bg-amber-400 text-slate-950 shadow-xs"
+                                ? "bg-amber-500 text-[#06131E] shadow-xs"
                                 : "bg-slate-100 text-slate-400"
                             }`}
                           >
@@ -1662,7 +1662,7 @@ export default function SafiranPage() {
                 <div className="rounded-3xl border border-white bg-white/95 p-3.5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="block text-xs font-black text-slate-900 truncate">
+                      <span className="block text-xs font-black text-[#06131E] truncate">
                         👤 {registeredPlayer.fullName}
                       </span>
                       <span className="text-[10px] font-bold text-emerald-700">
@@ -1676,7 +1676,7 @@ export default function SafiranPage() {
                       <button
                         type="button"
                         onClick={() => void fetchLeaderboard(leaderboardPeriod, registeredPlayer.id)}
-                        className="rounded-xl bg-sky-100 px-2.5 py-2 text-xs font-black text-sky-900"
+                        className="rounded-xl bg-sky-100 px-2.5 py-2 text-xs font-black text-[#06131E]"
                         title="به‌روزرسانی"
                       >
                         {loadingLeaderboard ? "..." : "🔄"}
@@ -1703,7 +1703,7 @@ export default function SafiranPage() {
                         onClick={() => setLeaderboardPeriod(p.id as LeaderboardPeriod)}
                         className={`rounded-xl py-2 text-[11px] font-black transition ${
                           leaderboardPeriod === p.id
-                            ? "bg-amber-400 text-slate-950 shadow-2xs"
+                            ? "bg-amber-500 text-[#06131E] shadow-2xs"
                             : "text-slate-600"
                         }`}
                       >
@@ -1713,7 +1713,7 @@ export default function SafiranPage() {
                   </div>
 
                   {leaderboardError ? (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-bold text-rose-800">
+                    <div className="rounded-2xl border border-amber-500 bg-rose-50 p-3 text-center text-xs font-bold text-rose-800">
                       {leaderboardError}
                     </div>
                   ) : loadingLeaderboard ? (
@@ -1731,7 +1731,7 @@ export default function SafiranPage() {
                           key={entry.id}
                           className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
                             entry.isPlayer
-                              ? "border border-amber-400 bg-amber-100 font-black"
+                              ? "border border-amber-500 bg-amber-100 font-black"
                               : "bg-slate-50"
                           }`}
                         >
@@ -1746,7 +1746,7 @@ export default function SafiranPage() {
                                 : PERSIAN_DIGITS(entry.rank)}
                             </span>
                             <div className="min-w-0">
-                              <span className="block truncate font-black text-slate-900">
+                              <span className="block truncate font-black text-[#06131E]">
                                 {entry.name} {entry.isPlayer ? "(شما)" : ""}
                               </span>
                               <span className="block text-[10px] font-bold text-slate-500">
@@ -1754,7 +1754,7 @@ export default function SafiranPage() {
                               </span>
                             </div>
                           </div>
-                          <span className="shrink-0 font-black text-orange-600 tabular-nums">
+                          <span className="shrink-0 font-black text-amber-500 tabular-nums">
                             {PERSIAN_DIGITS(entry.score)} امتیاز
                           </span>
                         </div>
@@ -1774,7 +1774,7 @@ export default function SafiranPage() {
                         type="button"
                         onClick={() => setSelectedSeasonIdx(idx)}
                         className={`rounded-xl py-1.5 text-[11px] font-black ${
-                          selectedSeasonIdx === idx ? "bg-amber-400 text-slate-950" : "text-slate-600"
+                          selectedSeasonIdx === idx ? "bg-amber-500 text-[#06131E]" : "text-slate-600"
                         }`}
                       >
                         {`فصل ${PERSIAN_DIGITS(idx + 1)}`}
@@ -1794,7 +1794,7 @@ export default function SafiranPage() {
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs font-black text-amber-900">
                               {isDone ? "✓" : PERSIAN_DIGITS(m.id)}
                             </span>
-                            <span className="truncate text-xs font-black text-slate-900">{m.title}</span>
+                            <span className="truncate text-xs font-black text-[#06131E]">{m.title}</span>
                           </div>
 
                           <button
@@ -1804,7 +1804,7 @@ export default function SafiranPage() {
                             className={`rounded-xl px-3 py-1.5 text-xs font-black ${
                               isDailyLimitReached
                                 ? "bg-slate-200 text-slate-400"
-                                : "bg-amber-400 text-slate-950"
+                                : "bg-amber-500 text-[#06131E]"
                             }`}
                           >
                             {isDailyLimitReached ? "پایان سهمیه" : "شروع"}
@@ -1846,25 +1846,25 @@ export default function SafiranPage() {
           {showShowcaseModal && <SafiranCharacterShowcase onClose={() => setShowShowcaseModal(false)} />}
 
           {phase === "endless_summary" && lastEndlessResult && (
-            <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
+            <div className="rounded-3xl border-2 border-amber-500 bg-white p-5 text-center shadow-xl space-y-4">
               {lastEndlessResult.isNewRecord && (
-                <span className="inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-slate-950">
+                <span className="inline-block rounded-full bg-amber-500 px-3 py-1 text-xs font-black text-[#06131E]">
                   {"🎉 رکورد جدید!"}
                 </span>
               )}
 
-              <h2 className="text-lg font-black text-slate-900">{"نبرد تموم شد!"}</h2>
+              <h2 className="text-lg font-black text-[#06131E]">{"نبرد تموم شد!"}</h2>
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-2xl bg-sky-50 p-2.5">
-                  <span className="block text-[10px] font-bold text-sky-800">{"موج"}</span>
-                  <span className="text-base font-black text-slate-900 tabular-nums">
+                  <span className="block text-[10px] font-bold text-[#06131E]">{"موج"}</span>
+                  <span className="text-base font-black text-[#06131E] tabular-nums">
                     {PERSIAN_DIGITS(lastEndlessResult.waveReached)}
                   </span>
                 </div>
                 <div className="rounded-2xl bg-amber-50 p-2.5">
                   <span className="block text-[10px] font-bold text-amber-800">{"توشه تلاوت"}</span>
-                  <span className="text-base font-black text-orange-600 tabular-nums">
+                  <span className="text-base font-black text-amber-500 tabular-nums">
                     {"+"}{PERSIAN_DIGITS(lastEndlessResult.gemsEarned)}{" ✨"}
                   </span>
                 </div>
@@ -1887,7 +1887,7 @@ export default function SafiranPage() {
                     setActiveTab("leaderboard");
                     setPhase("hub");
                   }}
-                  className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+                  className="rounded-2xl bg-amber-500 py-3 text-xs font-black text-[#06131E]"
                 >
                   {"🏆 مشاهده رده‌بندی"}
                 </button>
@@ -1895,7 +1895,7 @@ export default function SafiranPage() {
                   type="button"
                   disabled={isDailyLimitReached}
                   onClick={() => startEndlessBattle(gameMode === "daily" ? "daily" : "endless")}
-                  className="rounded-2xl bg-sky-100 py-3 text-xs font-black text-sky-900 disabled:opacity-50"
+                  className="rounded-2xl bg-sky-100 py-3 text-xs font-black text-[#06131E] disabled:opacity-50"
                 >
                   {isDailyLimitReached ? "پایان سهمیه امروز" : "🔄 دوباره"}
                 </button>
@@ -1904,19 +1904,19 @@ export default function SafiranPage() {
           )}
 
           {phase === "dossier" && (
-            <div className="rounded-3xl border-2 border-emerald-300 bg-white p-4 shadow-xl space-y-3">
+            <div className="rounded-3xl border-2 border-emerald-500 bg-white p-4 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-900">
                   {"🏆 برنده شدی! (+۳۵ ✨)"}
                 </span>
-                <span className="text-xs font-black text-orange-600 tabular-nums">
+                <span className="text-xs font-black text-amber-500 tabular-nums">
                   {PERSIAN_DIGITS(score)}
                 </span>
               </div>
-              <h2 className="text-sm font-black text-slate-900">{activeMission.dossierTitle}</h2>
+              <h2 className="text-sm font-black text-[#06131E]">{activeMission.dossierTitle}</h2>
               <p className="text-xs leading-6 text-slate-700">{activeMission.dossierStory}</p>
               <div className="space-y-1.5">
-                <p className="text-xs font-black text-sky-900">{activeMission.question}</p>
+                <p className="text-xs font-black text-[#06131E]">{activeMission.question}</p>
                 {activeMission.options.map((opt, idx) => (
                   <button
                     key={opt}
@@ -1932,10 +1932,10 @@ export default function SafiranPage() {
                     }}
                     className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold ${
                       quizAnswered && idx === activeMission.correctIndex
-                        ? "border-emerald-400 bg-emerald-100 text-emerald-950"
+                        ? "border-emerald-500 bg-emerald-100 text-emerald-950"
                         : quizAnswered && idx === selectedOption
-                        ? "border-rose-400 bg-rose-100 text-rose-950"
-                        : "border-slate-200 bg-slate-50 text-slate-800"
+                        ? "border-amber-500 bg-rose-100 text-rose-950"
+                        : "border-slate-200 bg-slate-50 text-[#06131E]"
                     }`}
                   >
                     {opt}
@@ -1945,7 +1945,7 @@ export default function SafiranPage() {
               <button
                 type="button"
                 onClick={() => setPhase("hub")}
-                className="w-full rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+                className="w-full rounded-2xl bg-amber-500 py-3 text-xs font-black text-[#06131E]"
               >
                 {"برگشت به لابی"}
               </button>
@@ -1954,20 +1954,20 @@ export default function SafiranPage() {
 
           {phase === "gameover" && (
             <div className="rounded-3xl border-2 border-white bg-white p-5 text-center shadow-xl space-y-4">
-              <h2 className="text-base font-black text-slate-900">{"دشمن‌ها به خیمه رسیدن!"}</h2>
+              <h2 className="text-base font-black text-[#06131E]">{"دشمن‌ها به خیمه رسیدن!"}</h2>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={isDailyLimitReached}
                   onClick={() => startStoryMission(activeMission)}
-                  className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950 disabled:opacity-50"
+                  className="rounded-2xl bg-amber-500 py-3 text-xs font-black text-[#06131E] disabled:opacity-50"
                 >
                   {isDailyLimitReached ? "پایان سهمیه امروز" : "تلاش دوباره"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPhase("hub")}
-                  className="rounded-2xl bg-slate-100 py-3 text-xs font-black text-slate-800"
+                  className="rounded-2xl bg-slate-100 py-3 text-xs font-black text-[#06131E]"
                 >
                   {"برگشت به لابی"}
                 </button>

@@ -144,19 +144,19 @@ export default function SafiranCharacterShowcase({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 p-2 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#06131E]/60 p-2 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-2 border-amber-300 bg-gradient-to-b from-white via-sky-50 to-emerald-50 shadow-2xl"
+        className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-2 border-amber-500 bg-gradient-to-b from-white via-sky-50 to-emerald-50 shadow-2xl"
       >
         {/* هدر پنجره */}
-        <div className="flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-100/80 px-4 py-3 shrink-0">
+        <div className="flex items-center justify-between gap-2 border-b border-amber-500 bg-amber-100/80 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-xl">{"🦸"}</span>
             <div>
-              <h2 className="text-sm sm:text-base font-black text-slate-900">
+              <h2 className="text-sm sm:text-base font-black text-[#06131E]">
                 {"آشنایی با شخصیت‌های شهر نور"}
               </h2>
               <p className="text-[10.5px] font-bold text-amber-900">
@@ -169,7 +169,7 @@ export default function SafiranCharacterShowcase({
             type="button"
             onClick={onClose}
             aria-label="بستن"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-300 bg-white text-xs font-black text-slate-700 hover:bg-rose-100 hover:text-rose-700"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500 bg-white text-xs font-black text-slate-700 hover:bg-rose-100 hover:text-rose-700"
           >
             {"✕"}
           </button>
@@ -182,7 +182,7 @@ export default function SafiranCharacterShowcase({
             onClick={() => setTab("heroes")}
             className={`rounded-xl py-2 text-xs font-black transition ${
               tab === "heroes"
-                ? "bg-amber-400 text-slate-950 shadow-sm"
+                ? "bg-amber-500 text-[#06131E] shadow-sm"
                 : "bg-slate-100 text-slate-600 hover:bg-sky-50"
             }`}
           >
@@ -193,7 +193,7 @@ export default function SafiranCharacterShowcase({
             onClick={() => setTab("enemies")}
             className={`rounded-xl py-2 text-xs font-black transition ${
               tab === "enemies"
-                ? "bg-rose-500 text-white shadow-sm"
+                ? "bg-amber-500 text-white shadow-sm"
                 : "bg-slate-100 text-slate-600 hover:bg-rose-50"
             }`}
           >
@@ -204,7 +204,7 @@ export default function SafiranCharacterShowcase({
             onClick={() => setTab("guide")}
             className={`rounded-xl py-2 text-xs font-black transition ${
               tab === "guide"
-                ? "bg-emerald-600 text-white shadow-sm"
+                ? "bg-emerald-500 text-white shadow-sm"
                 : "bg-slate-100 text-slate-600 hover:bg-emerald-50"
             }`}
           >
@@ -226,7 +226,7 @@ export default function SafiranCharacterShowcase({
 
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <h3 className="text-xs sm:text-sm font-black text-slate-900">
+                    <h3 className="text-xs sm:text-sm font-black text-[#06131E]">
                       {hero.name}
                     </h3>
                     <div className="flex items-center gap-1">
@@ -269,7 +269,7 @@ export default function SafiranCharacterShowcase({
                     </div>
                   </div>
 
-                  <span className="shrink-0 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10.5px] font-black text-emerald-900">
+                  <span className="shrink-0 rounded-xl border border-emerald-500 bg-emerald-50 px-2.5 py-1 text-[10.5px] font-black text-emerald-900">
                     {"ضدش: "} {enemy.counterName}
                   </span>
                 </div>
@@ -279,7 +279,7 @@ export default function SafiranCharacterShowcase({
             ))}
 
           {tab === "guide" && (
-            <div className="flex flex-col items-center rounded-3xl border-2 border-amber-200 bg-white p-4 text-center space-y-3">
+            <div className="flex flex-col items-center rounded-3xl border-2 border-amber-500 bg-white p-4 text-center space-y-3">
               <SageAvatarSvg talking={true} size={150} />
               <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-black text-amber-950">
                 {"بابا دانا • راهنمای شهر نور"}
@@ -288,7 +288,7 @@ export default function SafiranCharacterShowcase({
                 {"هر وقت دشمن جدیدی وارد زمین بشه یا نیاز به کمک داشته باشی، بازی رو نگه می‌دارم و بهت می‌گم کدوم قهرمان بهترین گزینه برای شکست دادنشه!"}
               </p>
               <div className="grid w-full grid-cols-3 gap-2 pt-1 text-[10.5px] font-black">
-                <div className="rounded-xl bg-sky-50 p-2 text-sky-900">
+                <div className="rounded-xl bg-sky-50 p-2 text-[#06131E]">
                   {"۱. نورهای زرد رو جمع کن"}
                 </div>
                 <div className="rounded-xl bg-emerald-50 p-2 text-emerald-900">
@@ -307,7 +307,7 @@ export default function SafiranCharacterShowcase({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-2xl bg-gradient-to-l from-amber-400 to-orange-400 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-md active:scale-95"
+            className="w-full rounded-2xl bg-gradient-to-l from-amber-500 to-amber-500 py-2.5 text-xs sm:text-sm font-black text-[#06131E] shadow-md active:scale-95"
           >
             {"بستن و برگشت به شهر نور"}
           </button>

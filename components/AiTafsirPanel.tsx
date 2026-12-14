@@ -171,7 +171,7 @@ export default function AiTafsirPanel({
             type="button"
             onClick={handleTogglePanel}
             aria-expanded={isOpen}
-            className="rounded-xl border border-cyan-400/40 bg-cyan-950/70 px-4 py-2 text-xs font-black text-cyan-200"
+            className="rounded-xl border border-emerald-500/40 bg-cyan-950/70 px-4 py-2 text-xs font-black text-emerald-500"
           >
             {isOpen ? "بستن تدبر هوشمند" : "تدبر هوشمند در آیه ✨"}
           </button>
@@ -192,18 +192,18 @@ export default function AiTafsirPanel({
         className={isOpen ? "" : "pointer-events-none"}
       >
         <div className="overflow-hidden">
-          <div className="relative overflow-hidden rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-[#0e142e]/95 via-[#160b2e]/95 to-[#1b0933]/95 p-4 sm:p-5 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl">
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-[#0e142e]/95 via-[#160b2e]/95 to-[#1b0933]/95 p-4 sm:p-5 shadow-[0_10px_35px_rgba(6,182,212,0.15)] backdrop-blur-xl">
             <div className="relative z-10 mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 </span>
-                <span className="text-[11px] font-black tracking-wide text-cyan-200">
+                <span className="text-[11px] font-black tracking-wide text-emerald-500">
                   دستیار هوشمند تدبر در کلام وحی
                 </span>
               </div>
-              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-500">
                 AI TAFSIR
               </span>
             </div>
@@ -211,25 +211,25 @@ export default function AiTafsirPanel({
             <div className="relative z-10 text-right">
               {loading ? (
                 <div className="space-y-3 py-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-cyan-200">
-                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-500">
+                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
                     <span className="animate-pulse">
                       هوش مصنوعی در حال تحلیل مفاهیم و پیام‌های آیه...
                     </span>
                   </div>
                   <div className="space-y-2 pt-1">
-                    <div className="h-2.5 w-11/12 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-amber-500/25 to-transparent" />
+                    <div className="h-2.5 w-11/12 animate-pulse rounded-full bg-gradient-to-r from-emerald-500/25 via-amber-500/25 to-transparent" />
                     <div className="h-2.5 w-full animate-pulse rounded-full bg-gradient-to-r from-emerald-500/25 via-indigo-500/25 to-transparent" />
-                    <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/25 via-amber-500/25 to-transparent" />
+                    <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-gradient-to-r from-emerald-500/25 via-amber-500/25 to-transparent" />
                   </div>
                 </div>
               ) : error ? (
-                <div className="rounded-2xl border border-rose-500/35 bg-rose-950/40 p-3.5 text-center">
-                  <p className="text-xs font-medium text-rose-200">{error}</p>
+                <div className="rounded-2xl border border-amber-500/35 bg-rose-950/40 p-3.5 text-center">
+                  <p className="text-xs font-medium text-amber-500">{error}</p>
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-1.5 text-[11px] font-extrabold text-cyan-100 transition hover:bg-cyan-500/30"
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-4 py-1.5 text-[11px] font-extrabold text-cyan-100 transition hover:bg-emerald-500/30"
                   >
                     <span>↻</span>
                     <span>تلاش مجدد</span>
@@ -243,7 +243,7 @@ export default function AiTafsirPanel({
             </div>
 
             <div className="relative z-10 mt-4 border-t border-white/10 pt-3.5 text-right">
-              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-cyan-200">
+              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-emerald-500">
                 <span>✨</span>
                 <span>پرسش‌های پیشنهادی برای تدبر بیشتر:</span>
               </div>
@@ -261,10 +261,10 @@ export default function AiTafsirPanel({
                       onClick={() => void handleAskSuggested(q)}
                       className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-right text-xs font-bold transition-all duration-200 ${
                         alreadyAnswered
-                          ? "border-emerald-400/30 bg-emerald-950/25 text-emerald-200/80 cursor-default"
+                          ? "border-emerald-500/30 bg-emerald-950/25 text-emerald-500/80 cursor-default"
                           : isCurrentlyAsking
-                          ? "border-cyan-400/60 bg-cyan-900/40 text-cyan-100"
-                          : "border-cyan-400/25 bg-cyan-950/35 text-cyan-100 hover:border-cyan-300/60 hover:bg-cyan-900/50 active:scale-[0.99] disabled:opacity-50"
+                          ? "border-emerald-500/60 bg-cyan-900/40 text-cyan-100"
+                          : "border-emerald-500/25 bg-cyan-950/35 text-cyan-100 hover:border-emerald-500/60 hover:bg-cyan-900/50 active:scale-[0.99] disabled:opacity-50"
                       }`}
                     >
                       <span className="leading-5">{q}</span>
@@ -277,14 +277,14 @@ export default function AiTafsirPanel({
               </div>
 
               {askingQuestion && (
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-cyan-400/25 bg-cyan-950/30 p-3 text-xs font-bold text-cyan-200">
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-500/25 bg-cyan-950/30 p-3 text-xs font-bold text-emerald-500">
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
                   <span className="animate-pulse">در حال دریافت پاسخ مستند...</span>
                 </div>
               )}
 
               {askError && (
-                <p className="mt-3 rounded-xl border border-rose-500/35 bg-rose-950/45 p-2.5 text-center text-xs text-rose-200">
+                <p className="mt-3 rounded-xl border border-amber-500/35 bg-rose-950/45 p-2.5 text-center text-xs text-amber-500">
                   {askError}
                 </p>
               )}
@@ -294,9 +294,9 @@ export default function AiTafsirPanel({
                   {qaHistory.map((item) => (
                     <div
                       key={item.question}
-                      className="space-y-2 rounded-2xl border border-emerald-400/25 bg-black/45 p-3.5"
+                      className="space-y-2 rounded-2xl border border-emerald-500/25 bg-black/45 p-3.5"
                     >
-                      <div className="flex items-start gap-2 text-xs font-extrabold text-amber-200">
+                      <div className="flex items-start gap-2 text-xs font-extrabold text-amber-500">
                         <span>❓</span>
                         <span>{item.question}</span>
                       </div>
@@ -310,11 +310,11 @@ export default function AiTafsirPanel({
             </div>
 
             <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-              <span className="text-amber-200/70">✨ تدبر هوشمند قرآن کریم</span>
+              <span className="text-amber-500/70">✨ تدبر هوشمند قرآن کریم</span>
               <button
                 type="button"
                 onClick={() => setShowQaraatiHint((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1 font-extrabold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25"
+                className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1 font-extrabold text-amber-500 transition hover:border-amber-500 hover:bg-amber-500/25"
               >
                 <span>تفسیر نور (سوره {surahName} - آیه {ayahNumber})</span>
                 <span>↗</span>
@@ -322,9 +322,9 @@ export default function AiTafsirPanel({
             </div>
 
             {showQaraatiHint && (
-              <div className="relative z-10 mt-3 rounded-2xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-right space-y-2.5">
+              <div className="relative z-10 mt-3 rounded-2xl border border-amber-500/40 bg-amber-950/35 p-3.5 text-right space-y-2.5">
                 <p className="text-xs leading-6 text-amber-100">
-                  شما <strong className="text-amber-300">سوره مبارکه {surahName}، آیه {ayahNumber}</strong> را انتخاب کرده‌اید. پس از ورود به صفحه تفسیر نور، برای مشاهده تفسیر دقیق، شماره این آیه را از بخش <strong className="text-white">«انتخاب شماره آیه»</strong> در سمت راست صفحه برگزینید.
+                  شما <strong className="text-amber-500">سوره مبارکه {surahName}، آیه {ayahNumber}</strong> را انتخاب کرده‌اید. پس از ورود به صفحه تفسیر نور، برای مشاهده تفسیر دقیق، شماره این آیه را از بخش <strong className="text-white">«انتخاب شماره آیه»</strong> در سمت راست صفحه برگزینید.
                 </p>
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -339,7 +339,7 @@ export default function AiTafsirPanel({
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setShowQaraatiHint(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-1.5 text-[11px] font-black text-white shadow-md hover:opacity-95"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-500 px-4 py-1.5 text-[11px] font-black text-white shadow-md hover:opacity-95"
                   >
                     <span>ورود به صفحه تفسیر نور</span>
                     <span>↗</span>

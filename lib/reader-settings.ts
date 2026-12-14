@@ -29,12 +29,22 @@ export const READER_STORAGE_KEY = "noora_reader_prefs_v1";
 
 export const READER_PALETTES: ReaderPalette[] = [
   {
+    id: "noora_tricolor",
+    name: "نورا (سه‌رنگ)",
+    bgColor: "#06131E",
+    pageBgColor: "#06131E",
+    arabicColor: "#F59E0B",
+    translationColor: "#10B981",
+    accentColor: "#F59E0B",
+    isLight: false,
+  },
+  {
     id: "noora_mishkat",
     name: "نورا (مشکات)",
-    bgColor: "#0B1D2E",
+    bgColor: "#06131E",
     pageBgColor: "#06131E",
-    arabicColor: "#FDE68A",
-    translationColor: "#E2E8F0",
+    arabicColor: "#F59E0B",
+    translationColor: "#10B981",
     accentColor: "#F59E0B",
     isLight: false,
   },
@@ -45,7 +55,7 @@ export const READER_PALETTES: ReaderPalette[] = [
     bgColor: "#120826",
     arabicColor: "#FFFFFF",
     translationColor: "#E9D5FF",
-    accentColor: "#FBBF24",
+    accentColor: "#F59E0B",
     isLight: false,
   },
   {
@@ -75,7 +85,7 @@ export const READER_PALETTES: ReaderPalette[] = [
     bgColor: "#0C261D",
     arabicColor: "#F8FAFC",
     translationColor: "#A7F3D0",
-    accentColor: "#34D399",
+    accentColor: "#10B981",
     isLight: false,
   },
   {
@@ -112,7 +122,7 @@ export const CUSTOM_BG_SWATCHES = [
 
 export const CUSTOM_ARABIC_SWATCHES = [
   { label: "سفید درخشان", color: "#FFFFFF" },
-  { label: "طلایی روشن", color: "#FDE68A" },
+  { label: "طلایی روشن", color: "#F59E0B" },
   { label: "سبز روشن", color: "#A7F3D0" },
   { label: "آسمانی", color: "#BAE6FD" },
   { label: "مرکب قهوه‌ای", color: "#1E150B" },
@@ -124,7 +134,7 @@ export const CUSTOM_TRANSLATION_SWATCHES = [
   { label: "یاسی ملایم", color: "#E9D5FF" },
   { label: "نقره‌ای", color: "#CBD5E1" },
   { label: "نعنایی", color: "#A7F3D0" },
-  { label: "کهربایی روشن", color: "#FDE68A" },
+  { label: "کهربایی روشن", color: "#F59E0B" },
   { label: "قهوه‌ای گرم", color: "#523E27" },
   { label: "طوسی تیره", color: "#334155" },
   { label: "مشکی ملایم", color: "#1E293B" },

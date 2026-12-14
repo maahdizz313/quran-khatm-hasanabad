@@ -36,13 +36,13 @@ export default function ReaderSettingsPanel({
   extraContent,
 }: Props) {
   const borderAccent =
-    accentTheme === "emerald" ? "border-emerald-400/40" : "border-amber-400/40";
+    accentTheme === "emerald" ? "border-emerald-500/40" : "border-amber-500/40";
   const titleAccent =
-    accentTheme === "emerald" ? "text-emerald-300" : "text-amber-300";
+    accentTheme === "emerald" ? "text-emerald-500" : "text-amber-500";
 
   return (
     <div
-      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#0D2338]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
+      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#06131E]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
     >
       {/* سربرگ */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
@@ -70,10 +70,10 @@ export default function ReaderSettingsPanel({
       {/* اسلایدر نواری اندازه متن عربی */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-black text-amber-200">
+          <span className="text-xs font-black text-amber-500">
             {"اندازه متن عربی"}
           </span>
-          <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-black text-amber-300 tabular-nums">
+          <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-black text-amber-500 tabular-nums">
             {PERSIAN_DIGITS(prefs.arabicSize)}
           </span>
         </div>
@@ -85,7 +85,7 @@ export default function ReaderSettingsPanel({
             onClick={() =>
               onUpdatePrefs((p) => ({ ...p, arabicSize: Math.max(18, p.arabicSize - 1) }))
             }
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-500"
           >
             -
           </button>
@@ -99,7 +99,7 @@ export default function ReaderSettingsPanel({
               onUpdatePrefs({ arabicSize: Number(e.target.value) })
             }
             aria-label="نوار تغییر اندازه متن عربی"
-            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-400"
+            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-500"
           />
           <button
             type="button"
@@ -107,7 +107,7 @@ export default function ReaderSettingsPanel({
             onClick={() =>
               onUpdatePrefs((p) => ({ ...p, arabicSize: Math.min(44, p.arabicSize + 1) }))
             }
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-500"
           >
             +
           </button>
@@ -116,7 +116,7 @@ export default function ReaderSettingsPanel({
 
       {/* کلید نمایش ترجمه فارسی */}
       <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-        <span className="text-xs font-black text-emerald-200">
+        <span className="text-xs font-black text-emerald-500">
           {"نمایش ترجمه فارسی"}
         </span>
         <button
@@ -126,7 +126,7 @@ export default function ReaderSettingsPanel({
           onClick={onToggleTranslation}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-300 ${
             showTranslation
-              ? "border-emerald-400 bg-emerald-600"
+              ? "border-emerald-500 bg-emerald-500"
               : "border-white/20 bg-white/10"
           }`}
         >
@@ -145,7 +145,7 @@ export default function ReaderSettingsPanel({
             <span className="text-xs font-black text-slate-200">
               {"اندازه متن ترجمه"}
             </span>
-            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-black text-emerald-300 tabular-nums">
+            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-black text-emerald-500 tabular-nums">
               {PERSIAN_DIGITS(prefs.translationSize)}
             </span>
           </div>
@@ -160,7 +160,7 @@ export default function ReaderSettingsPanel({
                   translationSize: Math.max(12, p.translationSize - 1),
                 }))
               }
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-500"
             >
               -
             </button>
@@ -174,7 +174,7 @@ export default function ReaderSettingsPanel({
                 onUpdatePrefs({ translationSize: Number(e.target.value) })
               }
               aria-label="نوار تغییر اندازه متن ترجمه"
-              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-emerald-400"
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-emerald-500"
             />
             <button
               type="button"
@@ -185,7 +185,7 @@ export default function ReaderSettingsPanel({
                   translationSize: Math.min(24, p.translationSize + 1),
                 }))
               }
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-500"
             >
               +
             </button>
@@ -195,7 +195,7 @@ export default function ReaderSettingsPanel({
 
       {/* انتخاب پالت رنگی مطالعه */}
       <div className="space-y-2 border-t border-white/10 pt-2.5">
-        <span className="block text-xs font-black text-amber-200">
+        <span className="block text-xs font-black text-amber-500">
           {"🎨 انتخاب پالت رنگی مطالعه"}
         </span>
         <div className="grid grid-cols-3 gap-1.5">
@@ -209,7 +209,7 @@ export default function ReaderSettingsPanel({
                 style={{ backgroundColor: pal.bgColor }}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 py-2 text-center transition active:scale-95 ${
                   active
-                    ? "border-amber-400 ring-2 ring-amber-400/40 scale-[1.02]"
+                    ? "border-amber-500 ring-2 ring-amber-500/40 scale-[1.02]"
                     : "border-white/20 opacity-90 hover:opacity-100"
                 }`}
               >
