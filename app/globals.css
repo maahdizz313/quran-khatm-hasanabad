@@ -54,3 +54,74 @@
     animation: none;
   }
 }
+
+/* === NOORA THEME MODES START === */
+html[data-theme="light"] .noora-theme-btn {
+  background-color: rgba(255, 253, 248, 0.96) !important;
+  border-color: rgba(6, 19, 30, 0.25) !important;
+  color: #B45309 !important;
+  box-shadow: 0 4px 16px rgba(6, 19, 30, 0.14) !important;
+}
+
+html[data-theme="light"] .noora-icon-sun {
+  display: block !important;
+}
+
+html[data-theme="light"] .noora-icon-moon {
+  display: none !important;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #FFFDF8 !important;
+  color: #06131E !important;
+}
+
+html[data-theme="light"] .bg-\[\#06131E\],
+html[data-theme="light"] .bg-\[\#090215\] {
+  background-color: #FFFDF8 !important;
+}
+
+html[data-theme="light"] [class*="bg-[#06131E]/"],
+html[data-theme="light"] [class*="bg-[#090215]/"] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 4px 18px rgba(6, 19, 30, 0.08);
+}
+
+html[data-theme="light"] [class*="bg-white/5"] {
+  background-color: rgba(6, 19, 30, 0.04) !important;
+}
+
+html[data-theme="light"] [class*="bg-white/10"] {
+  background-color: rgba(6, 19, 30, 0.07) !important;
+}
+
+html[data-theme="light"] [class*="border-white/"] {
+  border-color: rgba(6, 19, 30, 0.14) !important;
+}
+
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-white {
+  color: #06131E !important;
+}
+
+html[data-theme="light"] .bg-amber-500,
+html[data-theme="light"] .bg-amber-500 *,
+html[data-theme="light"] .bg-emerald-500,
+html[data-theme="light"] .bg-emerald-500 * {
+  color: #FFFFFF !important;
+}
+
+html[data-theme="light"] .text-amber-500,
+html[data-theme="light"] .text-amber-400 {
+  color: #B45309 !important;
+}
+
+html[data-theme="light"] .text-emerald-500,
+html[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+/* === NOORA THEME MODES END === */

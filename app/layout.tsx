@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import InstallPwaBanner from "@/components/InstallPwaBanner";
 import BottomNav from "@/components/BottomNav";
 import "./globals.css";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
 
@@ -111,6 +112,7 @@ export default function RootLayout({
         {children}</div>
         <BottomNav />
         <InstallPwaBanner />
+              <ThemeToggle />
       </body>
     </html>
   );
