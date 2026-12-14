@@ -293,3 +293,7 @@ html[data-theme="light"]:not([data-route-shohada="true"]) [class*="border-emeral
   border-color: rgba(4, 120, 87, 0.34) !important;
 }
 /* === NOORA THEME MODES END === */
+
+html[data-native-app="true"] .noora-hide-in-app {
+  display: none !important;
+}

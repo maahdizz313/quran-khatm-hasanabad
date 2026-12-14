@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { isStandaloneOrNativeApp } from "@/lib/native-env";
 
 const APK_DIRECT_URL =
   "https://github.com/maahdizz313/quran-khatm-hasanabad/releases/latest/download/Noora-Hasanabad.apk";
@@ -10,19 +11,21 @@ export default function AppDownloadBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const w = window as unknown as {
-      NooraNative?: unknown;
-      Capacitor?: { isNativePlatform?: () => boolean };
+    const check = () => {
+      const dismissed = sessionStorage.getItem("noora_dl_banner_closed") === "1";
+      if (isStandaloneOrNativeApp() || dismissed) {
+        setVisible(false);
+      } else {
+        setVisible(true);
+      }
     };
-    const isNative =
-      Boolean(w.NooraNative) ||
-      Boolean(w.Capacitor?.isNativePlatform && w.Capacitor.isNativePlatform());
-    const isStandalone = window.matchMedia?.("(display-mode: standalone)")?.matches;
-    const dismissed = sessionStorage.getItem("noora_dl_banner_closed") === "1";
-
-    if (!isNative && !isStandalone && !dismissed) {
-      setVisible(true);
-    }
+    check();
+    const t1 = window.setTimeout(check, 250);
+    const t2 = window.setTimeout(check, 800);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, []);
 
   if (!visible) return null;
@@ -30,7 +33,7 @@ export default function AppDownloadBanner() {
   return (
     <div
       dir="rtl"
-      className="sticky top-0 z-50 border-b border-amber-500/40 bg-[#06131E]/95 px-3 py-2 text-white shadow-md backdrop-blur-md"
+      className="noora-hide-in-app sticky top-0 z-50 border-b border-amber-500/40 bg-[#06131E]/95 px-3 py-2 text-white shadow-md backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">

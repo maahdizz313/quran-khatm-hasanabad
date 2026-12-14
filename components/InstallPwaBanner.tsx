@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import { isStandaloneOrNativeApp } from "@/lib/native-env";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -20,10 +21,7 @@ export default function InstallPwaBanner() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsStandalone(standalone);
+    setIsStandalone(isStandaloneOrNativeApp());
 
     if (sessionStorage.getItem("pwa-banner-dismissed") === "1") {
       setDismissed(true);
@@ -67,7 +65,7 @@ export default function InstallPwaBanner() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-amber-500/30 bg-[#06131E]/95 p-3.5 shadow-2xl backdrop-blur-md">
+    <div className="noora-hide-in-app fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-amber-500/30 bg-[#06131E]/95 p-3.5 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <img

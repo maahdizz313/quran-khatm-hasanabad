@@ -1,6 +1,7 @@
 "use client";
 
 import { useBackHandler } from "@/lib/back-navigation";
+import { isStandaloneOrNativeApp } from "@/lib/native-env";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -275,10 +276,7 @@ export default function HomePage() {
     void loadStats();
 
     if (typeof window !== "undefined") {
-      const standalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-      setIsStandalone(standalone);
+      setIsStandalone(isStandaloneOrNativeApp());
     }
 
     const handleScroll = () => {

@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
             settings.setDatabaseEnabled(true);
             settings.setAllowFileAccess(true);
             settings.setMediaPlaybackRequiresUserGesture(false);
+            settings.setUserAgentString(settings.getUserAgentString() + " NooraAndroidApp/1.0");
 
             webView.addJavascriptInterface(new NooraNativeBridge(this), "NooraNative");
 
