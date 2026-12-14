@@ -494,8 +494,8 @@ export default function HomePage() {
             </div>
 
             {/* بنر ویژه بازی رقابتی سفیران صبح */}
-            <a
-              href="/safiran/"
+            <Link
+              href="/safiran"
               className="group relative flex items-center justify-between overflow-hidden rounded-2xl border-2 border-amber-400/50 bg-gradient-to-l from-amber-500/25 via-purple-900/60 to-emerald-950/50 px-3.5 py-2.5 shadow-[0_6px_20px_rgba(251,191,36,0.18)] transition hover:scale-[1.01] active:scale-98"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -520,7 +520,7 @@ export default function HomePage() {
               <span className="shrink-0 rounded-xl bg-amber-500/20 border border-amber-300/40 px-2.5 py-1 text-[10px] font-black text-amber-200 group-hover:bg-amber-400 group-hover:text-black transition">
                 ورود به بازی ←
               </span>
-            </a>
+            </Link>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
               {FEATURE_CARDS.map((card) => (

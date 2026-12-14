@@ -47,6 +47,7 @@ public class MainActivity extends BridgeActivity {
                             startActivity(intent);
                             return true;
                         }
+                        return false;
                     }
                     return super.shouldOverrideUrlLoading(view, request);
                 }
