@@ -1,4 +1,4 @@
-:HL["/next-assets/static/chunks/1e0go8a3mmoft.css","style"]
+:HL["/next-assets/static/chunks/38wv6e96_24n-.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"download","h":96,"c":"$Q2"}]]
-0:{"b":"OLZlJ2_PSi1xdgMB86Rx4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Fip5OZscw2e2c_mus56N_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

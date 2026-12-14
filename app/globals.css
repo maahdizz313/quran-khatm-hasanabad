@@ -57,10 +57,10 @@
 
 /* === NOORA THEME MODES START === */
 html[data-theme="light"] .noora-theme-btn {
-  background-color: rgba(255, 253, 248, 0.96) !important;
-  border-color: rgba(6, 19, 30, 0.25) !important;
+  background-color: #FFFFFF !important;
+  border-color: rgba(6, 19, 30, 0.22) !important;
   color: #B45309 !important;
-  box-shadow: 0 4px 16px rgba(6, 19, 30, 0.14) !important;
+  box-shadow: 0 6px 18px rgba(6, 19, 30, 0.14) !important;
 }
 
 html[data-theme="light"] .noora-icon-sun {
@@ -71,21 +71,56 @@ html[data-theme="light"] .noora-icon-moon {
   display: none !important;
 }
 
+/* پس‌زمینه اصلی صفحه در حالت روشن */
 html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: #FFFDF8 !important;
+  background-image: none !important;
   color: #06131E !important;
 }
 
+/* تبدیل تمام پس‌زمینه‌های سرمه‌ای/تیره و گرادیان‌های تیره به سطوح روشن و تمیز */
 html[data-theme="light"] .bg-\[\#06131E\],
-html[data-theme="light"] .bg-\[\#090215\] {
+html[data-theme="light"] .bg-\[\#090215\],
+html[data-theme="light"] .bg-\[\#0B1D2E\],
+html[data-theme="light"] .bg-\[\#0D2338\] {
   background-color: #FFFDF8 !important;
+  background-image: none !important;
 }
 
 html[data-theme="light"] [class*="bg-[#06131E]/"],
-html[data-theme="light"] [class*="bg-[#090215]/"] {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  box-shadow: 0 4px 18px rgba(6, 19, 30, 0.08);
+html[data-theme="light"] [class*="bg-[#090215]/"],
+html[data-theme="light"] [class*="bg-[#0B1D2E]/"],
+html[data-theme="light"] [class*="bg-[#0D2338]/"],
+html[data-theme="light"] [class*="bg-slate-950"],
+html[data-theme="light"] [class*="bg-slate-900"],
+html[data-theme="light"] [class*="bg-sky-950"],
+html[data-theme="light"] [class*="bg-purple-950"] {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  box-shadow: 0 6px 22px rgba(6, 19, 30, 0.06) !important;
+}
+
+/* حذف گرادیان‌های تیره روی کارت‌های بخش‌های سامانه و کارت ختم قرآن */
+html[data-theme="light"] [class*="from-[#06131E]"],
+html[data-theme="light"] [class*="from-[#090215]"],
+html[data-theme="light"] [class*="via-[#06131E]"],
+html[data-theme="light"] [class*="to-[#06131E]"],
+html[data-theme="light"] [class*="from-slate-9"],
+html[data-theme="light"] [class*="from-sky-9"],
+html[data-theme="light"] [class*="from-purple-9"],
+html[data-theme="light"] [class*="from-indigo-9"] {
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(135deg, #FFFFFF 0%, #FFFBF0 100%) !important;
+  border-color: rgba(6, 19, 30, 0.12) !important;
+  box-shadow: 0 6px 20px rgba(6, 19, 30, 0.06) !important;
+}
+
+/* نوار بالای صفحه و دکمه‌های ناوبری */
+html[data-theme="light"] header,
+html[data-theme="light"] nav {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(6, 19, 30, 0.1) !important;
 }
 
 html[data-theme="light"] [class*="bg-white/5"] {
@@ -96,32 +131,62 @@ html[data-theme="light"] [class*="bg-white/10"] {
   background-color: rgba(6, 19, 30, 0.07) !important;
 }
 
-html[data-theme="light"] [class*="border-white/"] {
-  border-color: rgba(6, 19, 30, 0.14) !important;
+html[data-theme="light"] [class*="bg-white/15"] {
+  background-color: rgba(6, 19, 30, 0.11) !important;
 }
 
-html[data-theme="light"] .text-slate-100,
-html[data-theme="light"] .text-slate-200,
-html[data-theme="light"] .text-slate-300,
-html[data-theme="light"] .text-slate-400,
-html[data-theme="light"] .text-white {
+html[data-theme="light"] [class*="border-white/"] {
+  border-color: rgba(6, 19, 30, 0.13) !important;
+}
+
+/* خوانایی کامل تمام متن‌های اصلی و فرعی در حالت روشن */
+html[data-theme="light"] [class*="text-white"],
+html[data-theme="light"] [class*="text-slate-"],
+html[data-theme="light"] [class*="text-gray-"],
+html[data-theme="light"] [class*="text-zinc-"],
+html[data-theme="light"] [class*="text-neutral-"],
+html[data-theme="light"] [class*="text-purple-"] {
   color: #06131E !important;
 }
 
+/* حفظ رنگ متن سفید روی دکمه‌های رنگی توپر */
 html[data-theme="light"] .bg-amber-500,
 html[data-theme="light"] .bg-amber-500 *,
+html[data-theme="light"] .bg-amber-600,
+html[data-theme="light"] .bg-amber-600 *,
 html[data-theme="light"] .bg-emerald-500,
-html[data-theme="light"] .bg-emerald-500 * {
+html[data-theme="light"] .bg-emerald-500 *,
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-emerald-600 *,
+html[data-theme="light"] .bg-red-600,
+html[data-theme="light"] .bg-red-600 *,
+html[data-theme="light"] .bg-rose-600,
+html[data-theme="light"] .bg-rose-600 * {
   color: #FFFFFF !important;
 }
 
-html[data-theme="light"] .text-amber-500,
-html[data-theme="light"] .text-amber-400 {
+/* رنگ‌های تأکیدی طلایی و سبز زمردی با کنتراست بالا روی زمینه روشن */
+html[data-theme="light"] [class*="text-amber-"] {
   color: #B45309 !important;
 }
 
-html[data-theme="light"] .text-emerald-500,
-html[data-theme="light"] .text-emerald-400 {
+html[data-theme="light"] [class*="text-emerald-"] {
   color: #047857 !important;
+}
+
+html[data-theme="light"] [class*="bg-amber-500/"] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html[data-theme="light"] [class*="bg-emerald-500/"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html[data-theme="light"] [class*="border-amber-"] {
+  border-color: rgba(180, 83, 9, 0.35) !important;
+}
+
+html[data-theme="light"] [class*="border-emerald-"] {
+  border-color: rgba(4, 120, 87, 0.35) !important;
 }
 /* === NOORA THEME MODES END === */
