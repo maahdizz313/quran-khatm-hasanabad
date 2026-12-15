@@ -1066,7 +1066,7 @@ export default function SafiranBattleField({
             const auraObj = def.mesh.getObjectByName("groundAura");
             if (auraObj) {
               const pAura = 0.92 + Math.sin(s.time * 4 + def.col + def.lane) * 0.12;
-              auraObj.scale.setScalar(pAura);
+              auraObj.scale.setScalar(Math.min(1.04, pAura));
             }
           }
 
@@ -1597,7 +1597,9 @@ export default function SafiranBattleField({
             ctx3d.scene.remove(existing.mesh);
             const upgradedMesh = buildDefender3DMesh(existing.type, existing.level);
             upgradedMesh.position.set(colToWorldX(col), 0.05, laneToWorldZ(lane));
-            upgradedMesh.scale.setScalar(1 + (existing.level - 1) * 0.09);
+            const xzScale = 1 + (existing.level - 1) * 0.025;
+            const yScale = 1 + (existing.level - 1) * 0.08;
+            upgradedMesh.scale.set(xzScale, yScale, xzScale);
             const upHud = createUnitHudSprite(
               `${DEFENDER_CATALOG[existing.type].name} ★${PERSIAN_DIGITS(existing.level)}`,
               existing.hp,
@@ -1818,7 +1820,9 @@ export default function SafiranBattleField({
         ctx3d.scene.remove(existingAtTile.mesh);
         const upgradedMesh = buildDefender3DMesh(existingAtTile.type, existingAtTile.level);
         upgradedMesh.position.set(colToWorldX(existingAtTile.col), 0.05, laneToWorldZ(existingAtTile.lane));
-        upgradedMesh.scale.setScalar(1 + (existingAtTile.level - 1) * 0.09);
+        const xzScale = 1 + (existingAtTile.level - 1) * 0.025;
+        const yScale = 1 + (existingAtTile.level - 1) * 0.08;
+        upgradedMesh.scale.set(xzScale, yScale, xzScale);
         const upHud = createUnitHudSprite(
           `${spec.name} ★${PERSIAN_DIGITS(existingAtTile.level)}`,
           existingAtTile.hp,

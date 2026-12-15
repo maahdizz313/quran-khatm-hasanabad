@@ -381,14 +381,14 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
   const tierKey = level >= 3 ? 3 : level === 2 ? 2 : 1;
   const pal = tierPalettes[tierKey][type];
 
-  const padGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.045, 8);
+  const padGeo = new THREE.CylinderGeometry(0.35, 0.395, 0.045, 8);
   const pad = new THREE.Mesh(padGeo, jewelMat(0x047857, pal.neon, 0.25));
   pad.position.y = 0.022;
   pad.add(goldenEdge(padGeo, 0xfde047, 0.85));
   root.add(pad);
 
   const groundAura = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.06, 1.06),
+    new THREE.PlaneGeometry(0.84, 0.84),
     new THREE.MeshBasicMaterial({
       color: pal.neon,
       map: getRadialGlowTex() || undefined,
@@ -709,7 +709,7 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
 
     // 1. حلقه نورانی پایه (تک‌حلقه فیروزه‌ای-طلایی در سطح ۲ و دوحلقه سلطنتی در سطح ۳)
     const lvlRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.43, isMaster ? 0.022 : 0.016, 8, 24),
+      new THREE.TorusGeometry(0.39, isMaster ? 0.018 : 0.014, 8, 24),
       new THREE.MeshBasicMaterial({ color: isMaster ? 0xfde047 : 0x38bdf8 })
     );
     lvlRing.rotation.x = Math.PI / 2;
@@ -718,7 +718,7 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
 
     if (isMaster) {
       const outerRoyalRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.5, 0.014, 8, 28),
+        new THREE.TorusGeometry(0.418, 0.011, 8, 28),
         new THREE.MeshBasicMaterial({ color: 0xf43f5e })
       );
       outerRoyalRing.rotation.x = Math.PI / 2;
@@ -727,7 +727,7 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
     }
 
     (groundAura.material as THREE.MeshBasicMaterial).opacity = isMaster ? 0.65 : 0.48;
-    groundAura.scale.setScalar(isMaster ? 1.24 : 1.12);
+    groundAura.scale.setScalar(1.0);
 
     // 2. تاج قهرمانی و نقاب/عینک نوری روی چهره کاراکتر
     const crownGroup = new THREE.Group();
@@ -807,7 +807,7 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
           new THREE.OctahedronGeometry(0.055, 0),
           new THREE.MeshBasicMaterial({ color: side < 0 ? 0xfef08a : 0x38bdf8 })
         );
-        sat.position.set(0, 0, side * 0.36);
+        sat.position.set(0, 0, side * 0.31);
         orbitGroup.add(sat);
       }
       rig.add(orbitGroup);
