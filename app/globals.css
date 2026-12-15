@@ -76,30 +76,41 @@
   animation: nooraSpinIcon 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* تغییر نرم و تدریجی پالت رنگی در کل صفحه هنگام سوئیچ */
-html[data-theme-transitioning="true"],
-html[data-theme-transitioning="true"] body,
-html[data-theme-transitioning="true"] main,
-html[data-theme-transitioning="true"] section,
-html[data-theme-transitioning="true"] article,
-html[data-theme-transitioning="true"] header,
-html[data-theme-transitioning="true"] nav,
-html[data-theme-transitioning="true"] div,
-html[data-theme-transitioning="true"] button,
-html[data-theme-transitioning="true"] a,
-html[data-theme-transitioning="true"] input,
-html[data-theme-transitioning="true"] span,
-html[data-theme-transitioning="true"] p,
-html[data-theme-transitioning="true"] h1,
-html[data-theme-transitioning="true"] h2,
-html[data-theme-transitioning="true"] h3,
-html[data-theme-transitioning="true"] td,
-html[data-theme-transitioning="true"] th {
-  transition:
-    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+/* تغییر نرم و بدون لگ ۶۰ فریم در ثانیه روی GPU */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.noora-theme-btn {
+  view-transition-name: noora-theme-toggle;
+}
+
+::view-transition-group(noora-theme-toggle) {
+  z-index: 10000;
+}
+
+@keyframes nooraVeilFade {
+  0% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.noora-theme-veil {
+  will-change: opacity;
+  animation: nooraVeilFade 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* عمق‌بخشی ملایم به کارت‌ها در حالت تاریک */
