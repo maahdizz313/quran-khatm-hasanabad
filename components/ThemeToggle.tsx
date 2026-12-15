@@ -69,6 +69,11 @@ export default function ThemeToggle() {
     } else {
       delete document.documentElement.dataset.routeShohada;
     }
+    if (clean === "/safiran" || clean.startsWith("/safiran/")) {
+      document.documentElement.dataset.routeSafiran = "true";
+    } else {
+      delete document.documentElement.dataset.routeSafiran;
+    }
   }, [pathname]);
 
   // نمایش دکمه تغییر پوسته فقط در صفحه اصلی

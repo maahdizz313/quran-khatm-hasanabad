@@ -135,7 +135,7 @@ const DEFENDER_CATALOG: Record<
     detailedGuide:
       "با یاد مداوم خدا غفلت را از دل دور می‌کند. اگر پشت «سپر صبر» قرار بگیرد، اثرش ۲ برابر قوی‌تر می‌شود.",
     maxHp: 135,
-    accentColor: "#F59E0B",
+    accentColor: "#fbbf24",
   },
   salawat: {
     name: "گل صلوات",
@@ -145,7 +145,7 @@ const DEFENDER_CATALOG: Record<
     detailedGuide:
       "ذخیره «توکل» تولید می‌کند و سرعت عمل باورهای چسبیده به خود را ۲۵٪ افزایش می‌دهد.",
     maxHp: 110,
-    accentColor: "#10B981",
+    accentColor: "#34d399",
   },
   shield: {
     name: "سپر صبر",
@@ -1924,12 +1924,12 @@ export default function SafiranBattleField({
       >
         {showStoryIntro && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md">
-            <div className="w-full max-w-md rounded-3xl border-2 border-amber-500/60 bg-gradient-to-b from-[#13224a] to-[#080d22] p-4 text-right shadow-2xl space-y-3">
+            <div className="w-full max-w-md rounded-3xl border-2 border-amber-400/60 bg-gradient-to-b from-[#13224a] to-[#080d22] p-4 text-right shadow-2xl space-y-3">
               <div className="flex items-center justify-between">
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black text-amber-500">
+                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black text-amber-300">
                   {mission.season} {" • مرحله "} {PERSIAN_DIGITS(mission.id)}
                 </span>
-                <span className="text-[10px] font-bold text-emerald-500">
+                <span className="text-[10px] font-bold text-cyan-300">
                   {"فرمانده: "} {mission.bossName}
                 </span>
               </div>
@@ -1940,12 +1940,12 @@ export default function SafiranBattleField({
               </div>
 
               {newlyUnlockedType && (
-                <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-950/35 p-2.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-black/40">
+                <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/40 bg-emerald-950/35 p-2.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-black/40">
                     <DefenderSvg type={newlyUnlockedType} level={2} />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black text-emerald-500">
+                    <span className="text-[10px] font-black text-emerald-300">
                       {"✨ نیروی جدید آزاد شد:"}
                     </span>
                     <h3 className="text-xs font-black text-white">
@@ -1958,8 +1958,8 @@ export default function SafiranBattleField({
                 </div>
               )}
 
-              <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-right space-y-1.5 text-[#06131E]">
-                <div className="text-xs font-black text-[#06131E]">
+              <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-right space-y-1.5 text-slate-800">
+                <div className="text-xs font-black text-sky-800">
                   {"📖 سناریو و راهنمای سریع سفیران:"}
                 </div>
                 <p className="text-[11px] leading-5 text-slate-700">
@@ -1975,7 +1975,7 @@ export default function SafiranBattleField({
               <button
                 type="button"
                 onClick={handleStartBattleFromStory}
-                className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-amber-500 py-3 text-xs font-black text-[#06131E] shadow-lg transition hover:brightness-110"
+                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-xs font-black text-slate-950 shadow-lg transition hover:brightness-110"
               >
                 {"شروع دفاع از آرمان‌شهر ◄"}
               </button>
@@ -1985,12 +1985,12 @@ export default function SafiranBattleField({
 
         {boonChoices && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-3xl border-2 border-amber-500/50 bg-[#0b132b] p-5 text-right shadow-2xl space-y-4">
+            <div className="w-full max-w-lg rounded-3xl border-2 border-amber-400/50 bg-[#0b132b] p-5 text-right shadow-2xl space-y-4">
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-500">
+                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-300">
                   {"✨ موج "} {PERSIAN_DIGITS(currentWave)} {" پاک‌سازی شد!"}
                 </span>
-                <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-500">
+                <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-300">
                   {"💎 گوهر عمران: +"} {PERSIAN_DIGITS(gemsEarned)}
                 </span>
               </div>
@@ -2020,16 +2020,16 @@ export default function SafiranBattleField({
                       setBoonChoices(null);
                       safiranAudio.play("upgrade");
                     }}
-                    className="flex flex-col justify-between rounded-2xl border border-amber-500/35 bg-gradient-to-b from-amber-500/15 to-cyan-950/30 p-3 text-right transition hover:border-amber-500 hover:scale-[1.02] active:scale-95"
+                    className="flex flex-col justify-between rounded-2xl border border-amber-400/35 bg-gradient-to-b from-amber-500/15 to-cyan-950/30 p-3 text-right transition hover:border-amber-300 hover:scale-[1.02] active:scale-95"
                   >
                     <div className="space-y-1.5">
-                      <span className="inline-block rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-500">
+                      <span className="inline-block rounded-lg bg-amber-400/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
                         {boon.badge}
                       </span>
                       <div className="text-xs font-black text-white">{boon.title}</div>
                       <p className="text-[11px] leading-5 text-slate-300">{boon.desc}</p>
                     </div>
-                    <span className="mt-3 block rounded-xl bg-amber-500 py-1.5 text-center text-[11px] font-black text-[#06131E]">
+                    <span className="mt-3 block rounded-xl bg-amber-500 py-1.5 text-center text-[11px] font-black text-slate-950">
                       {"انتخاب برکت ◄"}
                     </span>
                   </button>
@@ -2095,21 +2095,21 @@ export default function SafiranBattleField({
         )}
 
                 {/* نوار وضعیت بهینه و تک‌ردیفه برای موبایل و دسکتاپ */}
-        <div className="flex items-center justify-between gap-1 border-b-2 border-sky-300 bg-gradient-to-l from-sky-600 via-emerald-500 to-emerald-500 px-1.5 sm:px-3 py-1 sm:py-1.5 shadow-md shrink-0">
+        <div className="flex items-center justify-between gap-1 border-b-2 border-sky-300 bg-gradient-to-l from-sky-600 via-cyan-600 to-teal-600 px-1.5 sm:px-3 py-1 sm:py-1.5 shadow-md shrink-0">
           <div className="flex items-center gap-1 min-w-0">
-            <span className="rounded-lg border border-amber-500/60 bg-amber-500/25 px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-xs font-black text-amber-500 tabular-nums shrink-0">
+            <span className="rounded-lg border border-amber-300/60 bg-amber-500/25 px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-xs font-black text-amber-200 tabular-nums shrink-0">
               {"✨"}{PERSIAN_DIGITS(energy)}
             </span>
             <span
               className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-xs font-black tabular-nums shrink-0 ${
                 tentHp <= 35
-                  ? "border-amber-500 bg-amber-500/35 text-rose-100 animate-pulse"
-                  : "border-emerald-500/60 bg-emerald-500/25 text-emerald-100"
+                  ? "border-rose-300 bg-rose-500/35 text-rose-100 animate-pulse"
+                  : "border-emerald-300/60 bg-emerald-500/25 text-emerald-100"
               }`}
             >
               {"⛺"}{PERSIAN_DIGITS(tentHp)}{"٪"}
             </span>
-            <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-black text-cyan-100 tabular-nums truncate">
+            <span className="rounded-lg border border-cyan-300/40 bg-cyan-500/20 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-black text-cyan-100 tabular-nums truncate">
               {isEndless ? `موج ${PERSIAN_DIGITS(currentWave)}` : `${PERSIAN_DIGITS(defeatedCount)}/${PERSIAN_DIGITS(mission.wavesCount)}`}
             </span>
           </div>
@@ -2124,7 +2124,7 @@ export default function SafiranBattleField({
               }}
               className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
                 gameSpeed === 2
-                  ? "border-amber-500 bg-amber-500 text-[#06131E]"
+                  ? "border-amber-200 bg-amber-400 text-slate-950"
                   : "border-white/25 bg-white/10 text-white"
               }`}
             >
@@ -2136,7 +2136,7 @@ export default function SafiranBattleField({
               onClick={triggerNoorUltimate}
               className={`rounded-lg border px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
                 ultimateCharge >= 100
-                  ? "border-amber-500 bg-gradient-to-r from-amber-500 to-emerald-500 text-white animate-pulse"
+                  ? "border-amber-300 bg-gradient-to-r from-amber-500 to-emerald-600 text-white animate-pulse"
                   : "border-white/20 bg-white/10 text-slate-200"
               }`}
             >
@@ -2150,7 +2150,7 @@ export default function SafiranBattleField({
               title="احیای جان مدافعان و خیمه (۵۰٪ انرژی)"
               className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
                 ultimateCharge >= 50
-                  ? "border-sky-300 bg-gradient-to-r from-sky-500 to-emerald-500 text-white shadow-sm active:scale-95"
+                  ? "border-sky-300 bg-gradient-to-r from-sky-500 to-teal-600 text-white shadow-sm active:scale-95"
                   : "border-white/15 bg-white/10 text-slate-300 opacity-55"
               }`}
             >
@@ -2164,7 +2164,7 @@ export default function SafiranBattleField({
                 setSageMinimized(false);
                 setCoachStep(1);
               }}
-              className="rounded-lg border border-amber-500 bg-amber-500 px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-[#06131E] shadow-sm"
+              className="rounded-lg border border-amber-200 bg-amber-400 px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-slate-950 shadow-sm"
             >
               {"📖"}<span className="hidden xs:inline">{" راهنما"}</span>
             </button>
@@ -2207,10 +2207,10 @@ export default function SafiranBattleField({
                     }}
                     className={`flex h-full min-h-0 w-full flex-col items-center justify-center rounded-lg border px-0.5 py-0.5 text-center transition touch-none select-none ${
                       isSelected
-                        ? "border-amber-500 bg-amber-500/25 shadow-sm"
+                        ? "border-amber-400 bg-amber-500/25 shadow-sm"
                         : canAfford
                         ? "border-white/15 bg-white/10 active:scale-95"
-                        : "border-white/10 bg-[#06131E]/60 opacity-40"
+                        : "border-white/10 bg-slate-900/60 opacity-40"
                     }`}
                   >
                     <div className="h-5 w-5 sm:h-8 sm:w-8 flex items-center justify-center overflow-hidden">
@@ -2221,7 +2221,7 @@ export default function SafiranBattleField({
                     <span className="text-[8px] sm:text-[10px] font-black text-white leading-tight truncate max-w-full">
                       {card.name}
                     </span>
-                    <span className="rounded bg-amber-500/90 px-1 text-[8px] sm:text-[9.5px] font-black text-[#06131E] leading-tight tabular-nums">
+                    <span className="rounded bg-amber-400/90 px-1 text-[8px] sm:text-[9.5px] font-black text-slate-950 leading-tight tabular-nums">
                       {"✨"}{PERSIAN_DIGITS(card.cost)}
                     </span>
                   </div>
@@ -2234,7 +2234,7 @@ export default function SafiranBattleField({
               onClick={() => setRecycleMode((r) => !r)}
               className={`shrink-0 sm:w-full flex flex-col sm:flex-row items-center justify-center rounded-lg border px-1.5 py-1 text-[8.5px] sm:text-[10px] font-black leading-tight transition ${
                 recycleMode
-                  ? "border-amber-500 bg-amber-500 text-white animate-pulse"
+                  ? "border-rose-500 bg-rose-500 text-white animate-pulse"
                   : "border-slate-200 bg-slate-100 text-slate-700"
               }`}
             >
@@ -2247,10 +2247,10 @@ export default function SafiranBattleField({
           <div
             ref={mountRef}
             onPointerDown={handleStagePointerDown}
-            className="relative flex-1 overflow-hidden rounded-2xl border-2 border-amber-500/50 shadow-2xl cursor-pointer touch-none"
+            className="relative flex-1 overflow-hidden rounded-2xl border-2 border-amber-400/50 shadow-2xl cursor-pointer touch-none"
           >
             {dangerAlert && (
-              <div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-500/80 bg-amber-500/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
+              <div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-full border border-rose-300/80 bg-rose-600/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
                 {"⚠️ خطر نزدیک شدن دشمن به خیمه عهد!"}
               </div>
             )}
@@ -2260,10 +2260,10 @@ export default function SafiranBattleField({
                 dir="rtl"
                 className={`pointer-events-none absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1 text-[10.5px] sm:text-xs font-black shadow-lg transition-all ${
                   upgradeHint.tone === "done"
-                    ? "border-amber-500 bg-emerald-500/95 text-white"
+                    ? "border-amber-300 bg-emerald-600/95 text-white"
                     : upgradeHint.tone === "max"
-                    ? "border-amber-500/80 bg-[#06131E]/90 text-amber-500"
-                    : "border-amber-500/80 bg-[#06131E]/90 text-amber-500"
+                    ? "border-amber-300/80 bg-slate-900/90 text-amber-300"
+                    : "border-rose-300/80 bg-slate-900/90 text-amber-200"
                 }`}
               >
                 {upgradeHint.text}
@@ -2279,10 +2279,10 @@ export default function SafiranBattleField({
               top: `${dragPos.y - 26}px`,
               transform: "translate(-50%, -50%)",
             }}
-            className="pointer-events-none fixed z-[60] flex flex-col items-center rounded-2xl border-2 border-amber-500 bg-[#0b132b]/90 px-2 py-1 shadow-2xl"
+            className="pointer-events-none fixed z-[60] flex flex-col items-center rounded-2xl border-2 border-amber-300 bg-[#0b132b]/90 px-2 py-1 shadow-2xl"
           >
             <DefenderSvg type={draggingCard} level={1} />
-            <span className="text-[9.5px] font-black text-amber-500">
+            <span className="text-[9.5px] font-black text-amber-200">
               {DEFENDER_CATALOG[draggingCard].name}
             </span>
           </div>
