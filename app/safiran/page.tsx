@@ -127,6 +127,7 @@ const ONBOARDING_STEPS = [
 
 const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v2";
 const PLAYER_STORAGE_KEY = "noora_safiran_account_v2";
+const GUEST_MODE_KEY = "noora_safiran_guest_mode_v1";
 
 function isValidPersianName(name: string): boolean {
   const cleaned = name.replace(/\s+/g, " ").trim();
@@ -142,6 +143,7 @@ export default function SafiranPage() {
 
   // 2. حساب کاربری (ثبت‌نام / ورود با نام کاربری و رمز عبور)
   const [registeredPlayer, setRegisteredPlayer] = useState<RegisteredPlayer | null>(null);
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<AuthMode>("register");
   const [regNameInput, setRegNameInput] = useState("");
   const [usernameInput, setUsernameInput] = useState("");
@@ -401,6 +403,74 @@ export default function SafiranPage() {
     stateHydratedRef.current = true;
   }, []);
 
+  // بارگذاری وضعیت ذخیره‌شده روی گوشی برای حالت مهمان (بدون ثبت‌نام)
+  const hydrateLocalGuestState = useCallback(() => {
+    try {
+      const gems = Number(window.localStorage.getItem("noora_utopia_gems") || "0") || 0;
+      const rawHeroes = window.localStorage.getItem("noora_safiran_hero_levels");
+      const parsedHeroes = rawHeroes ? JSON.parse(rawHeroes) : {};
+      const hLevels: Record<HeroKey, number> = {
+        torch: 1,
+        salawat: 1,
+        shield: 1,
+        lightning: 1,
+        ilm: 1,
+        taqwa: 1,
+        isar: 1,
+        ...(parsedHeroes && typeof parsedHeroes === "object" ? parsedHeroes : {}),
+      };
+
+      const rawBuildings = window.localStorage.getItem("noora_utopia_buildings");
+      const parsedBuildings = rawBuildings ? JSON.parse(rawBuildings) : {};
+      const bLevels: Record<string, number> = {
+        minaret: 0,
+        bazaar: 0,
+        academy: 0,
+        citadel: 0,
+        observatory: 0,
+        ...(parsedBuildings && typeof parsedBuildings === "object" ? parsedBuildings : {}),
+      };
+
+      const wBest = Number(window.localStorage.getItem("noora_utopia_best_wave") || "0") || 0;
+      const sBest = Number(window.localStorage.getItem("noora_safiran_best") || "0") || 0;
+      const rawCompleted = window.localStorage.getItem("noora_safiran_completed");
+      const parsedCompleted = rawCompleted ? JSON.parse(rawCompleted) : [];
+      const cIds = Array.isArray(parsedCompleted) ? parsedCompleted : [];
+
+      const rawDeck = window.localStorage.getItem("noora_safiran_deck");
+      const parsedDeck = rawDeck ? JSON.parse(rawDeck) : null;
+      const deck =
+        Array.isArray(parsedDeck) && parsedDeck.length === 4
+          ? parsedDeck
+          : (["torch", "salawat", "shield", "lightning"] as HeroKey[]);
+
+      const claimed = Number(window.localStorage.getItem("noora_utopia_claimed_quran") || "0") || 0;
+
+      setUtopiaGems(gems);
+      setHeroLevels(hLevels);
+      setBuildingLevels(bLevels);
+      setBestWave(wBest);
+      setBestScore(sBest);
+      setCompletedIds(cIds);
+      setSelectedDeck(deck);
+      setClaimedQuranVerses(claimed);
+
+      const today = getTodayDateKey();
+      const savedDate = window.localStorage.getItem("noora_safiran_daily_date") || "";
+      const savedUsed =
+        savedDate === today
+          ? Number(window.localStorage.getItem("noora_safiran_daily_used") || "0") || 0
+          : 0;
+      dailyDateRef.current = today;
+      dailyUsedRef.current = savedUsed;
+      setTodayDateKey(today);
+      setDailyUsageDate(today);
+      setDailyUsedSeconds(savedUsed);
+    } catch {}
+    stateHydratedRef.current = true;
+  }, []);
+
+
   // همگام‌سازی خودکار با Supabase (ذخیره بازی + زمان مصرفی روزانه)
   const syncWithServer = useCallback(
     async (extraPlaySeconds = 0) => {
@@ -469,7 +539,7 @@ export default function SafiranPage() {
 
   // شمارش زمان بازی بدون رندر مجدد صفحه در حین نبرد (به‌روزرسانی تایمر هنگام خروج از نبرد)
   useEffect(() => {
-    if (phase !== "playing" || !registeredPlayer) return;
+    if (phase !== "playing" || (!registeredPlayer && !isGuestMode)) return;
 
     const timer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") {
@@ -523,7 +593,7 @@ export default function SafiranPage() {
         void syncWithServer(toFlush);
       }
     };
-  }, [phase, registeredPlayer, syncWithServer]);
+  }, [phase, registeredPlayer, isGuestMode, syncWithServer]);
 
   const handleBattleLose = useCallback(() => setPhase("gameover"), []);
   const handleBattleExit = useCallback(() => setPhase("hub"), []);
@@ -619,6 +689,7 @@ export default function SafiranPage() {
         const parsedPlayer = JSON.parse(savedPlayerRaw) as RegisteredPlayer;
         if (parsedPlayer?.id && parsedPlayer?.fullName && parsedPlayer?.username) {
           setRegisteredPlayer(parsedPlayer);
+          setIsGuestMode(false);
           applyAccountSaveState(parsedPlayer);
 
           // دریافت آخرین وضعیت سهمیه روزانه و ذخیره از سرور
@@ -649,6 +720,11 @@ export default function SafiranPage() {
         }
       }
 
+      if (!window.localStorage.getItem(PLAYER_STORAGE_KEY) && window.localStorage.getItem(GUEST_MODE_KEY) === "1") {
+        setIsGuestMode(true);
+        hydrateLocalGuestState();
+      }
+
       const savedQuran = Number(window.localStorage.getItem("noora_safiran_quran") || "0");
       if (savedQuran > 0) setQuranVersesRead(savedQuran);
 
@@ -663,13 +739,13 @@ export default function SafiranPage() {
       }
     } catch {}
     void refreshQuranProgress();
-  }, [appCheckStatus, applyAccountSaveState, refreshQuranProgress]);
+  }, [appCheckStatus, applyAccountSaveState, hydrateLocalGuestState, refreshQuranProgress]);
 
   useEffect(() => {
-    if (appCheckStatus === "installed" && registeredPlayer && activeTab === "leaderboard") {
-      void fetchLeaderboard(leaderboardPeriod, registeredPlayer.id);
+    if (appCheckStatus === "installed" && (registeredPlayer || isGuestMode) && activeTab === "leaderboard") {
+      void fetchLeaderboard(leaderboardPeriod, registeredPlayer?.id);
     }
-  }, [appCheckStatus, registeredPlayer, activeTab, leaderboardPeriod, fetchLeaderboard]);
+  }, [appCheckStatus, registeredPlayer, isGuestMode, activeTab, leaderboardPeriod, fetchLeaderboard]);
 
   const markBabaDanaGuided = useCallback(() => {
     setIsNewUserSession(false);
@@ -744,6 +820,35 @@ export default function SafiranPage() {
     }
   };
 
+
+  const handleEnterAsGuest = () => {
+    setAuthError("");
+    setRegisteredPlayer(null);
+    setIsGuestMode(false);
+    setIsGuestMode(true);
+    hydrateLocalGuestState();
+    try {
+      window.localStorage.setItem(GUEST_MODE_KEY, "1");
+    } catch {}
+    playTone("place");
+    const alreadyGuided = window.localStorage.getItem(SAGE_GUIDED_KEY) === "1";
+    if (!alreadyGuided) {
+      setIsNewUserSession(true);
+      setWelcomeIdx(0);
+      setPhase("welcome_steps");
+    } else {
+      setPhase("hub");
+    }
+  };
+
+  const handleOpenAuthFromGuest = () => {
+    setIsGuestMode(false);
+    setAuthError("");
+    try {
+      window.localStorage.removeItem(GUEST_MODE_KEY);
+    } catch {}
+  };
+
   const handleLogoutAccount = () => {
     void syncWithServer(0);
     setRegisteredPlayer(null);
@@ -753,6 +858,7 @@ export default function SafiranPage() {
     stateHydratedRef.current = false;
     try {
       window.localStorage.removeItem(PLAYER_STORAGE_KEY);
+      window.localStorage.removeItem(GUEST_MODE_KEY);
     } catch {}
   };
 
@@ -1029,7 +1135,7 @@ export default function SafiranPage() {
   }
 
   // صفحه ساخت حساب کاربری یا ورود با نام کاربری و رمز عبور + توضیح قانون ۳۰ دقیقه روزانه
-  if (!registeredPlayer) {
+  if (!registeredPlayer && !isGuestMode) {
     return (
       <div
         dir="rtl"
@@ -1066,6 +1172,22 @@ export default function SafiranPage() {
             </div>
             <p className="text-[11px] font-bold leading-5 text-amber-900/90">
               هر بازیکن یک حساب اختصاصی با نام کاربری و رمز عبور دارد؛ تمام مراحل، سکه‌ها و ارتقاهای شما ذخیره می‌شود و روزانه تا <strong>۳۰ دقیقه</strong> می‌توانید بازی کنید.
+            </p>
+          </div>
+
+
+          {/* ورود سریع بدون ثبت‌نام (حالت مهمان) */}
+          <div className="rounded-2xl border-2 border-sky-200 bg-gradient-to-l from-sky-50 to-emerald-50 p-3 space-y-2">
+            <button
+              type="button"
+              onClick={handleEnterAsGuest}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-sky-500 to-cyan-600 py-3 text-xs sm:text-sm font-black text-white shadow-md transition active:scale-95"
+            >
+              <span>🎮</span>
+              <span>بازی بدون ثبت‌نام و ورود (حالت مهمان)</span>
+            </button>
+            <p className="text-center text-[10.5px] font-bold text-slate-600">
+              مراحل، سکه‌ها و ارتقاهای شما روی همین گوشی ذخیره می‌شود؛ هر زمان بخواهید می‌توانید وارد حساب شوید.
             </p>
           </div>
 
@@ -1329,7 +1451,7 @@ export default function SafiranPage() {
                     </button>
                   </div>
                   <p className="text-[11px] font-bold leading-5 text-rose-800">
-                    تمام امتیازها و ارتقاهای شما در حساب کاربری ذخیره شد. فردا دوباره ۳۰ دقیقه سهمیه جدید خواهید داشت!
+                    {registeredPlayer ? "تمام امتیازها و ارتقاهای شما در حساب کاربری ذخیره شد. فردا دوباره ۳۰ دقیقه سهمیه جدید خواهید داشت!" : "تمام امتیازها و ارتقاهای شما روی گوشی ذخیره شد. فردا دوباره ۳۰ دقیقه سهمیه جدید خواهید داشت!"}
                   </p>
                 </div>
               )}
@@ -1345,14 +1467,29 @@ export default function SafiranPage() {
                       {"سفیران عهد"}
                     </h1>
                     <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-sky-100">
-                      <span className="truncate">{registeredPlayer.fullName} (@{registeredPlayer.username})</span>
-                      <button
-                        type="button"
-                        onClick={handleLogoutAccount}
-                        className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
-                      >
-                        خروج از حساب
-                      </button>
+                      {registeredPlayer ? (
+                        <>
+                          <span className="truncate">{registeredPlayer.fullName} (@{registeredPlayer.username})</span>
+                          <button
+                            type="button"
+                            onClick={handleLogoutAccount}
+                            className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
+                          >
+                            خروج از حساب
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="truncate">بازیکن مهمان (ذخیره روی گوشی)</span>
+                          <button
+                            type="button"
+                            onClick={handleOpenAuthFromGuest}
+                            className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-2xs hover:bg-amber-300"
+                          >
+                            ورود / ثبت‌نام
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -1663,7 +1800,7 @@ export default function SafiranPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="block text-xs font-black text-slate-900 truncate">
-                        👤 {registeredPlayer.fullName}
+                        👤 {registeredPlayer ? registeredPlayer.fullName : "بازیکن مهمان"}
                       </span>
                       <span className="text-[10px] font-bold text-emerald-700">
                         {myRankEntry
@@ -1675,7 +1812,7 @@ export default function SafiranPage() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() => void fetchLeaderboard(leaderboardPeriod, registeredPlayer.id)}
+                        onClick={() => void fetchLeaderboard(leaderboardPeriod, registeredPlayer?.id)}
                         className="rounded-xl bg-sky-100 px-2.5 py-2 text-xs font-black text-sky-900"
                         title="به‌روزرسانی"
                       >
@@ -1877,7 +2014,7 @@ export default function SafiranPage() {
               </div>
 
               <div className="rounded-2xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800">
-                ✓ پیشرفت بازی و امتیاز شما در حساب «{registeredPlayer.username}» ذخیره شد
+                {registeredPlayer ? `✓ پیشرفت بازی و امتیاز شما در حساب «${registeredPlayer.username}» ذخیره شد` : "✓ پیشرفت بازی و سکه‌های شما روی همین گوشی ذخیره شد"}
               </div>
 
               <div className="grid grid-cols-2 gap-2">

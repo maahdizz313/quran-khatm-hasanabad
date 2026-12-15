@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  applyLiveReaderFontVars,
   READER_PALETTES,
   type ReaderPalette,
   type ReaderPrefs,
@@ -9,6 +10,12 @@ import {
 
 const PERSIAN_DIGITS = (value: number | string) =>
   String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+
+function formatSizeLabel(val: number): string {
+  const rounded = Math.round(val * 10) / 10;
+  const str = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return PERSIAN_DIGITS(str);
+}
 
 type Props = {
   title: string;
@@ -40,6 +47,110 @@ export default function ReaderSettingsPanel({
   const titleAccent =
     accentTheme === "emerald" ? "text-emerald-500" : "text-amber-500";
 
+  const [liveArabic, setLiveArabic] = useState<number>(prefs.arabicSize);
+  const [liveTranslation, setLiveTranslation] = useState<number>(prefs.translationSize);
+  const draggingRef = useRef<boolean>(false);
+  const rafRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdIntervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!draggingRef.current) {
+      setLiveArabic(prefs.arabicSize);
+      setLiveTranslation(prefs.translationSize);
+    }
+  }, [prefs.arabicSize, prefs.translationSize]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+      if (holdIntervalRef.current) clearInterval(holdIntervalRef.current);
+      document.documentElement.removeAttribute("data-reader-dragging");
+    };
+  }, []);
+
+  const setDraggingState = (isDragging: boolean) => {
+    draggingRef.current = isDragging;
+    if (typeof document !== "undefined") {
+      if (isDragging) {
+        document.documentElement.setAttribute("data-reader-dragging", "true");
+      } else {
+        document.documentElement.removeAttribute("data-reader-dragging");
+      }
+    }
+  };
+
+  const handleArabicLiveChange = (nextVal: number) => {
+    const clamped = Math.round(Math.min(44, Math.max(18, nextVal)) * 10) / 10;
+    setLiveArabic(clamped);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      applyLiveReaderFontVars(clamped, liveTranslation);
+    });
+  };
+
+  const commitArabicSize = (finalVal: number) => {
+    const clamped = Math.round(Math.min(44, Math.max(18, finalVal)) * 10) / 10;
+    setDraggingState(false);
+    setLiveArabic(clamped);
+    applyLiveReaderFontVars(clamped, liveTranslation);
+    onUpdatePrefs({ arabicSize: clamped });
+  };
+
+  const handleTranslationLiveChange = (nextVal: number) => {
+    const clamped = Math.round(Math.min(24, Math.max(12, nextVal)) * 10) / 10;
+    setLiveTranslation(clamped);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      applyLiveReaderFontVars(liveArabic, clamped);
+    });
+  };
+
+  const commitTranslationSize = (finalVal: number) => {
+    const clamped = Math.round(Math.min(24, Math.max(12, finalVal)) * 10) / 10;
+    setDraggingState(false);
+    setLiveTranslation(clamped);
+    applyLiveReaderFontVars(liveArabic, clamped);
+    onUpdatePrefs({ translationSize: clamped });
+  };
+
+  const stopHoldStep = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (holdIntervalRef.current) {
+      clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+    setDraggingState(false);
+  };
+
+  const startHoldStep = (target: "arabic" | "translation", delta: number) => {
+    stopHoldStep();
+    holdTimerRef.current = window.setTimeout(() => {
+      setDraggingState(true);
+      holdIntervalRef.current = window.setInterval(() => {
+        if (target === "arabic") {
+          setLiveArabic((prev) => {
+            const next = Math.round(Math.min(44, Math.max(18, prev + delta * 0.3)) * 10) / 10;
+            applyLiveReaderFontVars(next, liveTranslation);
+            onUpdatePrefs({ arabicSize: next });
+            return next;
+          });
+        } else {
+          setLiveTranslation((prev) => {
+            const next = Math.round(Math.min(24, Math.max(12, prev + delta * 0.2)) * 10) / 10;
+            applyLiveReaderFontVars(liveArabic, next);
+            onUpdatePrefs({ translationSize: next });
+            return next;
+          });
+        }
+      }, 28);
+    }, 240);
+  };
+
   return (
     <div
       className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#06131E]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
@@ -67,23 +178,26 @@ export default function ReaderSettingsPanel({
         </div>
       </div>
 
-      {/* اسلایدر نواری اندازه متن عربی */}
+      {/* اسلایدر پیوسته اندازه متن عربی */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-black text-amber-500">
             {"اندازه متن عربی"}
           </span>
           <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-black text-amber-500 tabular-nums">
-            {PERSIAN_DIGITS(prefs.arabicSize)}
+            {formatSizeLabel(liveArabic)}
           </span>
         </div>
 
         <div dir="ltr" className="flex items-center gap-2">
           <button
             type="button"
-            disabled={prefs.arabicSize <= 18}
+            disabled={liveArabic <= 18}
+            onPointerDown={() => startHoldStep("arabic", -1)}
+            onPointerUp={stopHoldStep}
+            onPointerLeave={stopHoldStep}
             onClick={() =>
-              onUpdatePrefs((p) => ({ ...p, arabicSize: Math.max(18, p.arabicSize - 1) }))
+              commitArabicSize(Math.max(18, Math.round((liveArabic - 1) * 10) / 10))
             }
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-500"
           >
@@ -93,19 +207,24 @@ export default function ReaderSettingsPanel({
             type="range"
             min={18}
             max={44}
-            step={1}
-            value={prefs.arabicSize}
-            onChange={(e) =>
-              onUpdatePrefs({ arabicSize: Number(e.target.value) })
-            }
-            aria-label="نوار تغییر اندازه متن عربی"
-            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-500"
+            step={0.1}
+            value={liveArabic}
+            onPointerDown={() => setDraggingState(true)}
+            onChange={(e) => handleArabicLiveChange(Number(e.target.value))}
+            onPointerUp={(e) => commitArabicSize(Number((e.target as HTMLInputElement).value))}
+            onTouchEnd={(e) => commitArabicSize(Number((e.target as HTMLInputElement).value))}
+            onBlur={(e) => commitArabicSize(Number(e.target.value))}
+            aria-label="نوار تغییر پیوسته اندازه متن عربی"
+            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-500 touch-pan-x"
           />
           <button
             type="button"
-            disabled={prefs.arabicSize >= 44}
+            disabled={liveArabic >= 44}
+            onPointerDown={() => startHoldStep("arabic", 1)}
+            onPointerUp={stopHoldStep}
+            onPointerLeave={stopHoldStep}
             onClick={() =>
-              onUpdatePrefs((p) => ({ ...p, arabicSize: Math.min(44, p.arabicSize + 1) }))
+              commitArabicSize(Math.min(44, Math.round((liveArabic + 1) * 10) / 10))
             }
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-500"
           >
@@ -138,7 +257,7 @@ export default function ReaderSettingsPanel({
         </button>
       </div>
 
-      {/* اسلایدر نواری اندازه متن ترجمه */}
+      {/* اسلایدر پیوسته اندازه متن ترجمه */}
       {showTranslation && (
         <div className="space-y-1.5 border-t border-white/10 pt-2.5">
           <div className="flex items-center justify-between">
@@ -146,19 +265,19 @@ export default function ReaderSettingsPanel({
               {"اندازه متن ترجمه"}
             </span>
             <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-black text-emerald-500 tabular-nums">
-              {PERSIAN_DIGITS(prefs.translationSize)}
+              {formatSizeLabel(liveTranslation)}
             </span>
           </div>
 
           <div dir="ltr" className="flex items-center gap-2">
             <button
               type="button"
-              disabled={prefs.translationSize <= 12}
+              disabled={liveTranslation <= 12}
+              onPointerDown={() => startHoldStep("translation", -1)}
+              onPointerUp={stopHoldStep}
+              onPointerLeave={stopHoldStep}
               onClick={() =>
-                onUpdatePrefs((p) => ({
-                  ...p,
-                  translationSize: Math.max(12, p.translationSize - 1),
-                }))
+                commitTranslationSize(Math.max(12, Math.round((liveTranslation - 1) * 10) / 10))
               }
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-500"
             >
@@ -168,22 +287,24 @@ export default function ReaderSettingsPanel({
               type="range"
               min={12}
               max={24}
-              step={1}
-              value={prefs.translationSize}
-              onChange={(e) =>
-                onUpdatePrefs({ translationSize: Number(e.target.value) })
-              }
-              aria-label="نوار تغییر اندازه متن ترجمه"
-              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-emerald-500"
+              step={0.1}
+              value={liveTranslation}
+              onPointerDown={() => setDraggingState(true)}
+              onChange={(e) => handleTranslationLiveChange(Number(e.target.value))}
+              onPointerUp={(e) => commitTranslationSize(Number((e.target as HTMLInputElement).value))}
+              onTouchEnd={(e) => commitTranslationSize(Number((e.target as HTMLInputElement).value))}
+              onBlur={(e) => commitTranslationSize(Number(e.target.value))}
+              aria-label="نوار تغییر پیوسته اندازه متن ترجمه"
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-emerald-500 touch-pan-x"
             />
             <button
               type="button"
-              disabled={prefs.translationSize >= 24}
+              disabled={liveTranslation >= 24}
+              onPointerDown={() => startHoldStep("translation", 1)}
+              onPointerUp={stopHoldStep}
+              onPointerLeave={stopHoldStep}
               onClick={() =>
-                onUpdatePrefs((p) => ({
-                  ...p,
-                  translationSize: Math.min(24, p.translationSize + 1),
-                }))
+                commitTranslationSize(Math.min(24, Math.round((liveTranslation + 1) * 10) / 10))
               }
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-500"
             >

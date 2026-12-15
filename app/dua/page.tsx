@@ -5,6 +5,7 @@ import { useBackHandler } from "@/lib/back-navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useReaderPrefs } from "@/lib/reader-settings";
+import { applyLiveReaderFontVars } from "@/lib/reader-settings";
 import ReaderSettingsPanel from "@/components/ReaderSettingsPanel";
 import {
   DUA_CATEGORIES,
@@ -31,6 +32,59 @@ export default function DuaPage() {
   const [showTranslation, setShowTranslation] = useState<boolean>(true);
   const { prefs: readerPrefs, updatePrefs: updateReaderPrefs, applyPalette: applyReaderPalette, resetPrefs: resetReaderPrefs } = useReaderPrefs();
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartArabicRef = useRef<number>(26);
+  const pinchStartTransRef = useRef<number>(15);
+  const pinchLatestRef = useRef<{ arabic: number; trans: number } | null>(null);
+  const [pinchBadgeText, setPinchBadgeText] = useState<string>("");
+
+  const handleReaderTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDistRef.current = Math.hypot(dx, dy);
+      pinchStartArabicRef.current = readerPrefs.arabicSize;
+      pinchStartTransRef.current = readerPrefs.translationSize;
+      pinchLatestRef.current = {
+        arabic: readerPrefs.arabicSize,
+        trans: readerPrefs.translationSize,
+      };
+      document.documentElement.setAttribute("data-reader-dragging", "true");
+    }
+  };
+
+  const handleReaderTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchStartDistRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / Math.max(20, pinchStartDistRef.current);
+      const nextArabic = Math.round(Math.min(44, Math.max(18, pinchStartArabicRef.current * ratio)) * 10) / 10;
+      const nextTrans = Math.round(Math.min(24, Math.max(12, pinchStartTransRef.current * ratio)) * 10) / 10;
+      pinchLatestRef.current = { arabic: nextArabic, trans: nextTrans };
+      applyLiveReaderFontVars(nextArabic, nextTrans);
+      setPinchBadgeText(
+        `اندازه خط: ${String(nextArabic.toFixed(1)).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)])}`
+      );
+    }
+  };
+
+  const handleReaderTouchEnd = () => {
+    if (pinchStartDistRef.current !== null) {
+      pinchStartDistRef.current = null;
+      document.documentElement.removeAttribute("data-reader-dragging");
+      if (pinchLatestRef.current) {
+        updateReaderPrefs({
+          arabicSize: pinchLatestRef.current.arabic,
+          translationSize: pinchLatestRef.current.trans,
+        });
+        pinchLatestRef.current = null;
+      }
+      window.setTimeout(() => setPinchBadgeText(""), 900);
+    }
+  };
+
   const [isAudioDrawerOpen, setIsAudioDrawerOpen] = useState<boolean>(false);
   const floatingBarRef = useRef<HTMLDivElement | null>(null);
 
@@ -586,6 +640,10 @@ export default function DuaPage() {
           </div>
         ) : (
           <div
+            data-reader-surface="true"
+            onTouchStart={handleReaderTouchStart}
+            onTouchMove={handleReaderTouchMove}
+            onTouchEnd={handleReaderTouchEnd}
             style={{
               backgroundColor: readerPrefs.bgColor,
               borderColor: readerPrefs.isLight ? "rgba(120, 80, 20, 0.2)" : "rgba(52, 211, 153, 0.22)",
@@ -594,6 +652,11 @@ export default function DuaPage() {
               readerPrefs.isLight ? "divide-stone-900/10" : "divide-white/[0.07]"
             }`}
           >
+            {pinchBadgeText && (
+              <div className="sticky top-16 z-30 mx-auto w-fit rounded-full border border-amber-500/40 bg-[#06131E]/90 px-3.5 py-1 text-xs font-black text-amber-400 shadow-lg backdrop-blur-md">
+                {pinchBadgeText}
+              </div>
+            )}
             {activeDua.sections.map((sec, idx) => {
               const currentCount = sectionCounts[idx] || 0;
               const target = sec.repeatTarget || 0;
@@ -604,10 +667,10 @@ export default function DuaPage() {
                   <p
                     lang="ar"
                     dir="rtl"
-                    className="text-right transition-colors duration-200"
+                    className="noora-reader-text text-right"
                     style={{
                       fontFamily: ARABIC_FONT,
-                      fontSize: `${readerPrefs.arabicSize}px`,
+                      fontSize: `var(--reader-arabic-size, ${readerPrefs.arabicSize}px)`,
                       lineHeight: 2.35,
                       color: readerPrefs.arabicColor,
                     }}
@@ -617,9 +680,9 @@ export default function DuaPage() {
 
                   {showTranslation && sec.persian && (
                     <p
-                      className="text-right transition-colors duration-200"
+                      className="noora-reader-text text-right"
                       style={{
-                        fontSize: `${readerPrefs.translationSize}px`,
+                        fontSize: `var(--reader-translation-size, ${readerPrefs.translationSize}px)`,
                         lineHeight: 1.85,
                         color: readerPrefs.translationColor,
                       }}

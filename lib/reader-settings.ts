@@ -161,6 +161,15 @@ export function isColorLight(hex: string): boolean {
   return 0.299 * r + 0.587 * g + 0.114 * b > 145;
 }
 
+
+export function applyLiveReaderFontVars(arabicSize: number, translationSize: number) {
+  if (typeof document === "undefined") return;
+  const rootEl = document.documentElement;
+  rootEl.style.setProperty("--reader-arabic-size", `${arabicSize.toFixed(2)}px`);
+  rootEl.style.setProperty("--reader-arabic-num-size", `${Math.max(15, arabicSize * 0.72).toFixed(2)}px`);
+  rootEl.style.setProperty("--reader-translation-size", `${translationSize.toFixed(2)}px`);
+}
+
 export function useReaderPrefs() {
   const [prefs, setPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
   const [hydrated, setHydrated] = useState(false);
@@ -173,8 +182,8 @@ export function useReaderPrefs() {
         setPrefs((prev) => ({
           ...prev,
           ...parsed,
-          arabicSize: Math.min(44, Math.max(18, Number(parsed.arabicSize) || prev.arabicSize)),
-          translationSize: Math.min(24, Math.max(12, Number(parsed.translationSize) || prev.translationSize)),
+          arabicSize: Math.round(Math.min(44, Math.max(18, Number(parsed.arabicSize) || prev.arabicSize)) * 10) / 10,
+          translationSize: Math.round(Math.min(24, Math.max(12, Number(parsed.translationSize) || prev.translationSize)) * 10) / 10,
         }));
       }
     } catch {
@@ -186,7 +195,13 @@ export function useReaderPrefs() {
 
   const updatePrefs = useCallback((updater: Partial<ReaderPrefs> | ((prev: ReaderPrefs) => ReaderPrefs)) => {
     setPrefs((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
+      const rawNext = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
+      const next = {
+        ...rawNext,
+        arabicSize: Math.round(Math.min(44, Math.max(18, rawNext.arabicSize)) * 10) / 10,
+        translationSize: Math.round(Math.min(24, Math.max(12, rawNext.translationSize)) * 10) / 10,
+      };
+      applyLiveReaderFontVars(next.arabicSize, next.translationSize);
       try {
         window.localStorage.setItem(READER_STORAGE_KEY, JSON.stringify(next));
       } catch {
@@ -215,6 +230,10 @@ export function useReaderPrefs() {
   const resetPrefs = useCallback(() => {
     updatePrefs(DEFAULT_READER_PREFS);
   }, [updatePrefs]);
+
+  useEffect(() => {
+    applyLiveReaderFontVars(prefs.arabicSize, prefs.translationSize);
+  }, [prefs.arabicSize, prefs.translationSize]);
 
   return { prefs, hydrated, updatePrefs, applyPalette, resetPrefs };
 }

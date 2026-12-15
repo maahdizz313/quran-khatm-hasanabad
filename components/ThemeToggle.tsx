@@ -14,7 +14,7 @@ function applyNooraThemeDom(mode: NooraThemeMode) {
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute("content", mode === "light" ? "#F4EFE6" : "#06131E");
+    metaTheme.setAttribute("content", mode === "light" ? "#EEF3F8" : "#06131E");
   }
 }
 
@@ -88,7 +88,7 @@ export default function ThemeToggle() {
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
 
       veil.style.transition = "none";
-      veil.style.backgroundColor = prevMode === "dark" ? "#06131E" : "#F4EFE6";
+      veil.style.backgroundColor = prevMode === "dark" ? "#06131E" : "#EEF3F8";
       veil.style.opacity = "0.86";
       veil.style.display = "block";
     }
