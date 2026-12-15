@@ -30,21 +30,17 @@ function persistAndNotifyTheme(mode: NooraThemeMode) {
 export function applyNooraTheme(mode: NooraThemeMode, broadcast = true) {
   applyNooraThemeDom(mode);
   if (broadcast) {
-    window.setTimeout(() => persistAndNotifyTheme(mode), 50);
+    window.setTimeout(() => persistAndNotifyTheme(mode), 80);
   }
 }
-
-type ViewTransitionLike = {
-  ready: Promise<void>;
-  finished: Promise<void>;
-};
 
 export default function ThemeToggle() {
   const pathname = usePathname();
   const [mode, setMode] = useState<NooraThemeMode>("dark");
   const [animKey, setAnimKey] = useState(0);
-  const [veilMode, setVeilMode] = useState<NooraThemeMode | null>(null);
+  const veilRef = useRef<HTMLDivElement | null>(null);
   const veilTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     try {
@@ -55,9 +51,8 @@ export default function ThemeToggle() {
     } catch {}
 
     return () => {
-      if (veilTimerRef.current !== null) {
-        window.clearTimeout(veilTimerRef.current);
-      }
+      if (veilTimerRef.current !== null) window.clearTimeout(veilTimerRef.current);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -82,87 +77,61 @@ export default function ThemeToggle() {
     return null;
   }
 
-  const toggleMode = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const next: NooraThemeMode = mode === "dark" ? "light" : "dark";
-    const btnRect = e.currentTarget.getBoundingClientRect();
-    const originX = Math.round(btnRect.left + btnRect.width / 2);
-    const originY = Math.round(btnRect.top + btnRect.height / 2);
-    const endRadius = Math.ceil(
-      Math.hypot(
-        Math.max(originX, window.innerWidth - originX),
-        Math.max(originY, window.innerHeight - originY)
-      )
-    );
+  const toggleMode = () => {
+    const prevMode = mode;
+    const next: NooraThemeMode = prevMode === "dark" ? "light" : "dark";
 
-    setAnimKey((k) => k + 1);
+    // ۱. فعال‌سازی لایه هم‌رنگ قبلی روی GPU بدون گرفتن اسکرین‌شات از صفحه
+    const veil = veilRef.current;
+    if (veil) {
+      if (veilTimerRef.current !== null) window.clearTimeout(veilTimerRef.current);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
 
-    const docWithVt = document as Document & {
-      startViewTransition?: (cb: () => void) => ViewTransitionLike;
-    };
-    const prefersReducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (typeof docWithVt.startViewTransition === "function" && !prefersReducedMotion) {
-      try {
-        const transition = docWithVt.startViewTransition(() => {
-          applyNooraThemeDom(next);
-          setMode(next);
-        });
-
-        transition.ready
-          .then(() => {
-            document.documentElement.animate(
-              {
-                clipPath: [
-                  `circle(0px at ${originX}px ${originY}px)`,
-                  `circle(${endRadius}px at ${originX}px ${originY}px)`,
-                ],
-              },
-              {
-                duration: 460,
-                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                pseudoElement: "::view-transition-new(root)",
-              }
-            );
-          })
-          .catch(() => {});
-      } catch {
-        applyNooraThemeDom(next);
-        setMode(next);
-      }
-    } else {
-      // انیمیشن جایگزین فوق‌سبک GPU برای WebViewهای قدیمی‌تر
-      applyNooraThemeDom(next);
-      setMode(next);
-      setVeilMode(next);
-      if (veilTimerRef.current !== null) {
-        window.clearTimeout(veilTimerRef.current);
-      }
-      veilTimerRef.current = window.setTimeout(() => {
-        setVeilMode(null);
-      }, 320);
+      veil.style.transition = "none";
+      veil.style.backgroundColor = prevMode === "dark" ? "#06131E" : "#F4EFE6";
+      veil.style.opacity = "0.86";
+      veil.style.display = "block";
     }
 
-    // ذخیره در حافظه و اطلاع به بخش قرآن/ادعیه بعد از شروع انیمیشن تا هیچ لگی ایجاد نشود
+    // ۲. تغییر آنی پوسته زیر لایه
+    applyNooraThemeDom(next);
+    setAnimKey((k) => k + 1);
+
+    // ۳. محو کردن نرم لایه روی GPU در فریم بعدی
+    rafRef.current = window.requestAnimationFrame(() => {
+      if (veil) {
+        veil.style.transition = "opacity 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+        veil.style.opacity = "0";
+      }
+      setMode(next);
+
+      veilTimerRef.current = window.setTimeout(() => {
+        if (veil) veil.style.display = "none";
+      }, 300);
+    });
+
+    // ۴. ذخیره تنظیمات بعد از اتمام انیمیشن تا هیچ لگی ایجاد نشود
     window.setTimeout(() => {
       persistAndNotifyTheme(next);
-    }, 60);
+    }, 310);
   };
 
   const isLight = mode === "light";
 
   return (
     <>
-      {veilMode !== null && (
-        <div
-          aria-hidden="true"
-          className="noora-theme-veil pointer-events-none fixed inset-0 z-[9994]"
-          style={{
-            backgroundColor: veilMode === "light" ? "#F4EFE6" : "#06131E",
-          }}
-        />
-      )}
+      <div
+        ref={veilRef}
+        aria-hidden="true"
+        style={{
+          display: "none",
+          position: "fixed",
+          inset: 0,
+          zIndex: 9993,
+          pointerEvents: "none",
+          willChange: "opacity",
+        }}
+      />
 
       <button
         type="button"
@@ -177,7 +146,7 @@ export default function ThemeToggle() {
           zIndex: 9995,
           willChange: "transform",
         }}
-        className="noora-theme-btn flex h-10 w-10 items-center justify-center rounded-full border border-amber-500/55 bg-[#06131E]/95 text-amber-400 shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition-transform duration-200 hover:scale-105 active:scale-90"
+        className="noora-theme-btn flex h-10 w-10 items-center justify-center rounded-full border border-amber-500/55 bg-[#06131E] text-amber-400 shadow-[0_6px_18px_rgba(0,0,0,0.42)] transition-transform duration-150 active:scale-90"
       >
         <span
           key={animKey}

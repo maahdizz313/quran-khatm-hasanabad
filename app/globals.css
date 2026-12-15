@@ -56,15 +56,10 @@
 }
 
 /* === NOORA THEME MODES START === */
-/* انیمیشن چرخش نرم خورشید و ماه هنگام لمس */
 @keyframes nooraSpinIcon {
   0% {
-    transform: rotate(-180deg) scale(0.65);
-    opacity: 0.35;
-  }
-  65% {
-    transform: rotate(22deg) scale(1.12);
-    opacity: 1;
+    transform: rotate(-160deg) scale(0.72);
+    opacity: 0.5;
   }
   100% {
     transform: rotate(0deg) scale(1);
@@ -73,50 +68,13 @@
 }
 
 .noora-icon-spin {
-  animation: nooraSpinIcon 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* تغییر نرم و بدون لگ ۶۰ فریم در ثانیه روی GPU */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-new(root) {
-  z-index: 9999;
-}
-
-.noora-theme-btn {
-  view-transition-name: noora-theme-toggle;
-}
-
-::view-transition-group(noora-theme-toggle) {
-  z-index: 10000;
-}
-
-@keyframes nooraVeilFade {
-  0% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.noora-theme-veil {
-  will-change: opacity;
-  animation: nooraVeilFade 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nooraSpinIcon 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* عمق‌بخشی ملایم به کارت‌ها در حالت تاریک */
-html:not([data-theme="light"]):not([data-route-shohada="true"]) [class*="bg-[#06131E]/60"],
-html:not([data-theme="light"]):not([data-route-shohada="true"]) [class*="bg-[#06131E]/70"],
-html:not([data-theme="light"]):not([data-route-shohada="true"]) [class*="bg-[#06131E]/80"] {
+html:not([data-theme="light"]):not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-[#06131E]/60"],
+html:not([data-theme="light"]):not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-[#06131E]/70"],
+html:not([data-theme="light"]):not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-[#06131E]/80"] {
   background-color: #0B1D2E !important;
 }
 
@@ -124,7 +82,7 @@ html[data-theme="light"] .noora-theme-btn {
   background-color: #FCFBF8 !important;
   border-color: rgba(180, 83, 9, 0.4) !important;
   color: #B45309 !important;
-  box-shadow: 0 6px 20px rgba(6, 19, 30, 0.14) !important;
+  box-shadow: 0 5px 16px rgba(6, 19, 30, 0.14) !important;
 }
 
 html[data-theme="light"] .noora-icon-sun {
@@ -135,53 +93,53 @@ html[data-theme="light"] .noora-icon-moon {
   display: none !important;
 }
 
-/* پس‌زمینه اصلی کاغذی ملایم و کم‌نور در حالت روشن */
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]),
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) body {
-  background-color: #F4EFE6 !important;
+/* متغیرهای پالت حالت روشن برای تغییر سریع و یک‌پاس */
+html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) {
+  --nl-bg: #F4EFE6;
+  --nl-card: #FCFBF8;
+  --nl-inner: #EAE3D5;
+  --nl-text: #06131E;
+  --nl-border: rgba(6, 19, 30, 0.13);
+  --nl-amber: #92400E;
+  --nl-emerald: #065F46;
+  --nl-rose: #991B1B;
+  background-color: var(--nl-bg) !important;
   background-image: none !important;
-  color: #06131E !important;
+  color: var(--nl-text) !important;
 }
 
+html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) body,
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) .bg-\[\#06131E\],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) .bg-\[\#090215\] {
-  background-color: #F4EFE6 !important;
+  background-color: var(--nl-bg) !important;
   background-image: none !important;
+  color: var(--nl-text) !important;
 }
 
-/* تمام کارت‌ها، پنل‌ها و گرادیان‌های تیره -> عاجی روشن با مرز و سایه تفکیک‌شده */
+/* حذف افکت‌های سنگین blur در حالت روشن برای اسکرول و تغییر تم سریع در اندروید */
+html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* کارت‌ها و سطوح اصلی */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) .bg-\[\#0B1D2E\],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-[#0B1D2E]"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-[#06131E]/"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-slate-9"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-slate-8"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-gray-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-gray-8"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-zinc-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-neutral-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-stone-9"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-sky-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-indigo-9"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-emerald-9"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-amber-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-rose-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-red-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-pink-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-purple-9"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="from-[#0B1D2E]"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="from-[#06131E]"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="via-[#0B1D2E]"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="via-[#06131E]"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="to-[#0B1D2E]"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="to-[#06131E]"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-gradient-to-"] {
-  background-color: #FCFBF8 !important;
+  background-color: var(--nl-card) !important;
   background-image: none !important;
-  border-color: rgba(6, 19, 30, 0.12) !important;
-  box-shadow: 0 3px 14px rgba(6, 19, 30, 0.05) !important;
+  border-color: var(--nl-border) !important;
+  box-shadow: 0 2px 10px rgba(6, 19, 30, 0.05) !important;
 }
 
-/* قاب نورانی آیکون قرآن در کارت «آیه به آیه تا آسمان» */
+/* قاب نورانی آیکون قرآن */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="from-amber-500/"][class*="via-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="from-amber-400/"][class*="via-"] {
   background-color: #FDF8EC !important;
@@ -192,23 +150,20 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
 /* نوار بالا و نوار ناوبری پایین */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) header,
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) nav {
-  background-color: rgba(252, 251, 248, 0.96) !important;
-  border-color: rgba(6, 19, 30, 0.11) !important;
+  background-color: var(--nl-card) !important;
+  border-color: var(--nl-border) !important;
 }
 
 /* کادرهای داخلی، ریل پیشرفت ختم و فیلدهای ورودی */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) input,
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) textarea,
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) select,
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-white/5"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-white/10"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-white/15"],
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-white/20"],
+html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-white/"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-black/"]:not(.fixed) {
-  background-color: #EAE3D5 !important;
+  background-color: var(--nl-inner) !important;
   background-image: none !important;
-  border-color: rgba(6, 19, 30, 0.14) !important;
-  color: #06131E !important;
+  border-color: var(--nl-border) !important;
+  color: var(--nl-text) !important;
 }
 
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) input::placeholder,
@@ -219,10 +174,10 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="border-white/"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="border-slate-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="border-gray-"] {
-  border-color: rgba(6, 19, 30, 0.13) !important;
+  border-color: var(--nl-border) !important;
 }
 
-/* خوانایی کامل متن‌ها در تمام بخش‌ها */
+/* متن‌های اصلی و فرعی */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-white"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-slate-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-gray-"],
@@ -232,10 +187,10 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-blue-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-indigo-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-cyan-"] {
-  color: #06131E !important;
+  color: var(--nl-text) !important;
 }
 
-/* کادر مناسبت‌ها و روزهای تعطیل تقویم (پس‌زمینه روشن و تمیز بدون رنگ کدر) */
+/* کادر مناسبت‌ها و روزهای تعطیل تقویم */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-rose-500/"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-red-500/"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="bg-amber-500/"],
@@ -254,7 +209,7 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
   box-shadow: none !important;
 }
 
-/* حفظ رنگ‌های توپر دکمه‌های اصلی و نوار پیشرفت */
+/* حفظ رنگ‌های توپر دکمه‌ها و نوار پیشرفت */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) .bg-amber-500 {
   background-color: #D97706 !important;
   color: #FFFFFF !important;
@@ -278,22 +233,22 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
   color: #FFFFFF !important;
 }
 
-/* رنگ‌های تأکیدی متن در حالت روشن */
+/* رنگ‌های تأکیدی متن */
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-amber-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-yellow-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-orange-"] {
-  color: #92400E !important;
+  color: var(--nl-amber) !important;
 }
 
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-emerald-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-teal-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-green-"] {
-  color: #065F46 !important;
+  color: var(--nl-emerald) !important;
 }
 
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-rose-"],
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="text-red-"] {
-  color: #991B1B !important;
+  color: var(--nl-rose) !important;
 }
 
 html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) [class*="border-amber-"] {
