@@ -49,13 +49,23 @@ export default function ReaderSettingsPanel({
 
   const [liveArabic, setLiveArabic] = useState<number>(prefs.arabicSize);
   const [liveTranslation, setLiveTranslation] = useState<number>(prefs.translationSize);
+  const liveArabicRef = useRef<number>(prefs.arabicSize);
+  const liveTranslationRef = useRef<number>(prefs.translationSize);
+  const committedArabicRef = useRef<number>(prefs.arabicSize);
+  const committedTranslationRef = useRef<number>(prefs.translationSize);
   const draggingRef = useRef<boolean>(false);
   const rafRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
   const holdIntervalRef = useRef<number | null>(null);
+  const holdTargetRef = useRef<"arabic" | "translation" | null>(null);
+  const holdChangedRef = useRef<boolean>(false);
 
   useEffect(() => {
+    committedArabicRef.current = prefs.arabicSize;
+    committedTranslationRef.current = prefs.translationSize;
     if (!draggingRef.current) {
+      liveArabicRef.current = prefs.arabicSize;
+      liveTranslationRef.current = prefs.translationSize;
       setLiveArabic(prefs.arabicSize);
       setLiveTranslation(prefs.translationSize);
     }
@@ -83,36 +93,56 @@ export default function ReaderSettingsPanel({
 
   const handleArabicLiveChange = (nextVal: number) => {
     const clamped = Math.round(Math.min(44, Math.max(18, nextVal)) * 10) / 10;
+    liveArabicRef.current = clamped;
     setLiveArabic(clamped);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
-      applyLiveReaderFontVars(clamped, liveTranslation);
+      rafRef.current = null;
+      applyLiveReaderFontVars(liveArabicRef.current, liveTranslationRef.current);
     });
   };
 
   const commitArabicSize = (finalVal: number) => {
     const clamped = Math.round(Math.min(44, Math.max(18, finalVal)) * 10) / 10;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     setDraggingState(false);
+    liveArabicRef.current = clamped;
     setLiveArabic(clamped);
-    applyLiveReaderFontVars(clamped, liveTranslation);
-    onUpdatePrefs({ arabicSize: clamped });
+    applyLiveReaderFontVars(clamped, liveTranslationRef.current);
+    if (clamped !== committedArabicRef.current) {
+      committedArabicRef.current = clamped;
+      onUpdatePrefs({ arabicSize: clamped });
+    }
   };
 
   const handleTranslationLiveChange = (nextVal: number) => {
     const clamped = Math.round(Math.min(24, Math.max(12, nextVal)) * 10) / 10;
+    liveTranslationRef.current = clamped;
     setLiveTranslation(clamped);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
-      applyLiveReaderFontVars(liveArabic, clamped);
+      rafRef.current = null;
+      applyLiveReaderFontVars(liveArabicRef.current, liveTranslationRef.current);
     });
   };
 
   const commitTranslationSize = (finalVal: number) => {
     const clamped = Math.round(Math.min(24, Math.max(12, finalVal)) * 10) / 10;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     setDraggingState(false);
+    liveTranslationRef.current = clamped;
     setLiveTranslation(clamped);
-    applyLiveReaderFontVars(liveArabic, clamped);
-    onUpdatePrefs({ translationSize: clamped });
+    applyLiveReaderFontVars(liveArabicRef.current, clamped);
+    if (clamped !== committedTranslationRef.current) {
+      committedTranslationRef.current = clamped;
+      onUpdatePrefs({ translationSize: clamped });
+    }
   };
 
   const stopHoldStep = () => {
@@ -124,36 +154,58 @@ export default function ReaderSettingsPanel({
       clearInterval(holdIntervalRef.current);
       holdIntervalRef.current = null;
     }
+    const target = holdTargetRef.current;
+    const changed = holdChangedRef.current;
+    holdTargetRef.current = null;
+    holdChangedRef.current = false;
     setDraggingState(false);
+
+    if (changed && target === "arabic") {
+      const finalArabic = liveArabicRef.current;
+      if (finalArabic !== committedArabicRef.current) {
+        committedArabicRef.current = finalArabic;
+        onUpdatePrefs({ arabicSize: finalArabic });
+      }
+    } else if (changed && target === "translation") {
+      const finalTrans = liveTranslationRef.current;
+      if (finalTrans !== committedTranslationRef.current) {
+        committedTranslationRef.current = finalTrans;
+        onUpdatePrefs({ translationSize: finalTrans });
+      }
+    }
   };
 
   const startHoldStep = (target: "arabic" | "translation", delta: number) => {
     stopHoldStep();
+    holdTargetRef.current = target;
+    holdChangedRef.current = false;
     holdTimerRef.current = window.setTimeout(() => {
       setDraggingState(true);
       holdIntervalRef.current = window.setInterval(() => {
         if (target === "arabic") {
-          setLiveArabic((prev) => {
-            const next = Math.round(Math.min(44, Math.max(18, prev + delta * 0.3)) * 10) / 10;
-            applyLiveReaderFontVars(next, liveTranslation);
-            onUpdatePrefs({ arabicSize: next });
-            return next;
-          });
+          const next =
+            Math.round(Math.min(44, Math.max(18, liveArabicRef.current + delta * 0.4)) * 10) / 10;
+          if (next === liveArabicRef.current) return;
+          liveArabicRef.current = next;
+          holdChangedRef.current = true;
+          setLiveArabic(next);
+          applyLiveReaderFontVars(next, liveTranslationRef.current);
         } else {
-          setLiveTranslation((prev) => {
-            const next = Math.round(Math.min(24, Math.max(12, prev + delta * 0.2)) * 10) / 10;
-            applyLiveReaderFontVars(liveArabic, next);
-            onUpdatePrefs({ translationSize: next });
-            return next;
-          });
+          const next =
+            Math.round(Math.min(24, Math.max(12, liveTranslationRef.current + delta * 0.25)) * 10) / 10;
+          if (next === liveTranslationRef.current) return;
+          liveTranslationRef.current = next;
+          holdChangedRef.current = true;
+          setLiveTranslation(next);
+          applyLiveReaderFontVars(liveArabicRef.current, next);
         }
-      }, 28);
+      }, 40);
     }, 240);
   };
 
   return (
     <div
-      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#06131E]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-xl space-y-3.5`}
+      className={`w-full max-h-[76dvh] overflow-y-auto rounded-2xl border ${borderAccent} bg-[#06131E]/96 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.92)] backdrop-blur-md space-y-3.5`}
     >
       {/* سربرگ */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
@@ -196,6 +248,7 @@ export default function ReaderSettingsPanel({
             onPointerDown={() => startHoldStep("arabic", -1)}
             onPointerUp={stopHoldStep}
             onPointerLeave={stopHoldStep}
+            onPointerCancel={stopHoldStep}
             onClick={() =>
               commitArabicSize(Math.max(18, Math.round((liveArabic - 1) * 10) / 10))
             }
@@ -223,6 +276,7 @@ export default function ReaderSettingsPanel({
             onPointerDown={() => startHoldStep("arabic", 1)}
             onPointerUp={stopHoldStep}
             onPointerLeave={stopHoldStep}
+            onPointerCancel={stopHoldStep}
             onClick={() =>
               commitArabicSize(Math.min(44, Math.round((liveArabic + 1) * 10) / 10))
             }
@@ -276,6 +330,7 @@ export default function ReaderSettingsPanel({
               onPointerDown={() => startHoldStep("translation", -1)}
               onPointerUp={stopHoldStep}
               onPointerLeave={stopHoldStep}
+            onPointerCancel={stopHoldStep}
               onClick={() =>
                 commitTranslationSize(Math.max(12, Math.round((liveTranslation - 1) * 10) / 10))
               }
@@ -303,6 +358,7 @@ export default function ReaderSettingsPanel({
               onPointerDown={() => startHoldStep("translation", 1)}
               onPointerUp={stopHoldStep}
               onPointerLeave={stopHoldStep}
+            onPointerCancel={stopHoldStep}
               onClick={() =>
                 commitTranslationSize(Math.min(24, Math.round((liveTranslation + 1) * 10) / 10))
               }

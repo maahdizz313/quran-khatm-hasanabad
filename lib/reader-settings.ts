@@ -164,10 +164,16 @@ export function isColorLight(hex: string): boolean {
 
 export function applyLiveReaderFontVars(arabicSize: number, translationSize: number) {
   if (typeof document === "undefined") return;
-  const rootEl = document.documentElement;
-  rootEl.style.setProperty("--reader-arabic-size", `${arabicSize.toFixed(2)}px`);
-  rootEl.style.setProperty("--reader-arabic-num-size", `${Math.max(15, arabicSize * 0.72).toFixed(2)}px`);
-  rootEl.style.setProperty("--reader-translation-size", `${translationSize.toFixed(2)}px`);
+  const surfaces = document.querySelectorAll<HTMLElement>('[data-reader-surface="true"]');
+  const targets = surfaces.length > 0 ? Array.from(surfaces) : [document.documentElement];
+  const aVal = `${arabicSize.toFixed(2)}px`;
+  const nVal = `${Math.max(15, arabicSize * 0.72).toFixed(2)}px`;
+  const tVal = `${translationSize.toFixed(2)}px`;
+  for (const el of targets) {
+    el.style.setProperty("--reader-arabic-size", aVal);
+    el.style.setProperty("--reader-arabic-num-size", nVal);
+    el.style.setProperty("--reader-translation-size", tVal);
+  }
 }
 
 export function useReaderPrefs() {

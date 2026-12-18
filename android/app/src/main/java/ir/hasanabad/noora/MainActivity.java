@@ -1,5 +1,11 @@
 package ir.hasanabad.noora;
 
+import android.content.pm.ActivityInfo;
+import android.view.WindowManager;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -22,6 +28,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        applyNooraSystemUi();
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
@@ -88,5 +96,35 @@ public class MainActivity extends BridgeActivity {
         DailyAlarmReceiver.startCalendarServiceSafely(this);
         DailyAlarmReceiver.scheduleMidnightRefresh(this);
         DailyAlarmReceiver.scheduleDailyReminder(this);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applyNooraSystemUi();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyNooraSystemUi();
+        }
+    }
+
+    // __NOORA_PORTRAIT_IMMERSIVE__
+    private void applyNooraSystemUi() {
+        if (getWindow() == null || getWindow().getDecorView() == null) return;
+        WindowInsetsControllerCompat controller =
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            );
+            controller.hide(WindowInsetsCompat.Type.statusBars());
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        }
     }
 }

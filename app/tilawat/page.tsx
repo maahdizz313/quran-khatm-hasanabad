@@ -1240,7 +1240,7 @@ export default function TilawatPage() {
                 const isPlayingThis = playingGlobalId === v.global_number;
 
                 return (
-                  <div key={v.global_number}>
+                  <div key={v.global_number} className="noora-verse-row -mx-2 px-2">
                     {isNewSurah && (
                       <div className="my-3 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-950/45 via-[#0B1D2E] to-amber-950/45 py-2.5 px-4 text-center">
                         <span className="text-sm sm:text-base font-black text-amber-500">
