@@ -1,0 +1,576 @@
+=== BUNDLE DIRS ===
+capacitor-www: 404, 404.html, __next.__PAGE__.txt, __next._full.txt, __next._tree.txt, _not-found, audio, awqat, download, dua, eitaa.webp, favicon.ico, file.svg, fonts, globe.svg, google89b2108bb1d16b6c.html, ibadat, icon-192.png, icon-512.png, icon.svg, images, index.html, index.txt, khatm, next-assets, next.svg, notifications, offline-data, sadaghah, safiran (+6 more)
+capacitor-www/audio: (EMPTY)
+android/app/src/main/assets/public: 404, 404.html, __next.__PAGE__.txt, __next._full.txt, __next._tree.txt, _not-found, audio, awqat, cordova.js, cordova_plugins.js, download, dua, eitaa.webp, favicon.ico, file.svg, fonts, globe.svg, google89b2108bb1d16b6c.html, ibadat, icon-192.png, icon-512.png, icon.svg, images, index.html, index.txt, khatm, next-assets, next.svg, notifications, offline-data (+8 more)
+android/app/src/main/assets/public/audio: (EMPTY)
+
+=== FILE: scripts/build-offline-cap.mjs (288 lines) ===
+1: import fs from "node:fs";
+2: import path from "node:path";
+3: import { execSync } from "node:child_process";
+4: 
+5: const root = process.cwd();
+6: 
+7: function copyDirFiltered(src, dest, skipFn) {
+8:   if (!fs.existsSync(src)) return;
+9:   fs.mkdirSync(dest, { recursive: true });
+10:   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+11:     const srcPath = path.join(src, entry.name);
+12:     const destPath = path.join(dest, entry.name);
+13:     const rel = path.relative(root, srcPath).replace(/\\/g, "/");
+14:     if (skipFn && skipFn(rel, entry)) continue;
+15:     if (entry.isDirectory()) {
+16:       copyDirFiltered(srcPath, destPath, skipFn);
+17:     } else {
+18:       fs.copyFileSync(srcPath, destPath);
+19:     }
+20:   }
+21: }
+22: 
+23: function rewriteNextPaths(dir) {
+24:   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+25:     const full = path.join(dir, entry.name);
+26:     if (entry.isDirectory()) {
+27:       rewriteNextPaths(full);
+28:     } else if (/\.(html|js|css|json|txt)$/i.test(entry.name)) {
+29:       const orig = fs.readFileSync(full, "utf8");
+30:       const updated = orig
+31:         .replace(/\/_next\//g, "/next-assets/")
+32:         .replace(/(["'])_next\//g, "$1next-assets/");
+33:       if (updated !== orig) {
+34:         fs.writeFileSync(full, updated, "utf8");
+35:       }
+36:     }
+37:   }
+38: }
+39: 
+40: function generateOfflineData() {
+41:   const outDir = path.join(root, "public", "offline-data");
+42:   fs.mkdirSync(outDir, { recursive: true });
+43: 
+44:   const divRaw = fs.readFileSync(path.join(root, "lib", "quran-divisions.ts"), "utf8").replace(/^\uFEFF/, "");
+45:   const divJs = divRaw
+46:     .replace(/:\s*\[number,\s*number\]\[\]/g, "")
+47:     .replace(/\s+as\s+const/g, "")
+48:     .replace(/export\s+const\s+/g, "exports.");
+49:   const divExports = {};
+50:   new Function("exports", divJs)(divExports);
+51:   const { PAGE_STARTS, JUZ_STARTS, HIZB_STARTS } = divExports;
+52: 
+53:   const quranText = fs.readFileSync(path.join(root, "data", "quran.json"), "utf8").replace(/^\uFEFF/, "");
+54:   const quranRaw = JSON.parse(quranText);
+55:   const sorted = quranRaw.sort((a, b) => a.global_number - b.global_number);
+56:   const indexMap = new Map();
+57:   sorted.forEach((v, idx) => indexMap.set(`${v.surah_number}:${v.ayah_number}`, idx));
+58: 
+59:   const buildGlobals = (starts) =>
+60:     starts.map(([s, a]) => sorted[indexMap.get(`${s}:${a}`) ?? 0]?.global_number ?? 1);
+61:   const findDiv = (globals, gNum) => {
+62:     let res = 1;
+63:     for (let i = 0; i < globals.length; i++) {
+64:       if (gNum >= globals[i]) res = i + 1;
+65:       else break;
+66:     }
+67:     return res;
+68:   };
+69: 
+70:   const pageGlobals = buildGlobals(PAGE_STARTS);
+71:   const juzGlobals = buildGlobals(JUZ_STARTS);
+72:   const hizbGlobals = buildGlobals(HIZB_STARTS);
+73: 
+74:   const enrichedQuran = sorted.map((v) => ({
+75:     assignment_id: -v.global_number,
+76:     khatm_id: 0,
+77:     khatm_number: 0,
+78:     verse_id: v.id,
+79:     global_number: v.global_number,
+80:     surah_number: v.surah_number,
+81:     ayah_number: v.ayah_number,
+82:     arabic_text: v.arabic_text,
+83:     translation: v.translation,
+84:     page: findDiv(pageGlobals, v.global_number),
+85:     juz: findDiv(juzGlobals, v.global_number),
+86:     hizb: findDiv(hizbGlobals, v.global_number),
+87:   }));
+88: 
+89:   fs.writeFileSync(
+90:     path.join(outDir, "quran.json"),
+91:     JSON.stringify({
+92:       verses: enrichedQuran,
+93:       pageStarts: PAGE_STARTS,
+94:       juzStarts: JUZ_STARTS,
+95:       hizbStarts: HIZB_STARTS,
+96:     })
+97:   );
+98: 
+99:   const duasDir = path.join(root, "data", "duas");
+100:   const byId = {};
+101:   if (fs.existsSync(duasDir)) {
+102:     for (const file of fs.readdirSync(duasDir)) {
+103:       if (file.endsWith(".json") && file !== "index.json") {
+104:         const id = file.replace(/\.json$/i, "");
+105:         const raw = fs.readFileSync(path.join(duasDir, file), "utf8").replace(/^\uFEFF/, "");
+106:         byId[id] = JSON.parse(raw);
+107:       }
+108:     }
+109:   }
+110:   const indexPath = path.join(duasDir, "index.json");
+111:   const indexList = fs.existsSync(indexPath)
+112:     ? JSON.parse(fs.readFileSync(indexPath, "utf8").replace(/^\uFEFF/, ""))
+113:     : Object.values(byId).map((d) => ({
+114:         id: d.id,
+115:         title: d.title || d.id,
+116:         subtitle: d.subtitle || "",
+117:         category: d.category || "ادعیه",
+118:       }));
+119: 
+120:   fs.writeFileSync(
+121:     path.join(outDir, "duas.json"),
+122:     JSON.stringify({ index: indexList, byId })
+123:   );
+124: 
+125:   const galleryMap = {};
+126:   for (let id = 1; id <= 14; id++) {
+127:     const gDir = path.join(root, "public", "shohada", "gallery", String(id));
+128:     if (fs.existsSync(gDir)) {
+129:       galleryMap[String(id)] = fs
+130:         .readdirSync(gDir)
+131:         .filter((f) => /\.(jpe?g|png|webp|gif)$/i.test(f))
+132:         .map((f) => `/shohada/gallery/${id}/${encodeURIComponent(f)}`);
+133:     } else {
+134:       galleryMap[String(id)] = [];
+135:     }
+136:   }
+137:   fs.writeFileSync(path.join(outDir, "shohada-gallery.json"), JSON.stringify(galleryMap));
+138:   console.log("Generated offline JSON bundles in public/offline-data/");
+139: }
+140: 
+141: generateOfflineData();
+142: 
+143: const backupDir = path.join(root, ".offline-export-backup");
+144: 
+145: function moveCrossSafe(src, dst) {
+146:   fs.mkdirSync(path.dirname(dst), { recursive: true });
+147:   for (let i = 0; i < 5; i++) {
+148:     try {
+149:       fs.renameSync(src, dst);
+150:       return;
+151:     } catch (err) {
+152:       if (i === 4) {
+153:         fs.cpSync(src, dst, { recursive: true, force: true });
+154:         fs.rmSync(src, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+155:         return;
+156:       }
+157:       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+158:     }
+159:   }
+160: }
+161: 
+162: const moveToBackup = (relPath) => {
+163:   const src = path.join(root, relPath);
+164:   if (fs.existsSync(src)) {
+165:     const dst = path.join(backupDir, relPath);
+166:     fs.rmSync(dst, { recursive: true, force: true });
+167:     moveCrossSafe(src, dst);
+168:   }
+169: };
+170: 
+171: const restoreFromBackup = (relPath) => {
+172:   const dst = path.join(root, relPath);
+173:   const src = path.join(backupDir, relPath);
+174:   if (fs.existsSync(src)) {
+175:     fs.rmSync(dst, { recursive: true, force: true });
+176:     moveCrossSafe(src, dst);
+177:   }
+178: };
+179: 
+180: if (fs.existsSync(backupDir)) {
+181:   for (const item of [
+182:     "app/api",
+183:   "middleware.ts",
+184:     "app/icon-192.png",
+185:     "app/icon-512.png",
+186:     "app/robots.ts",
+187:     "app/sitemap.ts",
+188:     "app/manifest.ts",
+189:     "next.config.ts",
+190:     "next.config.mjs",
+191:     "next.config.js",
+192:   ]) {
+193:     restoreFromBackup(item);
+194:   }
+195:   fs.rmSync(backupDir, { recursive: true, force: true });
+196: }
+197: fs.mkdirSync(backupDir, { recursive: true });
+198: 
+199: const serverItems = [
+200:   "app/api",
+201:   "app/icon-192.png",
+202:   "app/icon-512.png",
+203:   "app/robots.ts",
+204:   "app/sitemap.ts",
+205:   "app/manifest.ts",
+206:   "next.config.ts",
+207:   "next.config.mjs",
+208:   "next.config.js",
+209: ];
+210: 
+211: try {
+212:   for (const item of serverItems) moveToBackup(item);
+213: 
+214:   const fallbackIcon = path.join(root, "android", "app", "src", "main", "res", "mipmap-xxxhdpi", "ic_launcher.png");
+215:   if (fs.existsSync(fallbackIcon)) {
+216:     fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-192.png"));
+217:     fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-512.png"));
+218:   }
+219: 
+220:   fs.writeFileSync(
+221:     path.join(root, "next.config.mjs"),
+222:     `/** @type {import('next').NextConfig} */
+223: const nextConfig = {
+224:   output: "export",
+225:   trailingSlash: true,
+226:   images: { unoptimized: true },
+227:   turbopack: {
+228:     rules: {
+229:       "*.css": {
+230:         loaders: ["@tailwindcss/turbopack"],
+231:         as: "*.css",
+232:       },
+233:     },
+234:   },
+235: };
+236: export default nextConfig;
+237: `
+238:   );
+239: 
+240:   fs.rmSync(path.join(root, ".next"), { recursive: true, force: true });
+241:   fs.rmSync(path.join(root, "out"), { recursive: true, force: true });
+242: 
+243:   console.log("Building static offline Next.js bundle with Tailwind CSS...");
+244:   execSync("npx next build", { stdio: "inherit" });
+245: 
+246:   const oldNextDir = path.join(root, "out", "_next");
+247:   const newNextDir = path.join(root, "out", "next-assets");
+248:   if (fs.existsSync(oldNextDir)) {
+249:     fs.rmSync(newNextDir, { recursive: true, force: true });
+250:     fs.renameSync(oldNextDir, newNextDir);
+251:     rewriteNextPaths(path.join(root, "out"));
+252:   }
+253: 
+254:   const chunksDir = path.join(newNextDir, "static", "chunks");
+255:   if (fs.existsSync(chunksDir)) {
+256:     const cssFiles = fs.readdirSync(chunksDir).filter((f) => f.endsWith(".css"));
+257:     for (const f of cssFiles) {
+258:       const size = fs.statSync(path.join(chunksDir, f)).size;
+259:       console.log(`Compiled CSS bundle: ${f} (${size} bytes)`);
+260:       if (size < 5000) {
+261:         throw new Error(`CSS bundle ${f} is too small (${size} bytes) — Tailwind did not compile!`);
+262:       }
+263:     }
+264:   }
+265: 
+266:   const targets = [
+267:     path.join(root, "capacitor-www"),
+268:     path.join(root, "android", "app", "src", "main", "assets", "public"),
+269:   ];
+270: 
+271:   for (const target of targets) {
+272:     fs.rmSync(target, { recursive: true, force: true });
+273:     copyDirFiltered(path.join(root, "out"), target, (rel) => {
+274:       if (/\.mp3$/i.test(rel)) return true;
+275:       if (/^out\/shohada\/.+\.(jpe?g|png|webp|gif)$/i.test(rel)) return true;
+276:       return false;
+277:     });
+278:   }
+279: 
+280:   console.log("Offline bundle with full Tailwind CSS copied successfully!");
+281: } finally {
+282:   fs.rmSync(path.join(root, "next.config.mjs"), { force: true });
+283:   fs.rmSync(path.join(root, "public", "icon-192.png"), { force: true });
+284:   fs.rmSync(path.join(root, "public", "icon-512.png"), { force: true });
+285:   for (const item of serverItems) restoreFromBackup(item);
+286:   fs.rmSync(backupDir, { recursive: true, force: true });
+287: }
+288: 
+
+=== app/layout.tsx (lines 1-40 of 121) ===
+1: import OfflineApiBridge from "@/components/OfflineApiBridge";
+2: import AndroidBackHandler from "@/components/AndroidBackHandler";
+3: import AppDownloadBanner from "@/components/AppDownloadBanner";
+4: import DesktopNav from "@/components/DesktopNav";
+5: import type { Metadata, Viewport } from "next";
+6: import InstallPwaBanner from "@/components/InstallPwaBanner";
+7: import BottomNav from "@/components/BottomNav";
+8: import "./globals.css";
+9: import ThemeToggle from "@/components/ThemeToggle";
+10: 
+11: const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
+12: 
+13: export const viewport: Viewport = {
+14:   width: "device-width",
+15:   initialScale: 1,
+16:   maximumScale: 5,
+17:   themeColor: "#06131E",
+18: };
+19: 
+20: export const metadata: Metadata = {
+21:   metadataBase: new URL(SITE_URL),
+22:   title: {
+23:     default: "ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه",
+24:     template: "%s | پویش ختم قرآن حسن‌آباد خالصه",
+25:   },
+26:   description:
+27:     "سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم (نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه) و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه - همراه با متن، ترجمه فارسی و تلاوت صوتی.",
+28:   keywords: [
+29:     "ختم قرآن",
+30:     "ختم آیه‌ای قرآن کریم",
+31:     "ختم آنلاین قرآن",
+32:     "ختم همگانی قرآن",
+33:     "حسن آباد خالصه",
+34:     "پایگاه بسیج شهیدان حسن آباد خالصه",
+35:     "یادمان شهدای حسن آباد خالصه",
+36:     "نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه",
+37:   ],
+38:   appleWebApp: {
+39:     capable: true,
+40:     statusBarStyle: "black-translucent",
+
+=== FILE: android/app/src/main/java/ir/hasanabad/noora/MainActivity.java (164 lines) ===
+1: package ir.hasanabad.noora;
+2: import android.view.View;
+3: 
+4: import android.content.pm.ActivityInfo;
+5: import android.view.WindowManager;
+6: import androidx.core.view.WindowCompat;
+7: import androidx.core.view.WindowInsetsCompat;
+8: import androidx.core.view.WindowInsetsControllerCompat;
+9: 
+10: import android.Manifest;
+11: import android.content.Intent;
+12: import android.content.pm.PackageManager;
+13: import android.graphics.Color;
+14: import android.net.Uri;
+15: import android.os.Build;
+16: import android.os.Bundle;
+17: import android.webkit.WebResourceRequest;
+18: import android.webkit.WebSettings;
+19: import android.webkit.WebView;
+20: 
+21: import androidx.activity.OnBackPressedCallback;
+22: import androidx.core.app.ActivityCompat;
+23: import androidx.core.content.ContextCompat;
+24: 
+25: import com.getcapacitor.BridgeActivity;
+26: import com.getcapacitor.BridgeWebViewClient;
+27: 
+28: public class MainActivity extends BridgeActivity {
+29:     @Override
+30:     public void onCreate(Bundle savedInstanceState) {
+31:         super.onCreate(savedInstanceState);
+32:         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+33:         applyNooraSystemUi();
+34: 
+35:         if (this.bridge != null && this.bridge.getWebView() != null) {
+36:             WebView webView = this.bridge.getWebView();
+37:             webView.setBackgroundColor(Color.parseColor("#06131E"));
+38: 
+39:             WebSettings settings = webView.getSettings();
+40:             settings.setJavaScriptEnabled(true);
+41:             settings.setDomStorageEnabled(true);
+42:             settings.setDatabaseEnabled(true);
+43:             settings.setAllowFileAccess(true);
+44:             settings.setMediaPlaybackRequiresUserGesture(false);
+45:             settings.setUserAgentString(settings.getUserAgentString() + " NooraAndroidApp/1.0");
+46: 
+47:             webView.addJavascriptInterface(new NooraNativeBridge(this), "NooraNative");
+48: 
+49:             webView.setWebViewClient(new BridgeWebViewClient(this.bridge) {
+50:                 @Override
+51:                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+52:                     if (request != null && request.getUrl() != null) {
+53:                         Uri uri = request.getUrl();
+54:                         String host = uri.getHost();
+55:                         if (host != null && !host.equalsIgnoreCase("localhost") && !host.equalsIgnoreCase("127.0.0.1")) {
+56:                             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+57:                             startActivity(intent);
+58:                             return true;
+59:                         }
+60:                         return false;
+61:                     }
+62:                     return super.shouldOverrideUrlLoading(view, request);
+63:                 }
+64:             });
+65:         }
+66: 
+67:         if (Build.VERSION.SDK_INT >= 33) {
+68:             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+69:                 != PackageManager.PERMISSION_GRANTED) {
+70:                 ActivityCompat.requestPermissions(
+71:                     this,
+72:                     new String[]{Manifest.permission.POST_NOTIFICATIONS},
+73:                     1001
+74:                 );
+75:             }
+76:         }
+77: 
+78:         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+79:             @Override
+80:             public void handleOnBackPressed() {
+81:                 WebView wv = (bridge != null) ? bridge.getWebView() : null;
+82:                 if (wv != null) {
+83:                     wv.evaluateJavascript(
+84:                         "(function(){ return typeof window.__nooraHandleBack === 'function' ? window.__nooraHandleBack() : false; })()",
+85:                         value -> {
+86:                             if (!"true".equals(value)) {
+87:                                 moveTaskToBack(true);
+88:                             }
+89:                         }
+90:                     );
+91:                 } else {
+92:                     moveTaskToBack(true);
+93:                 }
+94:             }
+95:         });
+96: 
+97:         DailyAlarmReceiver.startCalendarServiceSafely(this);
+98:         DailyAlarmReceiver.scheduleMidnightRefresh(this);
+99:         DailyAlarmReceiver.scheduleDailyReminder(this);
+100:     }
+101: 
+102:     @Override
+103:     public void onResume() {
+104:         super.onResume();
+105:         applyNooraSystemUi();
+106:     }
+107: 
+108:     @Override
+109:     public void onWindowFocusChanged(boolean hasFocus) {
+110:         super.onWindowFocusChanged(hasFocus);
+111:         if (hasFocus) {
+112:             applyNooraSystemUi();
+113:         }
+114:     }
+115: 
+116:     // __NOORA_PORTRAIT_IMMERSIVE__
+117:     // __NOORA_EDGE_TO_EDGE_CUTOUT__
+118:     @SuppressWarnings("deprecation")
+119:     private void applyNooraSystemUi() {
+120:         if (getWindow() == null || getWindow().getDecorView() == null) return;
+121: 
+122:         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+123: 
+124:         WindowManager.LayoutParams lp = getWindow().getAttributes();
+125:         int targetCutout = lp.layoutInDisplayCutoutMode;
+126:         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+127:             targetCutout = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+128:         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+129:             targetCutout = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+130:         }
+131:         if (lp.layoutInDisplayCutoutMode != targetCutout) {
+132:             lp.layoutInDisplayCutoutMode = targetCutout;
+133:             getWindow().setAttributes(lp);
+134:         }
+135: 
+136:         getWindow().getDecorView().setBackgroundColor(0xFF06131E);
+137:         if (Build.VERSION.SDK_INT < 35) {
+138:             getWindow().setStatusBarColor(Color.TRANSPARENT);
+139:             getWindow().setNavigationBarColor(Color.TRANSPARENT);
+140:         }
+... (24 more lines)
+
+=== FILE: android/app/src/main/res/layout/activity_main.xml (13 lines) ===
+1: <?xml version="1.0" encoding="utf-8"?>
+2: <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+3:     xmlns:app="http://schemas.android.com/apk/res-auto"
+4:     xmlns:tools="http://schemas.android.com/tools"
+5:     android:layout_width="match_parent"
+6:     android:layout_height="match_parent"
+7:     tools:context=".MainActivity">
+8: 
+9:     <WebView
+10:         android:layout_width="match_parent"
+11:         android:layout_height="match_parent" />
+12: </androidx.coordinatorlayout.widget.CoordinatorLayout>
+13: 
+
+=== android/app/src/main/res/values/colors.xml: NOT FOUND ===
+
+=== @capacitor/android edge-to-edge / inset handling ===
+[com/getcapacitor/Bridge.java]
+  82: private static final List<String> DISABLEABLE_PLUGINS = Arrays.asList("CapacitorCookies", "CapacitorHttp", "SystemBars");
+  561: webView.setBackgroundColor(WebColor.parseColor(backgroundColor));
+  564: Logger.debug("WebView background color not applied");
+  614: this.registerPlugin(com.getcapacitor.plugin.SystemBars.class);
+
+[com/getcapacitor/CapacitorWebView.java]
+  14: import androidx.core.view.WindowInsetsCompat;
+
+[com/getcapacitor/plugin/SystemBars.java]
+  15: import androidx.core.view.WindowInsetsCompat;
+  16: import androidx.core.view.WindowInsetsControllerCompat;
+  29: public class SystemBars extends Plugin {
+  46: function capacitorSystemBarsCheckMetaViewport() {
+  55: capacitorSystemBarsCheckMetaViewport();
+  72: "SystemBars",
+  82: initSystemBars();
+  101: // Request new execution tree of `setOnApplyWindowInsetsListener`
+  102: bridge.getWebView().requestApplyInsets();
+  118: private void initSystemBars() {
+  136: "SystemBars",
+  144: initWindowInsetsListener();
+
+=== git status -sb ===
+## master...origin/master
+ M android/app/src/main/java/ir/hasanabad/noora/MainActivity.java
+ M lib/safiran/safiranMusic.ts
+ M tsconfig.tsbuildinfo
+?? diag-bundle-and-cutout.cjs
+?? safiran-audio-fullscreen-debug.txt
+
+=== app/globals.css (lines 1-45 of 353) ===
+1: @import "tailwindcss";
+2: 
+3: @font-face {
+4:   font-family: "VazirmatnLocal";
+5:   src: url("/fonts/vazirmatn/vazirmatn-1.woff2") format("woff2");
+6:   font-weight: 100 900;
+7:   font-style: normal;
+8:   font-display: swap;
+9: }
+10: @font-face {
+11:   font-family: "VazirmatnLocal";
+12:   src: url("/fonts/vazirmatn/vazirmatn-2.woff2") format("woff2");
+13:   font-weight: 100 900;
+14:   font-style: normal;
+15:   font-display: swap;
+16: }
+17: @font-face {
+18:   font-family: "VazirmatnLocal";
+19:   src: url("/fonts/vazirmatn/vazirmatn-3.woff2") format("woff2");
+20:   font-weight: 100 900;
+21:   font-style: normal;
+22:   font-display: swap;
+23: }
+24: @font-face {
+25:   font-family: "QuranLocalFont";
+26:   src: url("/fonts/QuranFont.ttf") format("truetype");
+27:   font-weight: normal;
+28:   font-style: normal;
+29:   font-display: swap;
+30: }
+31: 
+32: @layer base {
+33:   body {
+34:     background-color: #06131E !important;
+35:     color: #F8FAFC !important;
+36:     font-family: "VazirmatnLocal", "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif !important;
+37:   }
+38: }
+39: 
+40: @keyframes pageEnterSmooth {
+41:   0% {
+42:     opacity: 0;
+43:   }
+44:   100% {
+45:     opacity: 1;

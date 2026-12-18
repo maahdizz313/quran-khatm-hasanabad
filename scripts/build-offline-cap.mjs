@@ -271,7 +271,8 @@ export default nextConfig;
   for (const target of targets) {
     fs.rmSync(target, { recursive: true, force: true });
     copyDirFiltered(path.join(root, "out"), target, (rel) => {
-      if (/\.mp3$/i.test(rel)) return true;
+      const keepOfflineAudio = /^out\/audio\/safiran-theme-[23]\.mp3$/i.test(rel);
+      if (/\.mp3$/i.test(rel) && !keepOfflineAudio) return true;
       if (/^out\/shohada\/.+\.(jpe?g|png|webp|gif)$/i.test(rel)) return true;
       return false;
     });

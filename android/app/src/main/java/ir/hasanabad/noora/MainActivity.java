@@ -1,4 +1,7 @@
 package ir.hasanabad.noora;
+import android.view.ViewGroup;
+import androidx.core.view.ViewCompat;
+import android.view.View;
 
 import android.content.pm.ActivityInfo;
 import android.view.WindowManager;
@@ -113,18 +116,93 @@ public class MainActivity extends BridgeActivity {
     }
 
     // __NOORA_PORTRAIT_IMMERSIVE__
+    // __NOORA_EDGE_TO_EDGE_CUTOUT__
+    @SuppressWarnings("deprecation")
     private void applyNooraSystemUi() {
         if (getWindow() == null || getWindow().getDecorView() == null) return;
+
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        int targetCutout = lp.layoutInDisplayCutoutMode;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            targetCutout = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            targetCutout = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        if (lp.layoutInDisplayCutoutMode != targetCutout) {
+            lp.layoutInDisplayCutoutMode = targetCutout;
+            getWindow().setAttributes(lp);
+        }
+
+        getWindow().getDecorView().setBackgroundColor(0xFF06131E);
+        if (Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
+
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (controller != null) {
             controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             );
-            controller.hide(WindowInsetsCompat.Type.statusBars());
+            controller.hide(WindowInsetsCompat.Type.systemBars());
         }
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+            );
         }
+    
+        getWindow().getDecorView().post(this::ensureEdgeToEdgeWebView);
+    }
+
+    // __NOORA_INSET_OVERRIDE__
+    private void ensureEdgeToEdgeWebView() {
+        if (this.bridge == null || this.bridge.getWebView() == null) return;
+        final WebView webView = this.bridge.getWebView();
+        final View parentView = (webView.getParent() instanceof View) ? (View) webView.getParent() : null;
+
+        webView.setBackgroundColor(0xFF06131E);
+        if (webView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) webView.getLayoutParams();
+            if (wlp.topMargin != 0 || wlp.bottomMargin != 0 || wlp.leftMargin != 0 || wlp.rightMargin != 0) {
+                wlp.setMargins(0, 0, 0, 0);
+                webView.setLayoutParams(wlp);
+            }
+        }
+        webView.setPadding(0, 0, 0, 0);
+
+        if (parentView != null) {
+            parentView.setBackgroundColor(0xFF06131E);
+            parentView.setPadding(0, 0, 0, 0);
+            ViewCompat.setOnApplyWindowInsetsListener(parentView, (v, insets) -> {
+                int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                v.setPadding(0, 0, 0, imeBottom);
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(parentView);
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {
+            if (v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                if (lp.topMargin != 0 || lp.bottomMargin != 0 || lp.leftMargin != 0 || lp.rightMargin != 0) {
+                    lp.setMargins(0, 0, 0, 0);
+                    v.setLayoutParams(lp);
+                }
+            }
+            v.setPadding(0, 0, 0, 0);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(webView);
     }
 }
