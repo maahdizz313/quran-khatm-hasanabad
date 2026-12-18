@@ -239,13 +239,16 @@ export default function SafiranPage() {
   const [claimedQuranVerses, setClaimedQuranVerses] = useState<number>(0);
   const [checkingQuran, setCheckingQuran] = useState(false);
   const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
 
   const [score, setScore] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const remainingSeconds = useMemo(() => {
     const effectiveUsed =
@@ -259,16 +262,6 @@ export default function SafiranPage() {
     (type: "place" | "upgrade" | "zap" | "boom" | "noorWave" | "win" | "lose") => {
       if (muted || typeof window === "undefined") return;
       safiranAudio.play(type);
-      try {
-        if (!audioCtxRef.current) {
-          const AudioCtx =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-          audioCtxRef.current = new AudioCtx();
-        }
-        const ctx = audioCtxRef.current;
-        if (ctx.state === "suspended") void ctx.resume();
-      } catch {}
     },
     [muted]
   );
@@ -301,25 +294,29 @@ export default function SafiranPage() {
         safiranMusic.stop();
         return;
       }
-      safiranMusic.unlockAndStart();
+      if (target?.closest('[data-audio-control="true"]')) {
+        return;
+      }
+      if (mutedRef.current) return;
+      if (!safiranMusic.isPlaying()) safiranMusic.unlockAndStart();
       safiranAudio.unlock();
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         safiranMusic.stop();
+      } else if (!mutedRef.current && !safiranMusic.isPlaying()) {
+        safiranMusic.unlockAndStart();
       }
     };
     const handlePageHide = () => {
       safiranMusic.stop();
     };
     window.addEventListener("pointerdown", startAudioOnGesture, true);
-    window.addEventListener("touchstart", startAudioOnGesture, true);
     window.addEventListener("keydown", startAudioOnGesture, true);
     window.addEventListener("pagehide", handlePageHide);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener("pointerdown", startAudioOnGesture, true);
-      window.removeEventListener("touchstart", startAudioOnGesture, true);
       window.removeEventListener("keydown", startAudioOnGesture, true);
       window.removeEventListener("pagehide", handlePageHide);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -331,7 +328,7 @@ export default function SafiranPage() {
     safiranMusic.setMuted(muted);
     setSafiranSfxMuted(muted);
     if (!muted && appCheckStatus === "installed") {
-      safiranMusic.unlockAndStart();
+      if (!safiranMusic.isPlaying()) safiranMusic.unlockAndStart();
       safiranAudio.unlock();
     }
   }, [muted, appCheckStatus]);
@@ -1090,6 +1087,7 @@ export default function SafiranPage() {
       return;
     }
     safiranAudio.unlock();
+    safiranMusic.setMood("battle");
     if (!muted) {
       safiranMusic.setMuted(false);
       safiranMusic.unlockAndStart();
@@ -1212,6 +1210,7 @@ export default function SafiranPage() {
       return;
     }
     safiranAudio.unlock();
+    safiranMusic.setMood("battle");
     if (!muted) {
       safiranMusic.setMuted(false);
       safiranMusic.unlockAndStart();
@@ -1563,6 +1562,7 @@ export default function SafiranPage() {
 
               <button
                 type="button"
+                data-audio-control="true"
                 onClick={() => setMuted((m) => !m)}
                 className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-xs"
                 title="صدا"

@@ -392,7 +392,7 @@ export default function SafiranBattleField({
 
   const dismissCurrentSageAlert = useCallback(() => {
     safiranAudio.unlock();
-    safiranMusic.unlockAndStart();
+    if (!safiranMusic.isPlaying()) safiranMusic.unlockAndStart();
     const nextItem = sageQueueRef.current.shift() || null;
     setSageAlert(nextItem);
     if (nextItem) {
@@ -2247,7 +2247,7 @@ export default function SafiranBattleField({
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     safiranAudio.unlock();
-    safiranMusic.unlockAndStart();
+    if (!safiranMusic.isPlaying()) safiranMusic.unlockAndStart();
     const container = mountRef.current;
     const ctx3d = threeContextRef.current;
     const s = simRef.current;

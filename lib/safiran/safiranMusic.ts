@@ -1,8 +1,17 @@
 "use client";
 
-type MusicMood = "hub" | "battle";
+export type MusicMood = "hub" | "battle";
 
-const VERIFIED_TRACKS: string[] = ["/audio/safiran-theme-2.mp3", "/audio/safiran-theme-3.mp3"];
+// موزیک منو/لابی و موزیک داخل نبرد کاملاً تفکیک شده‌اند (برای جابه‌جایی، نام دو فایل را عوض کنید)
+const TRACK_BY_MOOD: Record<MusicMood, string> = {
+  hub: "/audio/safiran-theme-2.mp3",
+  battle: "/audio/safiran-theme-3.mp3",
+};
+
+const BASE_GAIN_BY_MOOD: Record<MusicMood, number> = {
+  hub: 0.42,
+  battle: 0.36,
+};
 
 function isSafiranRouteActive(): boolean {
   if (typeof window === "undefined") return false;
@@ -12,274 +21,388 @@ function isSafiranRouteActive(): boolean {
 
 class SafiranMusicEngine {
   private audio: HTMLAudioElement | null = null;
-  private trackIndex = 0;
-  private muted = false;
-  private userVolume = 0.5;
+  private activeSrc = "";
   private mood: MusicMood = "hub";
-  private useSynthFallback = VERIFIED_TRACKS.length === 0;
+  private preview: MusicMood | null = null;
+
+  private globalMuted = false;
+  private hubMuted = false;
+  private battleMuted = false;
+  private hubVolume = 0.55;
+  private battleVolume = 0.45;
+  private prefsLoaded = false;
+
   private stopped = true;
+  private playInFlight = false;
+  private playSeq = 0;
+  private fadeTimer: number | null = null;
 
-  private synthCtx: AudioContext | null = null;
-  private synthMaster: GainNode | null = null;
-  private synthTimer: number | null = null;
-  private synthStep = 0;
+  private ensurePrefsLoaded() {
+    if (this.prefsLoaded || typeof window === "undefined") return;
+    this.prefsLoaded = true;
+    try {
+      const legacy = window.localStorage.getItem("safiran_music_vol");
+      const legacyVal =
+        legacy !== null && !Number.isNaN(Number(legacy))
+          ? Math.max(0, Math.min(1, Number(legacy)))
+          : null;
 
-  public isPlaying(): boolean {
-    if (this.stopped || !isSafiranRouteActive()) return false;
-    if (!this.useSynthFallback && this.audio) {
-      return !this.audio.paused;
-    }
-    return this.synthCtx !== null && this.synthCtx.state === "running";
+      const savedHub = window.localStorage.getItem("safiran_hub_music_vol");
+      if (savedHub !== null && !Number.isNaN(Number(savedHub))) {
+        this.hubVolume = Math.max(0, Math.min(1, Number(savedHub)));
+      } else if (legacyVal !== null) {
+        this.hubVolume = legacyVal;
+      }
+
+      const savedBattle = window.localStorage.getItem("safiran_battle_music_vol");
+      if (savedBattle !== null && !Number.isNaN(Number(savedBattle))) {
+        this.battleVolume = Math.max(0, Math.min(1, Number(savedBattle)));
+      } else if (legacyVal !== null) {
+        this.battleVolume = Math.max(0, Math.min(1, legacyVal * 0.9));
+      }
+
+      if (window.localStorage.getItem("safiran_hub_music_muted") === "1") {
+        this.hubMuted = true;
+      }
+      if (window.localStorage.getItem("safiran_battle_music_muted") === "1") {
+        this.battleMuted = true;
+      }
+    } catch {}
   }
 
-  public unlockAndStart() {
-    // __SAFIRAN_MUSIC_PATCHED__
-    try {
-      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
-      if (c && c.state === "suspended") void c.resume();
-    } catch {}
+  private getEffectiveMood(): MusicMood {
+    return this.preview !== null ? this.preview : this.mood;
+  }
+
+  public getMood(): MusicMood {
+    return this.mood;
+  }
+
+  public isMoodMuted(mood: MusicMood): boolean {
+    this.ensurePrefsLoaded();
+    return mood === "hub" ? this.hubMuted : this.battleMuted;
+  }
+
+  public getMoodVolume(mood: MusicMood): number {
+    this.ensurePrefsLoaded();
+    return mood === "hub" ? this.hubVolume : this.battleVolume;
+  }
+
+  private getTargetVolume(mood: MusicMood): number {
+    return BASE_GAIN_BY_MOOD[mood] * this.getMoodVolume(mood);
+  }
+
+  private clearFade() {
+    if (this.fadeTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private fadeInTo(targetVol: number, seq: number) {
+    this.clearFade();
+    const el = this.audio;
+    if (!el || typeof window === "undefined") return;
+    if (targetVol <= 0.005) {
+      el.volume = 0;
+      return;
+    }
+    const steps = 8;
+    let step = 0;
+    el.volume = 0;
+    this.fadeTimer = window.setInterval(() => {
+      if (seq !== this.playSeq || this.stopped || !this.audio) {
+        this.clearFade();
+        return;
+      }
+      step += 1;
+      const frac = Math.min(1, step / steps);
+      this.audio.volume = targetVol * frac;
+      if (step >= steps) {
+        this.clearFade();
+      }
+    }, 40);
+  }
+
+  public isPlaying(): boolean {
+    this.ensurePrefsLoaded();
+    if (this.stopped || !isSafiranRouteActive() || this.globalMuted) return false;
+    const eff = this.getEffectiveMood();
+    if (this.isMoodMuted(eff) || this.getMoodVolume(eff) <= 0) return false;
+    return this.audio !== null && (!this.audio.paused || this.playInFlight);
+  }
+
+  private pauseAudioOnly() {
+    this.clearFade();
+    this.playSeq += 1;
+    this.playInFlight = false;
+    if (this.audio) {
+      try {
+        this.audio.pause();
+      } catch {}
+    }
+  }
+
+  private syncPlayback() {
+    this.ensurePrefsLoaded();
     if (typeof window === "undefined") return;
     if (!isSafiranRouteActive() || document.visibilityState === "hidden") {
       this.stop();
       return;
     }
 
-    this.stopped = false;
+    const eff = this.getEffectiveMood();
+    const shouldPlay =
+      !this.stopped &&
+      !this.globalMuted &&
+      !this.isMoodMuted(eff) &&
+      this.getMoodVolume(eff) > 0;
 
-    try {
-      const saved = window.localStorage.getItem("safiran_music_vol");
-      if (saved !== null) {
-        const parsed = Number(saved);
-        if (!Number.isNaN(parsed)) this.userVolume = Math.max(0, Math.min(1, parsed));
-      }
-    } catch {}
-
-    if (this.useSynthFallback) {
-      this.startSynthFallback();
+    if (!shouldPlay) {
+      this.pauseAudioOnly();
       return;
     }
 
+    const desiredSrc = TRACK_BY_MOOD[eff];
+    const targetVol = this.getTargetVolume(eff);
+
     if (!this.audio) {
-      const el = new Audio(VERIFIED_TRACKS[this.trackIndex]);
+      const el = new Audio();
       el.preload = "auto";
-      el.loop = VERIFIED_TRACKS.length === 1;
-      el.volume = this.muted ? 0 : this.getTargetVolume();
-      el.playbackRate = this.mood === "battle" ? 1.04 : 1.0;
-
-      el.addEventListener("ended", () => {
-        if (this.stopped || !isSafiranRouteActive()) {
-          this.stop();
-          return;
-        }
-        if (VERIFIED_TRACKS.length <= 1 || !this.audio) return;
-        this.trackIndex = (this.trackIndex + 1) % VERIFIED_TRACKS.length;
-        this.audio.src = VERIFIED_TRACKS[this.trackIndex];
-        this.audio.volume = this.muted ? 0 : this.getTargetVolume();
-        this.audio.playbackRate = this.mood === "battle" ? 1.04 : 1.0;
-        void this.audio.play().catch(() => {});
-      });
-
-      el.addEventListener("error", () => {
-        if (this.stopped || !isSafiranRouteActive()) {
-          this.stop();
-          return;
-        }
-        if (this.trackIndex + 1 < VERIFIED_TRACKS.length && this.audio) {
-          this.trackIndex += 1;
-          this.audio.src = VERIFIED_TRACKS[this.trackIndex];
-          void this.audio.play().catch(() => {});
-        } else {
-          this.useSynthFallback = true;
-          this.startSynthFallback();
-        }
-      });
-
+      el.loop = true;
+      el.playbackRate = 1.0;
       this.audio = el;
+      this.activeSrc = "";
     }
 
-    this.audio.muted = this.muted;
-    this.audio.volume = this.muted ? 0 : this.getTargetVolume();
-    this.audio.playbackRate = this.mood === "battle" ? 1.04 : 1.0;
+    const el = this.audio;
+    el.loop = true;
+    el.playbackRate = 1.0;
+    el.muted = false;
 
-    if (this.audio.paused) {
-      void this.audio
+    const needsTrackSwitch = this.activeSrc !== desiredSrc;
+    if (needsTrackSwitch) {
+      this.clearFade();
+      const seq = ++this.playSeq;
+      this.playInFlight = true;
+      el.onerror = null;
+      el.onended = null;
+      try {
+        el.pause();
+      } catch {}
+
+      this.activeSrc = desiredSrc;
+      el.src = desiredSrc;
+      el.volume = 0;
+
+      el.onerror = () => {
+        if (seq !== this.playSeq || this.stopped || !isSafiranRouteActive()) return;
+        this.clearFade();
+        this.playInFlight = false;
+      };
+
+      void el
         .play()
         .then(() => {
-          if (this.stopped || !isSafiranRouteActive()) {
-            this.stop();
+          if (seq !== this.playSeq || this.stopped || !isSafiranRouteActive()) {
+            try {
+              el.pause();
+            } catch {}
+            return;
           }
+          this.playInFlight = false;
+          this.fadeInTo(this.getTargetVolume(this.getEffectiveMood()), seq);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (seq === this.playSeq) {
+            this.playInFlight = false;
+          }
+        });
+      return;
+    }
+
+    if (el.paused) {
+      if (this.playInFlight) return;
+      const seq = ++this.playSeq;
+      this.playInFlight = true;
+      el.volume = 0;
+      void el
+        .play()
+        .then(() => {
+          if (seq !== this.playSeq || this.stopped || !isSafiranRouteActive()) {
+            try {
+              el.pause();
+            } catch {}
+            return;
+          }
+          this.playInFlight = false;
+          this.fadeInTo(this.getTargetVolume(this.getEffectiveMood()), seq);
+        })
+        .catch(() => {
+          if (seq === this.playSeq) {
+            this.playInFlight = false;
+          }
+        });
+    } else if (this.fadeTimer === null) {
+      el.volume = targetVol;
     }
   }
 
-  private getTargetVolume(): number {
-    const base = this.mood === "battle" ? 0.3 : 0.2;
-    return base * this.userVolume;
+  public unlockAndStart() {
+    this.ensurePrefsLoaded();
+    if (typeof window === "undefined") return;
+    if (!isSafiranRouteActive() || document.visibilityState === "hidden") {
+      this.stop();
+      return;
+    }
+    this.stopped = false;
+    this.syncPlayback();
   }
 
-  public getVolume(): number {
-    try {
-      if (typeof window !== "undefined") {
-        const saved = window.localStorage.getItem("safiran_music_vol");
-        if (saved !== null && !Number.isNaN(Number(saved))) {
-          this.userVolume = Math.max(0, Math.min(1, Number(saved)));
-        }
-      }
-    } catch {}
-    return this.userVolume;
+  public getHubVolume(): number {
+    return this.getMoodVolume("hub");
   }
 
-  public setVolume(vol: number) {
-    this.userVolume = Math.max(0, Math.min(1, vol));
+  public getBattleVolume(): number {
+    return this.getMoodVolume("battle");
+  }
+
+  public setHubVolume(vol: number) {
+    this.ensurePrefsLoaded();
+    this.hubVolume = Math.max(0, Math.min(1, vol));
     try {
       if (typeof window !== "undefined") {
-        window.localStorage.setItem("safiran_music_vol", String(this.userVolume));
+        window.localStorage.setItem("safiran_hub_music_vol", String(this.hubVolume));
+        window.localStorage.setItem("safiran_music_vol", String(this.hubVolume));
       }
     } catch {}
     if (this.stopped || !isSafiranRouteActive()) return;
-    if (this.audio) {
-      this.audio.volume = this.muted ? 0 : this.getTargetVolume();
+    if (this.getEffectiveMood() === "hub") {
+      if (this.hubVolume <= 0) {
+        this.pauseAudioOnly();
+      } else {
+        this.syncPlayback();
+      }
     }
-    if (this.synthCtx && this.synthMaster) {
-      const now = this.synthCtx.currentTime;
-      this.synthMaster.gain.cancelScheduledValues(now);
-      this.synthMaster.gain.setTargetAtTime(
-        this.muted ? 0 : 0.12 * this.userVolume,
-        now,
-        0.05
-      );
+  }
+
+  public setBattleVolume(vol: number) {
+    this.ensurePrefsLoaded();
+    this.battleVolume = Math.max(0, Math.min(1, vol));
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("safiran_battle_music_vol", String(this.battleVolume));
+      }
+    } catch {}
+    if (this.stopped || !isSafiranRouteActive()) return;
+    if (this.getEffectiveMood() === "battle") {
+      if (this.battleVolume <= 0) {
+        this.pauseAudioOnly();
+      } else {
+        this.syncPlayback();
+      }
+    }
+  }
+
+  public isHubMuted(): boolean {
+    return this.isMoodMuted("hub");
+  }
+
+  public isBattleMuted(): boolean {
+    return this.isMoodMuted("battle");
+  }
+
+  public setHubMuted(mute: boolean) {
+    this.ensurePrefsLoaded();
+    this.hubMuted = mute;
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("safiran_hub_music_muted", mute ? "1" : "0");
+      }
+    } catch {}
+    if (this.stopped || !isSafiranRouteActive()) return;
+    if (this.getEffectiveMood() === "hub") {
+      this.syncPlayback();
+    }
+  }
+
+  public setBattleMuted(mute: boolean) {
+    this.ensurePrefsLoaded();
+    this.battleMuted = mute;
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("safiran_battle_music_muted", mute ? "1" : "0");
+      }
+    } catch {}
+    if (this.stopped || !isSafiranRouteActive()) return;
+    if (this.getEffectiveMood() === "battle") {
+      this.syncPlayback();
+    }
+  }
+
+  public getVolume(): number {
+    return this.getMoodVolume(this.mood);
+  }
+
+  public setVolume(vol: number) {
+    if (this.mood === "battle") {
+      this.setBattleVolume(vol);
+    } else {
+      this.setHubVolume(vol);
     }
   }
 
   public setMuted(mute: boolean) {
-    this.muted = mute;
-    if (this.stopped || !isSafiranRouteActive()) return;
-    if (this.audio) {
-      this.audio.muted = mute;
-      this.audio.volume = mute ? 0 : this.getTargetVolume();
-      if (!mute && this.audio.paused) {
-        void this.audio.play().catch(() => {});
-      }
+    this.ensurePrefsLoaded();
+    this.globalMuted = mute;
+    if (!isSafiranRouteActive()) {
+      this.stop();
+      return;
     }
-    if (this.synthCtx && this.synthMaster) {
-      const now = this.synthCtx.currentTime;
-      this.synthMaster.gain.cancelScheduledValues(now);
-      this.synthMaster.gain.setTargetAtTime(mute ? 0 : 0.06, now, 0.06);
-      if (!mute && this.synthCtx.state === "suspended") {
-        void this.synthCtx.resume();
-      }
+    if (mute) {
+      this.pauseAudioOnly();
+    } else if (!this.stopped) {
+      this.syncPlayback();
     }
   }
 
   public setMood(mood: MusicMood) {
-    try {
-      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
-      if (c && c.state === "suspended") void c.resume();
-    } catch {}
     this.mood = mood;
+    if (this.preview !== null) return;
     if (this.stopped || !isSafiranRouteActive()) return;
-    if (this.audio) {
-      this.audio.playbackRate = mood === "battle" ? 1.04 : 1.0;
-      if (!this.muted) {
-        this.audio.volume = this.getTargetVolume();
-      }
-    }
+    this.syncPlayback();
   }
 
-  private startSynthFallback() {
-    if (this.stopped || !isSafiranRouteActive()) {
+  public previewMood(mood: MusicMood | null) {
+    this.preview = mood;
+    if (!isSafiranRouteActive()) {
       this.stop();
       return;
     }
-    if (!this.synthCtx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const ctx = new AudioCtx();
-      const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : 0.06;
-      master.connect(ctx.destination);
-
-      this.synthCtx = ctx;
-      this.synthMaster = master;
+    if (mood !== null) {
+      this.stopped = false;
     }
-
-    if (this.synthCtx.state === "suspended") {
-      void this.synthCtx.resume().then(() => {
-        if (this.stopped || !isSafiranRouteActive()) {
-          this.stop();
-        }
-      });
-    }
-
-    if (this.synthTimer === null) {
-      const chords = [
-        [293.66, 349.23, 440.0, 523.25],
-        [233.08, 293.66, 349.23, 466.16],
-        [261.63, 329.63, 392.0, 523.25],
-        [220.0, 293.66, 329.63, 440.0],
-      ];
-      const tick = () => {
-        if (this.stopped || !isSafiranRouteActive()) {
-          this.stop();
-          return;
-        }
-        if (
-          this.synthCtx &&
-          this.synthMaster &&
-          !this.muted &&
-          this.synthCtx.state === "running"
-        ) {
-          const bar = Math.floor(this.synthStep / 8) % chords.length;
-          const idx = this.synthStep % 4;
-          const freq = chords[bar][idx];
-          const now = this.synthCtx.currentTime;
-
-          const osc = this.synthCtx.createOscillator();
-          const gain = this.synthCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now);
-
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-
-          osc.connect(gain);
-          gain.connect(this.synthMaster);
-          osc.start(now);
-          osc.stop(now + 0.34);
-        }
-        this.synthStep += 1;
-        this.synthTimer = window.setTimeout(tick, this.mood === "battle" ? 230 : 270);
-      };
-      tick();
-    }
+    if (this.stopped) return;
+    this.syncPlayback();
   }
 
   public stop() {
     this.stopped = true;
+    this.preview = null;
+    this.clearFade();
+    this.playSeq += 1;
+    this.playInFlight = false;
     if (this.audio) {
-      try {
-        this.audio.pause();
-        this.audio.currentTime = 0;
-        this.audio.removeAttribute("src");
-        this.audio.load();
-      } catch {}
+      const el = this.audio;
       this.audio = null;
-    }
-    if (this.synthTimer !== null) {
-      window.clearTimeout(this.synthTimer);
-      this.synthTimer = null;
-    }
-    if (this.synthCtx) {
+      this.activeSrc = "";
       try {
-        void this.synthCtx.close();
+        el.onerror = null;
+        el.onended = null;
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
       } catch {}
-      this.synthCtx = null;
-      this.synthMaster = null;
     }
   }
 }
