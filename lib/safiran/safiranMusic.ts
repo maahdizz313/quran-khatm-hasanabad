@@ -33,6 +33,11 @@ class SafiranMusicEngine {
   }
 
   public unlockAndStart() {
+    // __SAFIRAN_MUSIC_PATCHED__
+    try {
+      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
+      if (c && c.state === "suspended") void c.resume();
+    } catch {}
     if (typeof window === "undefined") return;
     if (!isSafiranRouteActive() || document.visibilityState === "hidden") {
       this.stop();
@@ -168,6 +173,10 @@ class SafiranMusicEngine {
   }
 
   public setMood(mood: MusicMood) {
+    try {
+      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
+      if (c && c.state === "suspended") void c.resume();
+    } catch {}
     this.mood = mood;
     if (this.stopped || !isSafiranRouteActive()) return;
     if (this.audio) {

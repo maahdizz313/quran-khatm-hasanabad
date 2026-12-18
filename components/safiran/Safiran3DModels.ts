@@ -9,17 +9,17 @@ function getRadialGlowTex(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   if (texCache["radial_glow"]) return texCache["radial_glow"];
   const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext("2d");
   if (!ctx) return null;
-  const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 124);
   grad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
   grad.addColorStop(0.35, "rgba(255, 255, 255, 0.45)");
   grad.addColorStop(0.75, "rgba(255, 255, 255, 0.12)");
   grad.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   texCache["radial_glow"] = t;
   return t;
@@ -38,8 +38,8 @@ export function createUnitHudSprite(
   isEnemy: boolean
 ): THREE.Sprite {
   const canvas = document.createElement("canvas");
-  canvas.width = 280;
-  canvas.height = 84;
+  canvas.width = 384;
+  canvas.height = 112;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.minFilter = THREE.LinearFilter;
@@ -53,7 +53,7 @@ export function createUnitHudSprite(
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(1.28, 0.38, 1);
   sprite.center.set(0.5, 0);
-  sprite.position.y = isEnemy ? 1.24 : 1.12;
+  sprite.position.y = isEnemy ? 1.06 : 0.96;
   sprite.renderOrder = 20;
 
   sprite.userData = {
@@ -120,58 +120,33 @@ export function updateUnitHudSprite(
   const h = data.canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // ۱. اندازه‌گیری عرض واقعی متن و تنظیم کادر اسم متناسب با آن
-  const labelText = !data.isEnemy && isUnderAttack ? `⚔️ ${name}` : name;
-  ctx.font = "bold 19px Tahoma, Arial, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  const measuredTextW = ctx.measureText(labelText).width;
-  const pillW = Math.max(96, Math.min(252, Math.ceil(measuredTextW + 30)));
-  const pillH = 36;
-  const pillX = (w - pillW) / 2;
-  const pillY = 5;
-
-  ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 14);
-  ctx.fillStyle = data.isEnemy
-    ? "rgba(136, 19, 55, 0.92)"
-    : isUnderAttack
-    ? "rgba(153, 27, 27, 0.94)"
-    : "rgba(6, 95, 70, 0.92)";
-  ctx.fill();
-  ctx.lineWidth = isUnderAttack ? 3 : 2.5;
-  ctx.strokeStyle = data.isEnemy
-    ? "#fda4af"
-    : isUnderAttack
-    ? "#fca5a5"
-    : "#fde047";
-  ctx.stroke();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(labelText, w / 2, pillY + pillH / 2 + 1);
-
-  // ۲. نوار جان متناسب با عرض کادر اسم (نه بیش از حد عریض و نه خیلی باریک)
-  const barW = Math.max(112, Math.min(206, Math.max(pillW - 6, 126)));
-  const barH = 24;
+  // نوار جان زنده بالای سر نیروها (بدون نمایش اسم بالای سر مدافعان و مهاجمان)
+  const barW = data.isEnemy ? 164 : 144;
+  const barH = data.isEnemy ? 28 : 24;
   const barX = (w - barW) / 2;
-  const barY = 47;
+  const barY = 72;
   const ratio = Math.max(0, Math.min(1, safeHp / safeMax));
 
   ctx.beginPath();
-  ctx.roundRect(barX, barY, barW, barH, 12);
+  ctx.roundRect(barX, barY, barW, barH, barH / 2);
   ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
   ctx.fill();
-  ctx.lineWidth = isUnderAttack ? 3 : 2.5;
-  ctx.strokeStyle = isUnderAttack ? "#fb7185" : "#ffffff";
+  ctx.lineWidth = isUnderAttack ? 3.5 : 2.5;
+  ctx.strokeStyle = data.isEnemy
+    ? "#fecdd3"
+    : isUnderAttack
+    ? "#fb7185"
+    : "#ffffff";
   ctx.stroke();
 
   if (ratio > 0) {
-    const innerPad = 3;
-    const fillW = Math.max(8, (barW - innerPad * 2) * ratio);
+    const innerPad = 3.5;
+    const fillW = Math.max(10, (barW - innerPad * 2) * ratio);
     ctx.beginPath();
-    ctx.roundRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2, 9);
-    ctx.fillStyle = isUnderAttack
+    ctx.roundRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2, (barH - innerPad * 2) / 2);
+    ctx.fillStyle = data.isEnemy
+      ? "#f43f5e"
+      : isUnderAttack
       ? "#f43f5e"
       : ratio > 0.55
       ? "#22c55e"
@@ -1700,12 +1675,82 @@ export function updateEnemyGait3D(
 
 export function buildSeveredArm3DMesh(kind: Enemy3DType): THREE.Group {
   const g = new THREE.Group();
-  const color = kind === "boss" ? 0x38bdf8 : kind === "naomidi" ? 0xfdba74 : 0xf0abfc;
-  const shard = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.13, 0),
-    new THREE.MeshBasicMaterial({ color })
-  );
-  g.add(shard);
+
+  if (kind === "ghofl") {
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0x7c5dfa,
+      emissive: 0x4c1d95,
+      emissiveIntensity: 0.14,
+      roughness: 0.62,
+    });
+    const jointMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.056, 8, 8), jointMat);
+    shoulder.position.set(-0.08, 0.04, 0);
+    const armSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.19, 6, 8), skinMat);
+    armSeg.rotation.z = -1.1;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), skinMat);
+    hand.position.set(0.13, -0.05, 0);
+    g.add(shoulder, armSeg, hand);
+  } else if (kind === "tardid") {
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.68 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
+    const lanternMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+    });
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.15, 6, 8), sleeveMat);
+    sleeve.position.set(-0.06, 0.02, 0);
+    sleeve.rotation.z = -1.2;
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.56, 8), woodMat);
+    staff.rotation.z = -1.35;
+    const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 1), lanternMat);
+    lantern.position.set(0.25, 0.05, 0);
+    g.add(sleeve, staff, lantern);
+  } else if (kind === "naomidi") {
+    const bruteSkinMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.72 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.65 });
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.2, 6, 8), bruteSkinMat);
+    forearm.position.set(-0.1, 0, 0);
+    forearm.rotation.z = -1.35;
+    const clubShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.32, 8), bronzeMat);
+    clubShaft.position.set(0.06, 0, 0);
+    clubShaft.rotation.z = -1.45;
+    const clubHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.26, 8), ironMat);
+    clubHead.position.set(0.24, 0, 0);
+    clubHead.rotation.z = -1.45;
+    g.add(forearm, clubShaft, clubHead);
+  } else {
+    const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 });
+    const bladeMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35,
+      roughness: 0.2,
+      metalness: 0.85,
+    });
+    const armPart = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.052, 0.16, 6, 8),
+      new THREE.MeshStandardMaterial({ color: 0x9f1239, roughness: 0.4 })
+    );
+    armPart.position.set(-0.14, 0, 0);
+    armPart.rotation.z = -1.45;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.08), goldTrimMat);
+    guard.position.set(-0.02, 0, 0);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.075, 0.028), bladeMat);
+    blade.position.set(0.26, 0, 0);
+    g.add(armPart, guard, blade);
+  }
+
+  g.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+
   return g;
 }
 
@@ -1842,24 +1887,24 @@ export function buildSacredSanctuaryEnvironment3D(lanesCount: number): THREE.Gro
       // رودخانه‌های آرام با سنگ‌چینی منظم دو طرف ساحل
   const createFlowingWaterTexture = () => {
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 64;
+    canvas.width = 512;
+    canvas.height = 128;
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      const grad = ctx.createLinearGradient(0, 0, 0, 64);
+      const grad = ctx.createLinearGradient(0, 0, 0, 128);
       grad.addColorStop(0, "#075985");
       grad.addColorStop(0.28, "#0284c7");
       grad.addColorStop(0.5, "#38bdf8");
       grad.addColorStop(0.72, "#0284c7");
       grad.addColorStop(1, "#075985");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 256, 64);
+      ctx.fillRect(0, 0, 512, 128);
 
-      ctx.strokeStyle = "rgba(224, 242, 254, 0.28)";
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 14; i++) {
-        const rx = (i * 41) % 256;
-        const ry = 12 + ((i * 17) % 40);
+      ctx.strokeStyle = "rgba(224, 242, 254, 0.32)";
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 18; i++) {
+        const rx = (i * 73) % 512;
+        const ry = 20 + ((i * 31) % 86);
         ctx.beginPath();
         ctx.moveTo(rx, ry);
         ctx.bezierCurveTo(rx + 16, ry - 2, rx + 32, ry + 2, rx + 48, ry);
@@ -2966,9 +3011,15 @@ export function buildNoorSkyBeam3DMesh(): THREE.Group {
   group.add(outerHalo);
 
   const hitSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.45, 10, 10),
-    new THREE.MeshBasicMaterial({ visible: false })
+    new THREE.SphereGeometry(0.64, 12, 10),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.001,
+      depthWrite: false,
+    })
   );
+  hitSphere.name = "orbHitSphere";
   group.add(hitSphere);
 
   return group;

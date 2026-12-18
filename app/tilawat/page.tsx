@@ -291,15 +291,67 @@ export default function TilawatPage() {
     return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
   }, [isSettingsOpen, isDrawerOpen]);
   const [playingGlobalId, setPlayingGlobalId] = useState<number | null>(null);
+  const [audioNotice, setAudioNotice] = useState<string>("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioNoticeTimerRef = useRef<number | null>(null);
+  const audioPlaySeqRef = useRef<number>(0);
+
+  const showAudioNotice = useCallback((msg: string) => {
+    setAudioNotice(msg);
+    if (audioNoticeTimerRef.current !== null) {
+      window.clearTimeout(audioNoticeTimerRef.current);
+    }
+    audioNoticeTimerRef.current = window.setTimeout(() => {
+      setAudioNotice("");
+      audioNoticeTimerRef.current = null;
+    }, 4500);
+  }, []);
 
   const stopAudio = useCallback(() => {
+    audioPlaySeqRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      if (audioRef.current.readyState > 0) {
+        try {
+          audioRef.current.currentTime = 0;
+        } catch {}
+      }
     }
     setPlayingGlobalId(null);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      audioPlaySeqRef.current += 1;
+      if (audioNoticeTimerRef.current !== null) {
+        window.clearTimeout(audioNoticeTimerRef.current);
+      }
+      if (audioRef.current) {
+        audioRef.current.onerror = null;
+        audioRef.current.onended = null;
+        audioRef.current.pause();
+      }
+    };
+  }, []);
+
+  const audioToastNode = audioNotice ? (
+    <div
+      dir="rtl"
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-5 left-1/2 z-[90] flex w-[92%] max-w-sm -translate-x-1/2 items-center justify-between gap-2.5 rounded-2xl border border-amber-300/60 bg-slate-950/95 px-4 py-2.5 text-right text-xs font-extrabold text-amber-100 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-sm"
+    >
+      <span className="leading-5">{audioNotice}</span>
+      <button
+        type="button"
+        onClick={() => setAudioNotice("")}
+        aria-label="بستن پیام"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[11px] font-black text-amber-200 transition hover:bg-white/20"
+      >
+        {"✕"}
+      </button>
+    </div>
+  ) : null;
 
   useBackHandler(isSettingsOpen, () => setIsSettingsOpen(false), 30);
   useBackHandler(isDrawerOpen, () => setIsDrawerOpen(false), 25);
@@ -455,32 +507,78 @@ export default function TilawatPage() {
   }, [view, verses]);
 
   const toggleVerseAudio = (v: ApiVerse) => {
+    if (playingGlobalId === v.global_number) {
+      audioPlaySeqRef.current += 1;
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingGlobalId(null);
+      setAudioNotice("");
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      audioPlaySeqRef.current += 1;
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingGlobalId(null);
+      showAudioNotice("برای پخش صوت تلاوت قرآن، اتصال اینترنت را برقرار کنید.");
+      return;
+    }
+
     const surahStr = String(v.surah_number).padStart(3, "0");
     const ayahStr = String(v.ayah_number).padStart(3, "0");
     const url = `https://everyayah.com/data/Parhizgar_48kbps/${surahStr}${ayahStr}.mp3`;
 
     if (!audioRef.current) {
       audioRef.current = new Audio();
-      audioRef.current.onended = () => setPlayingGlobalId(null);
-      audioRef.current.onerror = () => {
-        setPlayingGlobalId(null);
-        setError("پخش صوتی این آیه در دسترس نیست.");
-      };
+      audioRef.current.preload = "none";
     }
 
-    if (playingGlobalId === v.global_number) {
-      audioRef.current.pause();
+    const el = audioRef.current;
+    const seq = ++audioPlaySeqRef.current;
+    setAudioNotice("");
+
+    el.onended = () => {
+      if (seq !== audioPlaySeqRef.current) return;
       setPlayingGlobalId(null);
-    } else {
-      setError("");
-      audioRef.current.src = url;
-      audioRef.current
-        .play()
-        .then(() => setPlayingGlobalId(v.global_number))
-        .catch(() => {
+    };
+    el.onerror = () => {
+      if (seq !== audioPlaySeqRef.current) return;
+      setPlayingGlobalId(null);
+      const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+      showAudioNotice(
+        offlineNow
+          ? "اتصال اینترنت قطع است؛ پخش صوت متوقف شد."
+          : "دریافت صوت این آیه ممکن نشد. اتصال اینترنت را بررسی کنید."
+      );
+    };
+
+    try {
+      el.pause();
+      el.src = url;
+      el.load();
+      el.play()
+        .then(() => {
+          if (seq !== audioPlaySeqRef.current) return;
+          setPlayingGlobalId(v.global_number);
+        })
+        .catch((err: unknown) => {
+          if (seq !== audioPlaySeqRef.current) return;
+          const errName =
+            err && typeof err === "object" && "name" in err
+              ? String((err as { name?: unknown }).name)
+              : "";
+          if (errName === "AbortError") return;
           setPlayingGlobalId(null);
-          setError("پخش صوتی این آیه در دسترس نیست.");
+          const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+          showAudioNotice(
+            offlineNow
+              ? "برای پخش صوت تلاوت قرآن، اتصال اینترنت را برقرار کنید."
+              : "دریافت صوت این آیه ممکن نشد. اتصال اینترنت را بررسی کنید."
+          );
         });
+    } catch {
+      if (seq !== audioPlaySeqRef.current) return;
+      setPlayingGlobalId(null);
+      showAudioNotice("پخش صوتی این آیه در حال حاضر ممکن نیست.");
     }
   };
 
@@ -739,7 +837,9 @@ export default function TilawatPage() {
             </div>
           )}
         </main>
-      </div>
+      
+      {audioToastNode}
+    </div>
     );
   }
 
@@ -1358,6 +1458,8 @@ export default function TilawatPage() {
           </div>
         )}
       </main>
+    
+      {audioToastNode}
     </div>
   );
 }

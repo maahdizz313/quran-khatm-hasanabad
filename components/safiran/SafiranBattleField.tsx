@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import type { MissionConfig } from "@/lib/safiran-missions";
-import { DEFAULT_RUN_MODIFIERS, pickThreeRandomBoons, type DailyChallengeInfo, type RunModifiers, type WaveBoon } from "@/lib/safiran/utopiaEngine";
+import { DEFAULT_RUN_MODIFIERS, type DailyChallengeInfo, type RunModifiers } from "@/lib/safiran/utopiaEngine";
 import { DefenderSvg } from "./SafiranArt";
-import SageGuideOverlay from "./SageGuideOverlay";
+import SageGuideOverlay, { type SageTargetPoint } from "./SageGuideOverlay";
 import { safiranAudio } from "@/lib/safiran-audio";
+import { safiranMusic } from "@/lib/safiran/safiranMusic";
 import {
   buildDefender3DMesh,
   updateDefenderAnim3D,
@@ -101,6 +102,19 @@ type Particle3D = {
   mesh: THREE.Mesh;
 };
 
+type SeveredArm3D = {
+  vx: number;
+  vy: number;
+  vz: number;
+  rotVelX: number;
+  rotVelZ: number;
+  bounced: boolean;
+  grounded: boolean;
+  life: number;
+  maxLife: number;
+  mesh: THREE.Group;
+};
+
 type NoorOrb3D = {
   id: number;
   lane: number;
@@ -109,6 +123,8 @@ type NoorOrb3D = {
   ttl: number;
   bobPhase: number;
   fallY: number;
+  collected?: boolean;
+  hitTimer?: number;
   mesh: THREE.Group;
 };
 
@@ -150,7 +166,7 @@ const DEFENDER_CATALOG: Record<
   shield: {
     name: "سپر صبر",
     cost: 45,
-    unlockMission: 4,
+    unlockMission: 3,
     shortTip: "سد مقاوم + تقویت مناره پشت سر",
     detailedGuide:
       "جان بسیار زیادی دارد و تیرهای مناره نور با عبور از آن تقویت می‌شوند.",
@@ -160,7 +176,7 @@ const DEFENDER_CATALOG: Record<
   lightning: {
     name: "برق امید",
     cost: 75,
-    unlockMission: 6,
+    unlockMission: 4,
     shortTip: "پرتو سنگین + کاهش ۵۰٪ سرعت دشمن",
     detailedGuide:
       "علاوه بر آسیب بالا، سرعت حرکت دشمنان سریع و غول‌ها را نصف می‌کند.",
@@ -180,7 +196,7 @@ const DEFENDER_CATALOG: Record<
   taqwa: {
     name: "نگین تقوا",
     cost: 65,
-    unlockMission: 13,
+    unlockMission: 14,
     shortTip: "هاله سوزان پیوسته اطراف خود",
     detailedGuide:
       "به تمام دشمنان نزدیک خود آسیب پیوسته می‌زند.",
@@ -190,13 +206,50 @@ const DEFENDER_CATALOG: Record<
   isar: {
     name: "بمب ایثار",
     cost: 80,
-    unlockMission: 17,
+    unlockMission: 15,
     shortTip: "انفجار فوری نوری ۳×۳",
     detailedGuide:
       "بلافاصله پس از کاشت منفجر شده و دشمنان اطراف را نابود می‌کند.",
     maxHp: 999,
     accentColor: "#f97316",
   },
+};
+
+
+const DEFENDER_UNLOCK_GUIDES: Record<DefenderType, string> = {
+  torch:
+    "✨ نیروی دفاعی جدید آزاد شد: «یاد خدا»! این مناره با تیرهای نورانی جلوی دیو غفلت رو می‌گیره. از پایین صفحه برش دار و توی خونه سبز بکار!",
+  salawat:
+    "🌸 نیروی دفاعی جدید آزاد شد: «گل صلوات»! انرژی توکل تولید می‌کنه و سرعت شلیک نیروهای چسبیده به خودش رو هم بیشتر می‌کنه!",
+  shield:
+    "🛡️ نیروی دفاعی جدید آزاد شد: «سپر صبر»! جان خیلی زیادی داره و جلوی دشمن‌ها می‌ایسته؛ اگر «یاد خدا» رو پشتش بکاری، تیرهاش دو برابر قوی‌تر می‌شن!",
+  lightning:
+    "⚡ نیروی دفاعی جدید آزاد شد: «برق امید»! پرتو سنگین می‌زنه و سرعت حرکت دشمن‌های سریع و غول‌ها رو نصف می‌کنه!",
+  ilm:
+    "📖 نیروی دفاعی جدید آزاد شد: «کتاب معرفت»! هم‌زمان به ۳ لاین (بالا، وسط و پایین) پرتو دانش شلیک می‌کنه و شبح تردید رو مهار می‌کنه!",
+  taqwa:
+    "💎 نیروی دفاعی جدید آزاد شد: «نگین تقوا»! با هاله سبز سوزان، به تمام دشمن‌هایی که بهش نزدیک بشن آسیب پیوسته می‌زنه!",
+  isar:
+    "🔥 نیروی دفاعی جدید آزاد شد: «بمب ایثار»! به محض کاشتن در زمین منفجر می‌شه و تمام دشمن‌های اطرافش رو درجا نابود می‌کنه!",
+};
+
+const ENEMY_UNLOCK_GUIDES: Record<EnemyKind, string> = {
+  ghofl:
+    "👾 نیروی هجومی جدید وارد شد: «دیو غفلت»! آروم به سمت خیمه عهد میاد تا چراغ دل رو خاموش کنه؛ با کاشتن «یاد خدا» در مسیرش متوقفش کن!",
+  tardid:
+    "👻 نیروی هجومی جدید وارد شد: «شبح تردید»! سرعتش زیاده و وسط راه لاینش رو عوض می‌کنه؛ «کتاب معرفت» و «برق امید» بهترین راه مهارش هستن!",
+  naomidi:
+    "🗿 نیروی هجومی جدید وارد شد: «غول ناامیدی»! زره سنگی محکمی داره و ضربه‌های سنگین می‌زنه؛ با «برق امید» سرعتش رو کم کن و پشت «سپر صبر» مهارش کن!",
+  boss:
+    "👹 فرمانده هجومی جدید وارد شد: «هوای نفس»! بسیار قدرتمنده و به بقیه دشمن‌ها سرعت می‌ده؛ با «سپر صبر»، «نگین تقوا» و «بمب ایثار» شکستش بده!",
+};
+
+type SageAlertItem = {
+  key: string;
+  badge: string;
+  message: string;
+  targetKind?: "defender" | "enemy";
+  targetId?: string;
 };
 
 type Props = {
@@ -253,22 +306,10 @@ export default function SafiranBattleField({
 
   const colsCount = 8;
 
-    const unlockedTypes = useMemo(() => {
-    if (selectedDeck && selectedDeck.length > 0) {
-      return selectedDeck.slice(0, 4);
-    }
-    if (isEndless) {
-      return ["torch", "salawat", "shield", "lightning"] as DefenderType[];
-    }
-    const allowed: DefenderType[] = ["torch"];
-    if (mission.id >= 2) allowed.push("salawat");
-    if (mission.id >= 4) allowed.push("shield");
-    if (mission.id >= 6) allowed.push("lightning");
-    return allowed.slice(0, 4);
-  }, [mission.id, isEndless, selectedDeck]);
+  const effectiveUnlockStage = isEndless ? Math.max(1, playerBestWave) : mission.id;
 
   const newlyUnlockedType = useMemo(() => {
-    if (isEndless || mission.id === 1) return null;
+    if (isEndless) return null;
     return (
       (Object.keys(DEFENDER_CATALOG) as DefenderType[]).find(
         (k) => DEFENDER_CATALOG[k].unlockMission === mission.id
@@ -276,27 +317,90 @@ export default function SafiranBattleField({
     );
   }, [mission.id, isEndless]);
 
-  const startingSun =
-    gameMode === "daily" && dailyChallenge
-      ? dailyChallenge.startingSun
-      : isEndless
-      ? 140
-      : 95;
+  const unlockedTypes = useMemo(() => {
+    const allKeys = Object.keys(DEFENDER_CATALOG) as DefenderType[];
+    const stageAllowed = allKeys.filter(
+      (k) => DEFENDER_CATALOG[k].unlockMission <= effectiveUnlockStage
+    );
+    const safeAllowed: DefenderType[] = stageAllowed.length > 0 ? stageAllowed : ["torch"];
+
+    if (selectedDeck && selectedDeck.length > 0) {
+      const validFromDeck = selectedDeck.filter((k) => safeAllowed.includes(k));
+      if (!isEndless && newlyUnlockedType && !validFromDeck.includes(newlyUnlockedType)) {
+        const merged = [...validFromDeck, newlyUnlockedType];
+        return merged.slice(-4);
+      }
+      if (validFromDeck.length > 0) {
+        return validFromDeck.slice(0, 4);
+      }
+    }
+
+    return safeAllowed.slice(-4);
+  }, [effectiveUnlockStage, isEndless, selectedDeck, newlyUnlockedType]);
+
+
+  const startingSun = 0;
 
   const [showStoryIntro, setShowStoryIntro] = useState<boolean>(false);
   const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
-  const [sageAlert, setSageAlert] = useState<string | null>(null);
-  const triggerOneTimeSageAlert = useCallback((alertKey: string, text: string): boolean => {
-    try {
-      const raw = window.localStorage.getItem("noora_safiran_seen_alerts") || "[]";
-      const seen: string[] = JSON.parse(raw);
-      if (seen.includes(alertKey)) return false;
-      window.localStorage.setItem("noora_safiran_seen_alerts", JSON.stringify([...seen, alertKey]));
-    } catch {}
-    setSageMinimized(false);
-    setSageAlert(text);
-    return true;
+  const [sageAlert, setSageAlert] = useState<SageAlertItem | null>(null);
+  const sageQueueRef = useRef<SageAlertItem[]>([]);
+
+  const enqueueOneTimeSageAlert = useCallback(
+    (
+      alertKey: string,
+      badge: string,
+      text: string,
+      forceShow = false,
+      target?: { kind: "defender" | "enemy"; id: string }
+    ): boolean => {
+      if (!forceShow) {
+        try {
+          const raw = window.localStorage.getItem("noora_safiran_seen_alerts_v2") || "[]";
+          const seen: string[] = JSON.parse(raw);
+          if (seen.includes(alertKey)) return false;
+          window.localStorage.setItem(
+            "noora_safiran_seen_alerts_v2",
+            JSON.stringify([...seen, alertKey])
+          );
+        } catch {}
+      }
+
+      const item: SageAlertItem = {
+        key: alertKey,
+        badge,
+        message: text,
+        targetKind: target?.kind,
+        targetId: target?.id,
+      };
+      setSageMinimized(false);
+      setSageAlert((current) => {
+        if (!current) {
+          simRef.current.paused = true;
+          return item;
+        }
+        if (current.key !== alertKey && !sageQueueRef.current.some((q) => q.key === alertKey)) {
+          sageQueueRef.current.push(item);
+        }
+        return current;
+      });
+      return true;
+    },
+    []
+  );
+
+  const dismissCurrentSageAlert = useCallback(() => {
+    safiranAudio.unlock();
+    safiranMusic.unlockAndStart();
+    const nextItem = sageQueueRef.current.shift() || null;
+    setSageAlert(nextItem);
+    if (nextItem) {
+      setSageMinimized(false);
+      simRef.current.paused = true;
+    } else {
+      simRef.current.paused = false;
+    }
   }, []);
 
   const [gameSpeed, setGameSpeed] = useState<1 | 2>(1);
@@ -304,19 +408,64 @@ export default function SafiranBattleField({
   const isSageBlocking = Boolean((coachStep > 0 || sageAlert) && !sageMinimized);
 
   const seenEnemyKindsRef = useRef<Record<string, boolean>>({});
+  const pendingEnemyKindsRef = useRef<EnemyKind[]>([]);
   const [energy, setEnergy] = useState(startingSun);
   const [currentWave, setCurrentWave] = useState(1);
   const [gemsEarned, setGemsEarned] = useState(0);
-  const [boonChoices, setBoonChoices] = useState<WaveBoon[] | null>(null);
   const hasActiveModalRef = useRef<boolean>(false);
   useEffect(() => {
-    hasActiveModalRef.current = Boolean(isSageBlocking || boonChoices || showStoryIntro);
+    hasActiveModalRef.current = Boolean(isSageBlocking || showStoryIntro);
     simRef.current.paused = hasActiveModalRef.current;
-  }, [isSageBlocking, boonChoices, showStoryIntro]);
+  }, [isSageBlocking, showStoryIntro]);
   const modifiersRef = useRef<RunModifiers>({ ...(cityModifiers || DEFAULT_RUN_MODIFIERS) });
   const [tentHp, setTentHp] = useState(100);
+  const [battleProgress, setBattleProgress] = useState({
+    prepLeft: 4,
+    spawned: 0,
+    defeated: 0,
+    total: isEndless ? 5 : mission.wavesCount,
+    wave: 1,
+  });
   const [score, setScore] = useState(initialScore);
-  const [selectedCard, setSelectedCard] = useState<DefenderType>("torch");
+  const [selectedCard, setSelectedCard] = useState<DefenderType>(
+    newlyUnlockedType || unlockedTypes[0] || "torch"
+  );
+
+  useEffect(() => {
+    if (newlyUnlockedType) {
+      setSelectedCard(newlyUnlockedType);
+    } else if (unlockedTypes.length > 0 && !unlockedTypes.includes(selectedCard)) {
+      setSelectedCard(unlockedTypes[unlockedTypes.length - 1]);
+    }
+  }, [newlyUnlockedType, unlockedTypes, selectedCard]);
+
+  // معرفی نیروی دفاعی جدید و اولین نیروی هجومی توسط بابا دانا هنگام ورود به مرحله
+  useEffect(() => {
+    if (!isEndless && newlyUnlockedType) {
+      const skipStage1TorchBecauseCoach = newlyUnlockedType === "torch" && coachStep > 0;
+      if (!skipStage1TorchBecauseCoach) {
+        enqueueOneTimeSageAlert(
+          `def_${newlyUnlockedType}`,
+          "بابا دانا • نیروی دفاعی جدید",
+          DEFENDER_UNLOCK_GUIDES[newlyUnlockedType],
+          false,
+          { kind: "defender", id: newlyUnlockedType }
+        );
+      }
+    }
+
+    // معرفی اولین دشمن («دیو غفلت») هنگام شروع بازی
+    if (!seenEnemyKindsRef.current["ghofl"]) {
+      seenEnemyKindsRef.current["ghofl"] = true;
+      enqueueOneTimeSageAlert(
+        "enemy_ghofl",
+        "بابا دانا • نیروی هجومی جدید",
+        ENEMY_UNLOCK_GUIDES.ghofl,
+        false,
+        { kind: "enemy", id: "ghofl" }
+      );
+    }
+  }, [isEndless, newlyUnlockedType, coachStep, enqueueOneTimeSageAlert]);
   const [draggingCard, setDraggingCard] = useState<DefenderType | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const draggingCardRef = useRef<DefenderType | null>(null);
@@ -343,6 +492,128 @@ export default function SafiranBattleField({
   }, []);
 
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const defenderCardRefs = useRef<Partial<Record<DefenderType, HTMLDivElement | null>>>({});
+  const [sageTargetPoint, setSageTargetPoint] = useState<SageTargetPoint | null>(null);
+
+  const projectWorldToStage = useCallback(
+    (wx: number, wy: number, wz: number): { x: number; y: number } | null => {
+      const container = mountRef.current;
+      const ctx3d = threeContextRef.current;
+      if (!container || !ctx3d) return null;
+      const stageW = container.clientWidth;
+      const stageH = container.clientHeight;
+      if (!stageW || !stageH) return null;
+
+      const v = new THREE.Vector3(wx, wy, wz);
+      v.project(ctx3d.camera);
+      return {
+        x: ((v.x + 1) * 0.5) * stageW,
+        y: ((1 - v.y) * 0.5) * stageH,
+      };
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (sageMinimized || (!sageAlert && coachStep <= 0)) {
+      setSageTargetPoint(null);
+      return;
+    }
+
+    const resolveTarget = () => {
+      // ۱. اشاره به کارت نیروی دفاعی در نوار پایین
+      const targetDefenderKey: DefenderType | null =
+        sageAlert?.targetKind === "defender" && sageAlert.targetId
+          ? (sageAlert.targetId as DefenderType)
+          : !sageAlert && coachStep === 2
+          ? "torch"
+          : null;
+
+      if (targetDefenderKey) {
+        const cardEl = defenderCardRefs.current[targetDefenderKey];
+        if (cardEl) {
+          const rect = cardEl.getBoundingClientRect();
+          const pt = mapClientToStage(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2
+          );
+          setSageTargetPoint({
+            x: pt.x,
+            y: pt.y,
+            radius: 36,
+            label: DEFENDER_CATALOG[targetDefenderKey]?.name,
+          });
+          return;
+        }
+      }
+
+      // ۲. اشاره به نیروی هجومی مورد نظر در میدان نبرد
+      if (sageAlert?.targetKind === "enemy" && sageAlert.targetId) {
+        const targetKind = sageAlert.targetId as EnemyKind;
+        const enemy =
+          simRef.current.enemies.find((e) => e.kind === targetKind && e.hp > 0) ||
+          simRef.current.enemies.find((e) => e.hp > 0);
+        if (enemy) {
+          const pt = projectWorldToStage(
+            pctToWorldX(enemy.x),
+            0.52,
+            laneToWorldZ(enemy.lane)
+          );
+          if (pt) {
+            setSageTargetPoint({
+              x: pt.x,
+              y: pt.y,
+              radius: enemy.kind === "boss" || enemy.kind === "naomidi" ? 44 : 36,
+              label: enemy.name,
+            });
+            return;
+          }
+        }
+      }
+
+      // ۳. راهنمای مرحله اول: اشاره به گوی نور یا برج کاشته‌شده
+      if (!sageAlert && coachStep === 1 && simRef.current.orbs.length > 0) {
+        const orb = simRef.current.orbs[0];
+        const pt = projectWorldToStage(
+          orb.mesh.position.x,
+          orb.mesh.position.y,
+          orb.mesh.position.z
+        );
+        if (pt) {
+          setSageTargetPoint({ x: pt.x, y: pt.y, radius: 30, label: "نور انرژی ✨" });
+          return;
+        }
+      }
+
+      if (!sageAlert && coachStep === 3 && simRef.current.defenders.length > 0) {
+        const def = simRef.current.defenders[0];
+        const pt = projectWorldToStage(
+          colToWorldX(def.col),
+          0.45,
+          laneToWorldZ(def.lane)
+        );
+        if (pt) {
+          setSageTargetPoint({
+            x: pt.x,
+            y: pt.y,
+            radius: 36,
+            label: DEFENDER_CATALOG[def.type]?.name,
+          });
+          return;
+        }
+      }
+
+      setSageTargetPoint(null);
+    };
+
+    const raf = window.requestAnimationFrame(resolveTarget);
+    const timer = window.setTimeout(resolveTarget, 120);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [sageAlert, coachStep, sageMinimized, viewportSize, isPortraitMobile, projectWorldToStage]);
+
   const threeContextRef = useRef<{
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
@@ -351,11 +622,36 @@ export default function SafiranBattleField({
     hoverTile: { lane: number; col: number } | null;
   } | null>(null);
   const nextEntityId = useRef(2);
+  const detachEnemyArmRef = useRef<((en: EnemyUnit) => void) | null>(null);
 
   // تبدیل مختصات دنیای سه‌بعدی: X از -4.0 تا +4.0 (۸ ستون)، Z از -(lanes-1)/2 تا +(lanes-1)/2
   const laneToWorldZ = (lane: number) => lane - (lanesCount - 1) * 0.5;
   const colToWorldX = (col: number) => col - colsCount * 0.5 + 0.5;
   const pctToWorldX = (pct: number) => (pct / 100) * colsCount - colsCount * 0.5;
+
+  // محاسبه نقطه ورود دشمن دقیقاً بیرون از لبه چپ دید دوربین (سازگار با دسکتاپ و موبایل عریض)
+  const getLeftOffscreenSpawnPct = (
+    cam: THREE.PerspectiveCamera,
+    lane: number,
+    offsetX: number
+  ) => {
+    const zPlane = laneToWorldZ(lane);
+    const laneCenterNdc = new THREE.Vector3(0, 0.05, zPlane).project(cam);
+    const ndcY = Math.max(-0.95, Math.min(0.95, laneCenterNdc.y));
+    const camPos = cam.position;
+    const leftDir = new THREE.Vector3(-1, ndcY, 0.5).unproject(cam).sub(camPos).normalize();
+    let edgeWorldX = -6.2;
+    if (Math.abs(leftDir.y) > 0.001) {
+      const t = (0.05 - camPos.y) / leftDir.y;
+      if (t > 0) {
+        edgeWorldX = camPos.x + leftDir.x * t;
+      }
+    }
+    // حداقل پشت ۲ کاشی ورودی (-6.45) و ۱.۱۵ واحد بیرون از لبه چپ صفحه
+    const safeWorldX = Math.max(-10.5, Math.min(-6.45, edgeWorldX - 1.15));
+    const safePct = ((safeWorldX + colsCount * 0.5) / colsCount) * 100;
+    return safePct - offsetX;
+  };
 
   const mapClientToStage = (clientX: number, clientY: number) => {
     if (!isPortraitMobileRef.current || typeof window === "undefined") {
@@ -369,12 +665,12 @@ export default function SafiranBattleField({
 
   const simRef = useRef({
     running: true,
-    paused: !isEndless,
+    paused: false,
     time: 0,
     screenShake: 0,
     energy: startingSun,
     currentWave: 1,
-    waveSpawned: 1,
+    waveSpawned: 0,
     gemsEarned: 0,
     tentHp: 100,
     score: initialScore,
@@ -384,33 +680,17 @@ export default function SafiranBattleField({
       status: "ready" as const,
       x: 105,
     })) as TawbahArrowState[],
-    enemies: [
-      {
-        id: 1,
-        lane: 0,
-        x: 6,
-        kind: "ghofl" as EnemyKind,
-        name: "دیو غفلت",
-        hp: Math.round(135 * mission.enemyHpMultiplier),
-        maxHp: Math.round(135 * mission.enemyHpMultiplier),
-        speed: 1.45 * Math.min(1.18, mission.enemySpeedMultiplier),
-        slowTimer: 0,
-        hitFlash: 0, hitColor: 0xfacc15,
-        knockback: 0,
-        burnTimer: 0,
-        laneShiftCooldown: 5,
-        walkPhase: 0,
-        armDetached: false,
-      },
-    ] as EnemyUnit[],
+    enemies: [] as EnemyUnit[],
     projectiles: [] as Projectile3D[],
     particles: [] as Particle3D[],
+    severedArms: [] as SeveredArm3D[],
     shockwaves: [] as Shockwave3D[],
     orbs: [] as NoorOrb3D[],
-    spawnedCount: 1,
+    prepTimer: 4.0,
+    spawnedCount: 0,
     defeatedCount: 0,
-    spawnTimer: 5.2,
-    orbTimer: 6.5,
+    spawnTimer: 0,
+    orbTimer: 0.15,
     passiveEnergyTimer: 0,
     taqwaTickTimer: 0,
     ultimateCharge: 20,
@@ -440,7 +720,7 @@ export default function SafiranBattleField({
   const damageTexKeysRef = useRef<string[]>([]);
   const damagePopupsRef = useRef<{ sprite: THREE.Sprite; vy: number; life: number; maxLife: number }[]>([]);
 
-  const spawnShockwaveRing = (wx: number, wy: number, wz: number, colorHex: number, maxScale = 2.4) => {
+  const spawnShockwaveRing = (wx: number, wy: number, wz: number, colorHex: number, maxScale = 2.4, faceCamera = false) => {
     const ctx3d = threeContextRef.current;
     if (!ctx3d || simRef.current.shockwaves.length > 18) return;
     if (!sharedShockwaveGeoRef.current) {
@@ -461,7 +741,11 @@ export default function SafiranBattleField({
     }
     const ring = new THREE.Mesh(sharedShockwaveGeoRef.current, swMat);
     ring.position.set(wx, wy, wz);
-    ring.rotation.y = Math.PI / 2;
+    if (faceCamera) {
+      ring.lookAt(ctx3d.camera.position);
+    } else {
+      ring.rotation.y = Math.PI / 2;
+    }
     ring.userData = { maxScale };
     ctx3d.scene.add(ring);
     simRef.current.shockwaves.push({
@@ -539,6 +823,58 @@ export default function SafiranBattleField({
     damagePopupsRef.current.push({ sprite, vy: isCrit ? 1.4 : 1.1, life: 0, maxLife: 0.6 });
   };
 
+
+  const spawnEnergyGainPopup = (wx: number, wy: number, wz: number, amount: number) => {
+    if (amount <= 0 || damagePopupsRef.current.length > 24) return;
+    const activeScene = threeContextRef.current?.scene;
+    if (!activeScene) return;
+
+    const rounded = Math.round(amount);
+    const key = `gain:${rounded}`;
+    const cache = damageTexCacheRef.current;
+    let tex = cache[key];
+    if (!tex) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 160;
+      canvas.height = 64;
+      const ctx2d = canvas.getContext("2d");
+      if (!ctx2d) return;
+
+      const label = `+${PERSIAN_DIGITS(rounded)}`;
+      ctx2d.font = "900 30px Tahoma, Arial, sans-serif";
+      ctx2d.textAlign = "center";
+      ctx2d.textBaseline = "middle";
+      ctx2d.lineWidth = 5;
+      ctx2d.strokeStyle = "rgba(15, 23, 42, 0.92)";
+      ctx2d.strokeText(label, 80, 32);
+      ctx2d.fillStyle = "#fde047";
+      ctx2d.fillText(label, 80, 32);
+
+      tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      cache[key] = tex;
+      damageTexKeysRef.current.push(key);
+    }
+
+    const spCache = damageSpriteMatCacheRef.current;
+    let mat = spCache[key];
+    if (!mat) {
+      mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      spCache[key] = mat;
+    }
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(wx, wy, wz);
+    sprite.scale.set(0.95, 0.38, 1);
+    activeScene.add(sprite);
+    damagePopupsRef.current.push({ sprite, vy: 1.15, life: 0, maxLife: 0.55 });
+  };
+
   const spawn3DBurst = (wx: number, wy: number, wz: number, colorHex: number, count = 8) => {
     const ctx3d = threeContextRef.current;
     if (!ctx3d || simRef.current.particles.length > 48) return;
@@ -584,14 +920,18 @@ export default function SafiranBattleField({
     camera.lookAt(0.15, 0.95, -0.65);
 
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-    const renderer = new THREE.WebGLRenderer({ antialias: dpr <= 1.25, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(1.25, dpr));
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance",
+      stencil: false,
+    });
+    renderer.setPixelRatio(Math.min(2.25, Math.max(1.5, dpr)));
     renderer.setSize(w0, h0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = false;
-    renderer.shadowMap.type = THREE.BasicShadowMap;
-    container.innerHTML = "";
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.querySelectorAll("canvas").forEach((c) => c.remove());
     container.appendChild(renderer.domElement);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -602,10 +942,10 @@ export default function SafiranBattleField({
 
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sunLight.position.set(-4, 11, 7);
-    sunLight.castShadow = false;
-    sunLight.shadow.mapSize.width = 512;
-    sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.mapSize.height = 512;
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.mapSize.height = 1024;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 30;
     const d = 7.5;
@@ -637,18 +977,25 @@ export default function SafiranBattleField({
     scene.add(skyDome);
 
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    let didSharpenTextures = false;
-    const sharpenTextures = () => {
-      scene.traverse((obj) => {
+    const applyQualityToObject = (rootObj: THREE.Object3D) => {
+      rootObj.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.material) {
+        if (mesh.isMesh && mesh.material) {
           const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          let isStd = false;
           for (const mat of mats) {
             const stdMat = mat as THREE.MeshStandardMaterial;
-            if (stdMat.map) {
-              stdMat.map.anisotropy = maxAniso;
-              stdMat.map.needsUpdate = true;
+            if (stdMat.isMeshStandardMaterial) {
+              isStd = true;
+              if (stdMat.map) {
+                stdMat.map.anisotropy = maxAniso;
+                stdMat.map.needsUpdate = true;
+              }
             }
+          }
+          if (isStd && mesh.name !== "joyfulSkyDome") {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
           }
         }
       });
@@ -668,23 +1015,43 @@ export default function SafiranBattleField({
     meadow.receiveShadow = true;
     scene.add(meadow);
 
-    // جویبار آبی زلال در سمت چپ میدان
+    // جویبار آبی زلال در سمت چپ مسیر تمدیدشده
     const stream = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.4, 24),
+      new THREE.PlaneGeometry(1.5, 24),
       new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.3 })
     );
     stream.rotation.x = -Math.PI / 2;
-    stream.position.set(-5.3, -0.22, 0);
+    stream.position.set(-7.25, -0.22, 0);
     scene.add(stream);
 
-    // پل سنگی ورودی روی جویبار
+    // امتداد جاده ورودی از بیرون کادر تا پشت پل (برای موبایل‌های عریض)
+    const entryTrail = new THREE.Mesh(
+      new THREE.BoxGeometry(6.0, 0.32, lanesCount + 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x8b6f4e, roughness: 0.9 })
+    );
+    entryTrail.position.set(-10.9, -0.09, 0);
+    entryTrail.receiveShadow = true;
+    scene.add(entryTrail);
+
+    // پل سنگی ورودی روی جویبار متصل به ۲ کاشی اضافی
     const bridge = new THREE.Mesh(
-      new THREE.BoxGeometry(1.5, 0.24, lanesCount + 0.2),
+      new THREE.BoxGeometry(2.15, 0.24, lanesCount + 0.18),
       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
     );
-    bridge.position.set(-4.8, -0.1, 0);
+    bridge.position.set(-7.0, -0.035, 0);
     bridge.receiveShadow = true;
     scene.add(bridge);
+
+    // نرده‌های کناری پل
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.78 });
+    const railGeo = new THREE.BoxGeometry(2.15, 0.14, 0.08);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.position.set(-7.0, 0.14, side * (lanesCount * 0.5 + 0.07));
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      scene.add(rail);
+    }
 
         const tileMeshes: THREE.Mesh[] = [];
     const tileGeo = new THREE.BoxGeometry(0.95, 0.14, 0.95);
@@ -704,6 +1071,35 @@ export default function SafiranBattleField({
         tileMeshes.push(tile);
       }
     }
+
+    // ۲ کاشی ورودی اضافی در سمت چپ هر مسیر (غیرقابل کاشت تا مختصات ۸ ستون اصلی حفظ شود)
+    for (let lane = 0; lane < lanesCount; lane++) {
+      for (let col = -2; col < 0; col++) {
+        const isEven = (lane + Math.abs(col)) % 2 === 0;
+        const approachMat = new THREE.MeshStandardMaterial({
+          color: isEven ? 0x1b8a4c : 0x2fa062,
+          roughness: 0.62,
+          metalness: 0.03,
+        });
+        const approachTile = new THREE.Mesh(tileGeo, approachMat);
+        approachTile.position.set(colToWorldX(col), 0.02, laneToWorldZ(lane));
+        approachTile.receiveShadow = true;
+        scene.add(approachTile);
+      }
+    }
+
+    // خط مرزی ظریف بین ۲ کاشی ورودی و ابتدای محدوده کاشت مدافعان
+    const startBorder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.03, lanesCount),
+      new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        transparent: true,
+        opacity: 0.5,
+        roughness: 0.5,
+      })
+    );
+    startBorder.position.set(-colsCount * 0.5, 0.088, 0);
+    scene.add(startBorder);
     // ارگ و بارگاه سه‌بعدی خیمه عهد در سمت راست (+X)
     const citadel = buildTentCitadel3DMesh(lanesCount);
     citadel.position.set(colsCount * 0.5 + 1.48, -0.05, 0);
@@ -721,6 +1117,8 @@ export default function SafiranBattleField({
       }
     }
     scene.add(sacredEnv);
+    applyQualityToObject(sacredEnv);
+    applyQualityToObject(citadel);
 
     // قرار دادن تیرهای توبه سه‌بعدی در انتهای هر لاین
     const s = simRef.current;
@@ -738,6 +1136,7 @@ export default function SafiranBattleField({
       eMesh.add(hud);
       en.hudSprite = hud;
       eMesh.position.set(pctToWorldX(en.x), 0.14, laneToWorldZ(en.lane));
+      applyQualityToObject(eMesh);
       scene.add(eMesh);
       en.mesh = eMesh;
     }
@@ -755,13 +1154,15 @@ export default function SafiranBattleField({
       const ch = Math.max(180, container.clientHeight);
       const aspect = cw / ch;
       camera.aspect = aspect;
+      camera.fov = 43;
       if (aspect < 1.0) {
-        const zoomFactor = Math.max(1.0, 0.62 / Math.max(0.46, aspect));
-        camera.position.set(0.25, 6.2 * zoomFactor, 7.1 * zoomFactor);
-        camera.lookAt(0.25, 0.0, 0.45);
+        const zoomFactor = Math.max(1.0, 0.65 / Math.max(0.45, aspect));
+        camera.position.set(0.2, 6.25 * zoomFactor, 7.15 * zoomFactor);
+        camera.lookAt(0.2, 0.0, 0.35);
       } else {
-        camera.position.set(0, 5.8, 6.9);
-        camera.lookAt(0.2, 0.1, 0.2);
+        const distScale = aspect < 1.65 ? 1.65 / Math.max(1.1, aspect) : 1.0;
+        camera.position.set(0.15, 5.85 * distScale, 6.95 * distScale);
+        camera.lookAt(0.2, 0.05, 0.24);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(cw, ch);
@@ -772,13 +1173,44 @@ export default function SafiranBattleField({
       : null;
     resizeObserver?.observe(container);
 
+    const detachEnemyArm = (en: EnemyUnit) => {
+      if (en.armDetached || en.hp <= 0 || en.hp > en.maxHp * 0.5) return;
+      en.armDetached = true;
+      const armObj = en.mesh?.getObjectByName("frontArm");
+      if (armObj) armObj.visible = false;
+
+      const severed = buildSeveredArm3DMesh(en.kind);
+      const wx = pctToWorldX(en.x) + 0.08;
+      const wz = laneToWorldZ(en.lane) + 0.16;
+      severed.position.set(wx, 0.56, wz);
+      scene.add(severed);
+
+      s.severedArms.push({
+        vx: 0.45 + Math.random() * 0.45,
+        vy: 2.35,
+        vz: 0.82 + Math.random() * 0.35,
+        rotVelX: 5.2,
+        rotVelZ: 7.4,
+        bounced: false,
+        grounded: false,
+        life: 0,
+        maxLife: 4.5, // falls ~0.65s then lies on ground for ~3.85s
+        mesh: severed,
+      });
+
+      safiranAudio.play("limb_detach");
+      spawn3DBurst(wx, 0.52, wz, 0xfacc15, 12);
+    };
+    detachEnemyArmRef.current = detachEnemyArm;
+
+
     let animId = 0;
     let lastTime = performance.now();
 
     const animate = (now: number) => {
       const rawDt = (now - lastTime) / 1000;
       lastTime = now;
-      const dt = Math.min(0.05, Math.max(0.001, rawDt));
+      const dt = Math.min(0.05, Math.max(0.001, rawDt)) * gameSpeedRef.current;
 
 
 
@@ -810,15 +1242,17 @@ export default function SafiranBattleField({
       if (s.paused && !hasActiveModalRef.current) {
         s.paused = false;
       }
+      if (!hasActiveModalRef.current && s.paused) {
+        s.paused = false;
+      }
+      if (!hasActiveModalRef.current && s.paused) {
+        s.paused = false;
+      }
       if (s.running && !s.paused) {
-        s.passiveEnergyTimer += dt;
-        if (s.passiveEnergyTimer >= 1.6) {
-          s.passiveEnergyTimer = 0;
-          const salawatBonus = s.defenders
-            .filter((d) => d.type === "salawat")
-            .reduce((acc, d) => acc + 11 * d.level, 0);
-          s.energy = Math.min(650, s.energy + Math.round((5 + salawatBonus) * modifiersRef.current.sunGainMult));
+        if (s.prepTimer > 0) {
+          s.prepTimer = Math.max(0, s.prepTimer - dt);
         }
+        
 
         const colStepPct = 100 / colsCount;
 
@@ -881,6 +1315,7 @@ export default function SafiranBattleField({
               const en = s.enemies[ei];
               if (en.lane === def.lane && Math.abs(en.x - defXPct) <= 11) {
                 en.hp -= pulseDmg;
+                detachEnemyArm(en);
                 spawnDamagePopup(pctToWorldX(en.x), 0.85, laneToWorldZ(en.lane), pulseDmg, false);
                 spawn3DBurst(pctToWorldX(en.x), 0.35, laneToWorldZ(en.lane), 0x34d399, 4);
                 if (en.hp <= 0) {
@@ -921,6 +1356,22 @@ export default function SafiranBattleField({
 
         for (let i = s.orbs.length - 1; i >= 0; i--) {
           const orb = s.orbs[i];
+
+          if (orb.collected) {
+            orb.hitTimer = (orb.hitTimer ?? 0.15) - dt;
+            const progress = 1 - Math.max(0, orb.hitTimer) / 0.15;
+            const popScale =
+              progress < 0.35
+                ? 1 + (progress / 0.35) * 0.38
+                : Math.max(0.01, 1.38 * (1 - (progress - 0.35) / 0.65));
+            orb.mesh.scale.setScalar(popScale);
+            if (orb.hitTimer <= 0) {
+              scene.remove(orb.mesh);
+              s.orbs.splice(i, 1);
+            }
+            continue;
+          }
+
           orb.ttl -= dt;
           orb.bobPhase += dt * 3.5;
 
@@ -929,6 +1380,11 @@ export default function SafiranBattleField({
             orb.fallY = Math.max(0.42, orb.fallY - dt * 0.85);
           }
           orb.mesh.position.y = orb.fallY + Math.sin(orb.bobPhase) * 0.06;
+
+          const orbCore = orb.mesh.getObjectByName("orbCore");
+          if (orbCore) {
+            orbCore.rotation.y += dt * 2.2;
+          }
 
           const outerHalo = orb.mesh.getObjectByName("outerHalo");
           if (outerHalo) {
@@ -943,37 +1399,59 @@ export default function SafiranBattleField({
         }
 
         // تولید موج دشمنان سه‌بعدی (داستانی یا رکوردی بی‌پایان)
-        const waveQuota = isEndless ? 6 + s.currentWave * 3 : mission.wavesCount + 2;
+        const waveQuota = isEndless ? 5 : mission.wavesCount;
         const spawnedInCurrent = isEndless ? s.waveSpawned : s.spawnedCount;
-        if (spawnedInCurrent < waveQuota) {
+        if (s.prepTimer <= 0 && spawnedInCurrent < waveQuota) {
           s.spawnTimer -= dt;
           if (s.spawnTimer <= 0) {
-            const isBoss = isEndless
+            const maxStageForEnemies = isEndless ? Math.max(1, playerBestWave) : mission.id;
+            const allowTardid = maxStageForEnemies >= 5;
+            const allowNaomidi = maxStageForEnemies >= 11;
+            const allowBoss = maxStageForEnemies >= 13;
+
+            const isFinalWave = isEndless
               ? s.currentWave >= 2 && s.waveSpawned === waveQuota - 1
               : s.spawnedCount === mission.wavesCount - 1;
-            const batchSize =
-              !isBoss && spawnedInCurrent >= 1 && spawnedInCurrent % 2 === 0 ? (s.currentWave >= 3 ? 3 : 2) : 1;
-
+            const isBoss = isFinalWave && allowBoss;
+            const batchSize = 1;
             for (let b = 0; b < batchSize && (isEndless ? s.waveSpawned : s.spawnedCount) < waveQuota; b++) {
               const lane = Math.floor(Math.random() * lanesCount);
               const offsetX = b * 7;
               const roll = Math.random();
-              let kind: EnemyKind = isBoss
-                ? "boss"
-                : roll < 0.42 || (!isEndless && mission.id === 1)
-                ? "ghofl"
-                : roll < 0.72
-                ? "tardid"
-                : "naomidi";
 
-              if (!isBoss && gameMode === "daily" && dailyChallenge && dailyChallenge.focusEnemy !== "boss" && roll < 0.58) {
-                kind = dailyChallenge.focusEnemy;
+              // آزاد شدن تک‌به‌تک نیروهای هجومی بر اساس شماره مرحله:
+              // مرحله ۱+: دیو غفلت | مرحله ۵+: شبح تردید | مرحله ۱۱+: غول ناامیدی | مرحله ۱۳+: فرمانده هوای نفس
+              let kind: EnemyKind = "ghofl";
+              if (isBoss) {
+                kind = "boss";
+              } else if (isFinalWave) {
+                kind = allowNaomidi ? "naomidi" : allowTardid ? "tardid" : "ghofl";
+              } else if (!isEndless && mission.id === 5 && s.spawnedCount === 1) {
+                kind = "tardid";
+              } else if (!isEndless && mission.id === 11 && s.spawnedCount === 1) {
+                kind = "naomidi";
+              } else if (allowNaomidi) {
+                kind = roll < 0.42 ? "ghofl" : roll < 0.76 ? "tardid" : "naomidi";
+              } else if (allowTardid) {
+                kind = roll < 0.55 ? "ghofl" : "tardid";
+              } else {
+                kind = "ghofl";
               }
 
-              const baseHp = kind === "boss" ? 920 : kind === "naomidi" ? 320 : kind === "tardid" ? 125 : 155;
+              if (!isBoss && gameMode === "daily" && dailyChallenge && dailyChallenge.focusEnemy !== "boss" && roll < 0.58) {
+                if (
+                  dailyChallenge.focusEnemy === "ghofl" ||
+                  (dailyChallenge.focusEnemy === "tardid" && allowTardid) ||
+                  (dailyChallenge.focusEnemy === "naomidi" && allowNaomidi)
+                ) {
+                  kind = dailyChallenge.focusEnemy;
+                }
+              }
+
+              const baseHp = kind === "boss" ? 6500 : kind === "naomidi" ? 2400 : kind === "tardid" ? 950 : 1150;
               const baseSpd = kind === "boss" ? 0.95 : kind === "tardid" ? 1.85 : kind === "naomidi" ? 1.1 : 1.4;
               const hpScale = isEndless
-                ? (1.28 + (s.currentWave - 1) * 0.26) * (gameMode === "daily" && dailyChallenge ? dailyChallenge.enemyHpMult : 1)
+                ? (1.85 + (s.currentWave - 1) * 0.65) * (gameMode === "daily" && dailyChallenge ? dailyChallenge.enemyHpMult : 1)
                 : mission.enemyHpMultiplier;
               const spdScale = isEndless
                 ? (1.18 + Math.min(0.65, (s.currentWave - 1) * 0.055)) * (gameMode === "daily" && dailyChallenge ? dailyChallenge.enemySpeedMult : 1)
@@ -991,31 +1469,21 @@ export default function SafiranBattleField({
               const eMesh = buildEnemy3DMesh(kind);
               const eHud = createUnitHudSprite(enemyPersianName, finalHp, finalHp, true);
               eMesh.add(eHud);
-              eMesh.position.set(pctToWorldX(1 + offsetX), 0.05, laneToWorldZ(lane));
+              const spawnX = getLeftOffscreenSpawnPct(camera, lane, offsetX);
+              eMesh.position.set(pctToWorldX(spawnX), 0.05, laneToWorldZ(lane));
+              eMesh.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
               scene.add(eMesh);
 
               if (!seenEnemyKindsRef.current[kind]) {
                 seenEnemyKindsRef.current[kind] = true;
-                if (kind === "tardid") {
-                  if (triggerOneTimeSageAlert("tardid", "مواظب باش! «وسوسه» خیلی تنده و مسیر عوض می‌کنه؛ «کتاب معرفت» جلوش رو می‌گیره!")) {
-                    s.paused = true;
-                  }
-                } else if (kind === "naomidi") {
-                  if (triggerOneTimeSageAlert("naomidi", "«غول ناامیدی» زره سنگی داره! «برق امید» سرعتش رو کم می‌کنه!")) {
-                    s.paused = true;
-                  }
-                } else if (kind === "boss") {
-                  s.screenShake = 0.55;
-                  safiranAudio.play("boom");
-                  if (triggerOneTimeSageAlert("boss", "«هوای نفس» اومد! جلوش «سپر صبر» بذار و با «بمب ایثار» و «تقوا» مهارش کن!")) {
-                    s.paused = true;
-                  }
+                if (!pendingEnemyKindsRef.current.includes(kind)) {
+                  pendingEnemyKindsRef.current.push(kind);
                 }
               }
               s.enemies.push({
                 id: nextEntityId.current++,
                 lane,
-                x: 1 + offsetX,
+                x: spawnX,
                 kind,
                 name: enemyPersianName,
                 hudSprite: eHud,
@@ -1034,9 +1502,7 @@ export default function SafiranBattleField({
               s.spawnedCount += 1;
               if (isEndless) s.waveSpawned += 1;
             }
-            s.spawnTimer = isEndless
-              ? Math.max(1.85, 4.1 - s.currentWave * 0.24)
-              : Math.max(4.4, 6.6 - mission.id * 0.14);
+            s.spawnTimer = isEndless ? 7.0 : 8.0;
           }
         }
 
@@ -1209,25 +1675,8 @@ export default function SafiranBattleField({
             else if (proj.color === "cyan") safiranAudio.play("hit_lightning");
             else safiranAudio.play("hit_torch");
 
-            // قطع دست/سلاح دشمن در ۵۰٪ جان و پرتاب چرخشی آن در هوا
-            if (!target.armDetached && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
-              target.armDetached = true;
-              const armObj = target.mesh?.getObjectByName("frontArm");
-              if (armObj) armObj.visible = false;
-              const severed = buildSeveredArm3DMesh(target.kind);
-              severed.position.set(pctToWorldX(target.x) + 0.12, 0.55, laneToWorldZ(target.lane) + 0.08);
-              scene.add(severed);
-              s.particles.push({
-                vx: -1.1 - Math.random() * 0.8,
-                vy: 3.4,
-                vz: 0.45,
-                life: 0,
-                maxLife: 0.95,
-                mesh: severed as unknown as THREE.Mesh,
-              });
-              safiranAudio.play("limb_detach");
-              spawn3DBurst(pctToWorldX(target.x), 0.5, laneToWorldZ(target.lane), 0xfacc15, 14);
-            }
+            // قطع دست/سلاح دشمن در ۵۰٪ جان و افتادن آن روی زمین برای چند ثانیه
+            detachEnemyArm(target);
 
             const burstColor =
               proj.color === "super" || proj.color === "ilm"
@@ -1285,6 +1734,7 @@ export default function SafiranBattleField({
               arrowState.hitIds.add(en.id);
               const halfMaxHpDamage = Math.max(1, Math.ceil(en.maxHp * 0.5));
               en.hp -= halfMaxHpDamage;
+              detachEnemyArm(en);
               en.hitFlash = 0.3;
               en.hitColor = 0xfde047;
               en.knockback = 0;
@@ -1348,7 +1798,28 @@ export default function SafiranBattleField({
               safiranAudio.play("boom");
             }
           } else {
-            en.x += effSpeed * dt;
+            const moveSpeed =
+              en.x < -12
+                ? Math.max(effSpeed * 4.5, 11.5)
+                : en.x < 0
+                ? Math.max(effSpeed * 2.6, 6.2)
+                : effSpeed;
+            en.x += moveSpeed * dt;
+          }
+
+          if (en.x >= -14 && pendingEnemyKindsRef.current.includes(en.kind)) {
+            pendingEnemyKindsRef.current = pendingEnemyKindsRef.current.filter((k) => k !== en.kind);
+            if (en.kind === "boss") {
+              s.screenShake = 0.55;
+              safiranAudio.play("boom");
+            }
+            enqueueOneTimeSageAlert(
+              `enemy_${en.kind}`,
+              "بابا دانا • نیروی هجومی جدید",
+              ENEMY_UNLOCK_GUIDES[en.kind],
+              false,
+              { kind: "enemy", id: en.kind }
+            );
           }
 
           const forwardDxPct = Math.max(0, en.x - prevX);
@@ -1454,14 +1925,30 @@ export default function SafiranBattleField({
 
         const anyArrowFiring = s.tawbahArrows.some((a) => a.status === "firing");
         if (isEndless) {
-          const currentQuota = 6 + s.currentWave * 3;
+          const currentQuota = 5;
           if (s.running && !s.paused && !anyArrowFiring && s.waveSpawned >= currentQuota && s.enemies.length === 0) {
             const waveGems = Math.round((14 + s.currentWave * 5) * (modifiersRef.current.counterBonusMult / 1.65));
             s.gemsEarned += waveGems;
             setGemsEarned(s.gemsEarned);
-            s.paused = true;
-            setBoonChoices(pickThreeRandomBoons(s.currentWave));
-            safiranAudio.play("win");
+            if (gameMode === "daily" && s.currentWave >= 5 && onEndlessEnd) {
+              s.running = false;
+              const bonusGems = dailyChallenge ? dailyChallenge.rewardGems : 25;
+              safiranAudio.play("win");
+              onEndlessEnd({
+                waveReached: s.currentWave,
+                score: Math.floor(s.score),
+                gemsEarned: s.gemsEarned + bonusGems,
+                dailyCompleted: true,
+              });
+            } else {
+              const nextW = s.currentWave + 1;
+              s.currentWave = nextW;
+              s.waveSpawned = 0;
+              s.spawnTimer = 4.5;
+              setCurrentWave(nextW);
+              showUpgradeHint(`⚔️ موج ${PERSIAN_DIGITS(nextW)} آغاز شد!`, "done", 1500);
+              safiranAudio.play("upgrade");
+            }
           }
         } else if (s.running && !anyArrowFiring && s.spawnedCount >= mission.wavesCount && s.enemies.length === 0) {
           s.running = false;
@@ -1482,6 +1969,52 @@ export default function SafiranBattleField({
         if (sw.life >= sw.maxLife) {
           scene.remove(sw.mesh);
           s.shockwaves.splice(i, 1);
+        }
+      }
+
+
+      // دست‌های قطع‌شده دشمنان که روی زمین می‌افتند و چند ثانیه روی چمن باقی می‌مانند
+      for (let i = s.severedArms.length - 1; i >= 0; i--) {
+        const arm = s.severedArms[i];
+        arm.life += dt;
+
+        if (!arm.grounded) {
+          arm.mesh.position.x += arm.vx * dt;
+          arm.mesh.position.y += arm.vy * dt;
+          arm.mesh.position.z += arm.vz * dt;
+          arm.vy -= 11.5 * dt;
+          arm.mesh.rotation.z += arm.rotVelZ * dt;
+          arm.mesh.rotation.x += arm.rotVelX * dt;
+
+          if (arm.mesh.position.y <= 0.11) {
+            arm.mesh.position.y = 0.11;
+            if (!arm.bounced) {
+              arm.bounced = true;
+              arm.vy = 0.92;
+              arm.vx *= 0.35;
+              arm.vz *= 0.35;
+              arm.rotVelZ *= 0.35;
+              arm.rotVelX *= 0.35;
+            } else {
+              arm.grounded = true;
+              arm.vx = 0;
+              arm.vy = 0;
+              arm.vz = 0;
+              arm.mesh.position.y = 0.10;
+              arm.mesh.rotation.x = Math.PI / 2;
+            }
+          }
+        }
+
+        // در ۰.۶ ثانیه پایانی به‌نرمی محو می‌شود
+        const remaining = arm.maxLife - arm.life;
+        if (remaining <= 0.6) {
+          arm.mesh.scale.setScalar(Math.max(0.01, remaining / 0.6));
+        }
+
+        if (arm.life >= arm.maxLife) {
+          scene.remove(arm.mesh);
+          s.severedArms.splice(i, 1);
         }
       }
 
@@ -1522,6 +2055,25 @@ export default function SafiranBattleField({
         });
         setUltimateCharge((prev) => (prev === nextUlt ? prev : nextUlt));
         setDangerAlert((prev) => (prev === nextDanger ? prev : nextDanger));
+        const progTotal = isEndless ? 5 : mission.wavesCount;
+        const progSpawned = isEndless ? s.waveSpawned : s.spawnedCount;
+        const progDefeated = Math.min(progTotal, Math.max(0, progSpawned - s.enemies.length));
+        const progPrep = Math.ceil(Math.max(0, s.prepTimer));
+        setBattleProgress((prev) =>
+          prev.prepLeft === progPrep &&
+          prev.spawned === progSpawned &&
+          prev.defeated === progDefeated &&
+          prev.total === progTotal &&
+          prev.wave === s.currentWave
+            ? prev
+            : {
+                prepLeft: progPrep,
+                spawned: progSpawned,
+                defeated: progDefeated,
+                total: progTotal,
+                wave: s.currentWave,
+              }
+        );
       }
 
       const activePopups = damagePopupsRef.current;
@@ -1606,7 +2158,7 @@ export default function SafiranBattleField({
               existing.maxHp,
               false
             );
-            upHud.position.y = 1.24;
+            upHud.position.y = 0.96;
             upgradedMesh.add(upHud);
             existing.hudSprite = upHud;
             ctx3d.scene.add(upgradedMesh);
@@ -1628,9 +2180,10 @@ export default function SafiranBattleField({
 
     s.energy -= spec.cost;
     const dMesh = buildDefender3DMesh(cardType, 1);
+    dMesh.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     dMesh.position.set(colToWorldX(col), 0.05, laneToWorldZ(lane));
     const dHud = createUnitHudSprite(spec.name, scaledBaseMaxHp, scaledBaseMaxHp, false);
-    dHud.position.y = 1.24;
+    dHud.position.y = 0.96;
     dMesh.add(dHud);
     ctx3d.scene.add(dMesh);
 
@@ -1693,6 +2246,8 @@ export default function SafiranBattleField({
   }, [draggingCard, lanesCount, colsCount]);
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    safiranAudio.unlock();
+    safiranMusic.unlockAndStart();
     const container = mountRef.current;
     const ctx3d = threeContextRef.current;
     const s = simRef.current;
@@ -1711,63 +2266,27 @@ export default function SafiranBattleField({
     const ndc = new THREE.Vector2((px / stageW) * 2 - 1, -(py / stageH) * 2 + 1);
     ctx3d.raycaster.setFromCamera(ndc, ctx3d.camera);
 
-    // ۱. جذب ستون و هاله نور آسمانی با لمس
-    if (s.orbs.length > 0) {
-      const orbGroups = s.orbs.map((o) => o.mesh);
+    // ۱. ضربه و دریافت آنی گوی نور در همان نقطه لمس
+    const activeOrbs = s.orbs.filter((o) => !o.collected);
+    if (activeOrbs.length > 0) {
+      const orbGroups = activeOrbs.map((o) => o.mesh);
       const orbHits = ctx3d.raycaster.intersectObjects(orbGroups, true);
       if (orbHits.length > 0) {
         let hitObj: THREE.Object3D | null = orbHits[0].object;
         while (hitObj && !orbGroups.includes(hitObj as THREE.Group)) {
           hitObj = hitObj.parent;
         }
-        const idx = s.orbs.findIndex((o) => o.mesh === hitObj);
-        if (idx !== -1) {
-          const orb = s.orbs[idx];
+        const orb = activeOrbs.find((o) => o.mesh === hitObj);
+        if (orb) {
+          orb.collected = true;
+          orb.hitTimer = 0.15;
           const pos = orb.mesh.position;
-          ctx3d.scene.remove(orb.mesh);
-          s.orbs.splice(idx, 1);
-          s.energy = Math.min(450, s.energy + orb.value);
-          spawn3DBurst(pos.x, 0.55, pos.z, 0xfef08a, 18);
-          spawnShockwaveRing(pos.x, 0.12, pos.z, 0xfde047, 2.8);
-          safiranAudio.play("upgrade");
+          s.energy = Math.min(650, s.energy + orb.value);
+          spawn3DBurst(pos.x, pos.y, pos.z, 0xfef08a, 8);
+          spawnShockwaveRing(pos.x, pos.y, pos.z, 0xfde047, 1.45, true);
+          spawnEnergyGainPopup(pos.x, pos.y + 0.18, pos.z, orb.value);
+          safiranAudio.play("place");
           setEnergy(Math.floor(s.energy));
-          return;
-        }
-      }
-    }
-
-    // ۲. ضربه صاعقه دستی روی دشمنان سه‌بعدی
-    const enemyMeshes = s.enemies.map((en) => en.mesh).filter((m): m is THREE.Group => Boolean(m));
-    if (enemyMeshes.length > 0) {
-      const eHits = ctx3d.raycaster.intersectObjects(enemyMeshes, true);
-      if (eHits.length > 0) {
-        let obj: THREE.Object3D | null = eHits[0].object;
-        while (obj && !enemyMeshes.includes(obj as THREE.Group)) {
-          obj = obj.parent;
-        }
-        const enemy = s.enemies.find((en) => en.mesh === obj);
-        if (enemy) {
-          enemy.hp -= 12;
-          spawn3DBurst(pctToWorldX(enemy.x), 0.5, laneToWorldZ(enemy.lane), 0x38bdf8, 8);
-          safiranAudio.play("zap");
-
-          if (!enemy.armDetached && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.5) {
-            enemy.armDetached = true;
-            const armObj = enemy.mesh?.getObjectByName("frontArm");
-            if (armObj) armObj.visible = false;
-            safiranAudio.play("limb_detach");
-          }
-
-          if (enemy.hp <= 0) {
-            if (enemy.mesh) ctx3d.scene.remove(enemy.mesh);
-            const idx = s.enemies.indexOf(enemy);
-            if (idx !== -1) s.enemies.splice(idx, 1);
-            s.defeatedCount += 1;
-            s.score += enemy.kind === "boss" ? 400 : 50;
-            s.energy = Math.min(450, s.energy + 12);
-            s.ultimateCharge = Math.min(100, s.ultimateCharge + 12);
-            safiranAudio.play("boom");
-          }
           return;
         }
       }
@@ -1829,7 +2348,7 @@ export default function SafiranBattleField({
           existingAtTile.maxHp,
           false
         );
-        upHud.position.y = 1.24;
+        upHud.position.y = 0.96;
         upgradedMesh.add(upHud);
         existingAtTile.hudSprite = upHud;
         ctx3d.scene.add(upgradedMesh);
@@ -1924,7 +2443,7 @@ export default function SafiranBattleField({
               }
             : undefined
         }
-        className="flex h-full w-full flex-col overflow-hidden bg-[#050814]"
+        className="relative h-full w-full overflow-hidden bg-[#050814]"
       >
         {showStoryIntro && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md">
@@ -1987,79 +2506,25 @@ export default function SafiranBattleField({
           </div>
         )}
 
-        {boonChoices && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-3xl border-2 border-amber-400/50 bg-[#0b132b] p-5 text-right shadow-2xl space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-300">
-                  {"✨ موج "} {PERSIAN_DIGITS(currentWave)} {" پاک‌سازی شد!"}
-                </span>
-                <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-300">
-                  {"💎 گوهر عمران: +"} {PERSIAN_DIGITS(gemsEarned)}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-base font-black text-white">
-                  {"یک برکت برای ادامه دفاع از آرمان‌شهر انتخاب کن:"}
-                </h3>
-                <p className="text-xs text-slate-400">
-                  {"موج بعدی سنگین‌تر است؛ این ارتقا تا پایان نبرد فعال می‌ماند."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {boonChoices.map((boon) => (
-                  <button
-                    key={boon.id}
-                    type="button"
-                    onClick={() => {
-                      modifiersRef.current = boon.apply(modifiersRef.current);
-                      const nextW = currentWave + 1;
-                      setCurrentWave(nextW);
-                      simRef.current.currentWave = nextW;
-                      simRef.current.waveSpawned = 0;
-                      simRef.current.spawnTimer = 1.5;
-                      simRef.current.paused = false;
-                      setBoonChoices(null);
-                      safiranAudio.play("upgrade");
-                    }}
-                    className="flex flex-col justify-between rounded-2xl border border-amber-400/35 bg-gradient-to-b from-amber-500/15 to-cyan-950/30 p-3 text-right transition hover:border-amber-300 hover:scale-[1.02] active:scale-95"
-                  >
-                    <div className="space-y-1.5">
-                      <span className="inline-block rounded-lg bg-amber-400/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
-                        {boon.badge}
-                      </span>
-                      <div className="text-xs font-black text-white">{boon.title}</div>
-                      <p className="text-[11px] leading-5 text-slate-300">{boon.desc}</p>
-                    </div>
-                    <span className="mt-3 block rounded-xl bg-amber-500 py-1.5 text-center text-[11px] font-black text-slate-950">
-                      {"انتخاب برکت ◄"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
                 {(coachStep > 0 || sageAlert) && (
           <SageGuideOverlay
             compact
             backdrop
+            centered
+            targetPoint={sageTargetPoint}
             minimized={sageMinimized}
             onRestore={() => setSageMinimized(false)}
             onDismiss={() => {
               if (sageAlert) {
-                setSageAlert(null);
+                dismissCurrentSageAlert();
               } else {
                 setSageMinimized(true);
+                simRef.current.paused = false;
               }
-              simRef.current.paused = false;
             }}
             badge={
               sageAlert
-                ? "هشدار بابا دانا"
+                ? sageAlert.badge
                 : coachStep === 1
                 ? "بابا دانا • قدم ۱ از ۳"
                 : coachStep === 2
@@ -2070,7 +2535,7 @@ export default function SafiranBattleField({
             }
             message={
               sageAlert
-                ? sageAlert
+                ? sageAlert.message
                 : coachStep === 1
                 ? "سلام سفیر کوچولو! روی نور زردی که از آسمون میاد بزن تا انرژی بگیری ✨"
                 : coachStep === 2
@@ -2088,48 +2553,66 @@ export default function SafiranBattleField({
             }
             onAction={() => {
               if (sageAlert) {
-                setSageAlert(null);
+                dismissCurrentSageAlert();
               } else if (coachStep >= 4) {
-                setCoachStep(0); try { window.localStorage.setItem("noora_safiran_sage_guided_v1", "1"); } catch {}
+                setCoachStep(0);
+                try { window.localStorage.setItem("noora_safiran_sage_guided_v2", "1"); } catch {}
+                if (!seenEnemyKindsRef.current["ghofl"]) {
+                  seenEnemyKindsRef.current["ghofl"] = true;
+                  enqueueOneTimeSageAlert(
+                    "enemy_ghofl",
+                    "بابا دانا • نیروی هجومی جدید",
+                    ENEMY_UNLOCK_GUIDES.ghofl,
+                    false,
+                    { kind: "enemy", id: "ghofl" }
+                  );
+                }
               } else {
-                setCoachStep((s) => s + 1);
+                setCoachStep((c) => c + 1);
               }
             }}
           />
         )}
 
-                {/* نوار وضعیت بهینه و تک‌ردیفه برای موبایل و دسکتاپ */}
-        <div className="flex items-center justify-between gap-1 border-b-2 border-sky-300 bg-gradient-to-l from-sky-600 via-cyan-600 to-teal-600 px-1.5 sm:px-3 py-1 sm:py-1.5 shadow-md shrink-0">
-          <div className="flex items-center gap-1 min-w-0">
-            <span className="rounded-lg border border-amber-300/60 bg-amber-500/25 px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-xs font-black text-amber-200 tabular-nums shrink-0">
+        {/* بوم سه‌بعدی تمام‌صفحه WebGL / Three.js */}
+        <div
+          ref={mountRef}
+          onPointerDown={handleStagePointerDown}
+          className="absolute inset-0 z-0 h-full w-full overflow-hidden cursor-pointer touch-none"
+        />
+
+        {/* نوار وضعیت شناور و سبک در بالای صفحه */}
+        <div className="pointer-events-none absolute top-1.5 sm:top-2.5 inset-x-2 sm:inset-x-3 z-20 flex items-center justify-between gap-1">
+          <div className="pointer-events-auto flex items-center gap-1 min-w-0">
+            <span className="rounded-xl border border-amber-300/70 bg-slate-950/55 px-2 py-0.5 text-[10.5px] sm:text-xs font-black text-amber-200 shadow-md tabular-nums shrink-0">
               {"✨"}{PERSIAN_DIGITS(energy)}
             </span>
             <span
-              className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-xs font-black tabular-nums shrink-0 ${
+              className={`rounded-xl border px-2 py-0.5 text-[10.5px] sm:text-xs font-black shadow-md tabular-nums shrink-0 ${
                 tentHp <= 35
-                  ? "border-rose-300 bg-rose-500/35 text-rose-100 animate-pulse"
-                  : "border-emerald-300/60 bg-emerald-500/25 text-emerald-100"
+                  ? "border-rose-300 bg-rose-600/80 text-white animate-pulse"
+                  : "border-emerald-300/70 bg-slate-950/55 text-emerald-200"
               }`}
             >
               {"⛺"}{PERSIAN_DIGITS(tentHp)}{"٪"}
             </span>
-            <span className="rounded-lg border border-cyan-300/40 bg-cyan-500/20 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-black text-cyan-100 tabular-nums truncate">
+            <span className="rounded-xl border border-sky-300/60 bg-slate-950/55 px-2 py-0.5 text-[10px] sm:text-xs font-black text-sky-100 shadow-md tabular-nums truncate">
               {isEndless ? `موج ${PERSIAN_DIGITS(currentWave)}` : `${PERSIAN_DIGITS(defeatedCount)}/${PERSIAN_DIGITS(mission.wavesCount)}`}
             </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-                        <button
+          <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+            <button
               type="button"
               onClick={() => {
                 const next = gameSpeed === 1 ? 2 : 1;
                 setGameSpeed(next);
                 gameSpeedRef.current = next;
               }}
-              className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
+              className={`rounded-xl border px-2 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
                 gameSpeed === 2
                   ? "border-amber-200 bg-amber-400 text-slate-950"
-                  : "border-white/25 bg-white/10 text-white"
+                  : "border-white/30 bg-slate-950/55 text-white"
               }`}
             >
               {gameSpeed === 2 ? "⏩ ۲×" : "▶ ۱×"}
@@ -2138,10 +2621,10 @@ export default function SafiranBattleField({
               type="button"
               disabled={ultimateCharge < 100}
               onClick={triggerNoorUltimate}
-              className={`rounded-lg border px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
+              className={`rounded-xl border px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
                 ultimateCharge >= 100
                   ? "border-amber-300 bg-gradient-to-r from-amber-500 to-emerald-600 text-white animate-pulse"
-                  : "border-white/20 bg-white/10 text-slate-200"
+                  : "border-white/25 bg-slate-950/55 text-slate-100"
               }`}
             >
               {ultimateCharge >= 100 ? "🤲 یا صاحب‌الزمان!" : `🤲${PERSIAN_DIGITS(ultimateCharge)}٪`}
@@ -2152,10 +2635,10 @@ export default function SafiranBattleField({
               disabled={ultimateCharge < 50}
               onClick={triggerShieldRepair}
               title="احیای جان مدافعان و خیمه (۵۰٪ انرژی)"
-              className={`rounded-lg border px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-black transition ${
+              className={`rounded-xl border px-2 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
                 ultimateCharge >= 50
-                  ? "border-sky-300 bg-gradient-to-r from-sky-500 to-teal-600 text-white shadow-sm active:scale-95"
-                  : "border-white/15 bg-white/10 text-slate-300 opacity-55"
+                  ? "border-sky-300 bg-gradient-to-r from-sky-500 to-teal-600 text-white active:scale-95"
+                  : "border-white/20 bg-slate-950/45 text-slate-300 opacity-60"
               }`}
             >
               {"🕌 توسل"}
@@ -2164,13 +2647,23 @@ export default function SafiranBattleField({
             <button
               type="button"
               onClick={() => {
-                simRef.current.paused = true;
-                setSageMinimized(false);
-                setCoachStep(1);
+                if (newlyUnlockedType) {
+                  enqueueOneTimeSageAlert(
+                    `help_${newlyUnlockedType}`,
+                    "بابا دانا • راهنمای نیروی جدید",
+                    DEFENDER_UNLOCK_GUIDES[newlyUnlockedType],
+                    true,
+                    { kind: "defender", id: newlyUnlockedType }
+                  );
+                } else {
+                  simRef.current.paused = true;
+                  setSageMinimized(false);
+                  setCoachStep(1);
+                }
               }}
-              className="rounded-lg border border-amber-200 bg-amber-400 px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-slate-950 shadow-sm"
+              className="rounded-xl border border-amber-200 bg-amber-400/95 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-slate-950 shadow-md"
             >
-              {"📖"}<span className="hidden xs:inline">{" راهنما"}</span>
+              {"📖"}<span className="hidden sm:inline">{" راهنما"}</span>
             </button>
 
             <button
@@ -2179,101 +2672,265 @@ export default function SafiranBattleField({
                 simRef.current.running = false;
                 onExit();
               }}
-              className="rounded-lg border border-white/20 bg-white/10 px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white"
+              className="rounded-xl border border-white/30 bg-slate-950/55 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-white shadow-md"
             >
               {"✕"}
             </button>
           </div>
         </div>
 
-        <div className="flex flex-1 min-h-0 flex-col-reverse sm:flex-row gap-1.5 p-1.5">
-                    {/* نوار ۴ کارت فشرده و بهینه در پایین موبایل (و ستون کناری در دسکتاپ) */}
-          <div className="flex sm:w-26 shrink-0 flex-row sm:flex-col items-stretch justify-between gap-1 rounded-xl border border-sky-300 bg-white/95 p-1 shadow-md">
-            <div className="grid flex-1 grid-cols-4 sm:grid-cols-1 gap-1">
-              {unlockedTypes.map((key) => {
-                const card = DEFENDER_CATALOG[key];
-                const isSelected = selectedCard === key && !recycleMode;
-                const canAfford = energy >= card.cost;
-
-                return (
-                  <div
-                    key={key}
-                    role="button"
-                    tabIndex={0}
-                    onPointerDown={(e) => {
-                      if (!canAfford) return;
-                      e.preventDefault();
-                      setRecycleMode(false);
-                      setSelectedCard(key);
-                      draggingCardRef.current = key;
-                      setDraggingCard(key);
-                      setDragPos(mapClientToStage(e.clientX, e.clientY));
-                    }}
-                    className={`flex h-full min-h-0 w-full flex-col items-center justify-center rounded-lg border px-0.5 py-0.5 text-center transition touch-none select-none ${
-                      isSelected
-                        ? "border-amber-400 bg-amber-500/25 shadow-sm"
-                        : canAfford
-                        ? "border-white/15 bg-white/10 active:scale-95"
-                        : "border-white/10 bg-slate-900/60 opacity-40"
-                    }`}
-                  >
-                    <div className="h-5 w-5 sm:h-8 sm:w-8 flex items-center justify-center overflow-hidden">
-                      <div className="scale-[0.55] sm:scale-90 origin-center">
-                        <DefenderSvg type={key} level={1} />
-                      </div>
-                    </div>
-                    <span className="text-[8px] sm:text-[10px] font-black text-white leading-tight truncate max-w-full">
-                      {card.name}
-                    </span>
-                    <span className="rounded bg-amber-400/90 px-1 text-[8px] sm:text-[9.5px] font-black text-slate-950 leading-tight tabular-nums">
-                      {"✨"}{PERSIAN_DIGITS(card.cost)}
-                    </span>
-                  </div>
+        {/* کادر سیر پیشرفت نبرد */}
+        <div
+          dir="rtl"
+          className="pointer-events-none absolute top-10 sm:top-11 left-1/2 z-20 flex w-[76%] max-w-[260px] -translate-x-1/2 flex-col items-center gap-1"
+        >
+          {(() => {
+            const isPrep = battleProgress.prepLeft > 0;
+            const totalCount = Math.max(1, battleProgress.total);
+            const pct = isPrep
+              ? 0
+              : Math.max(
+                  0,
+                  Math.min(100, Math.round((battleProgress.defeated / totalCount) * 100))
                 );
-              })}
-            </div>
+            const reachedVictory = !isPrep && pct >= 100;
+            const runnerRightPct = reachedVictory ? 98 : Math.min(94, pct);
 
-            <button
-              type="button"
-              onClick={() => setRecycleMode((r) => !r)}
-              className={`shrink-0 sm:w-full flex flex-col sm:flex-row items-center justify-center rounded-lg border px-1.5 py-1 text-[8.5px] sm:text-[10px] font-black leading-tight transition ${
-                recycleMode
-                  ? "border-rose-500 bg-rose-500 text-white animate-pulse"
-                  : "border-slate-200 bg-slate-100 text-slate-700"
-              }`}
-            >
-              <span>{"♻"}</span>
-              <span className="mt-0.5 sm:mt-0 sm:mr-1">{recycleMode ? "لمس" : "حذف"}</span>
-            </button>
-          </div>
-
-          {/* بوم سه‌بعدی واقعی WebGL / Three.js */}
-          <div
-            ref={mountRef}
-            onPointerDown={handleStagePointerDown}
-            className="relative flex-1 overflow-hidden rounded-2xl border-2 border-amber-400/50 shadow-2xl cursor-pointer touch-none"
-          >
-            {dangerAlert && (
-              <div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-full border border-rose-300/80 bg-rose-600/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
-                {"⚠️ خطر نزدیک شدن دشمن به خیمه عهد!"}
-              </div>
-            )}
-
-            {upgradeHint && (
+            return (
               <div
-                dir="rtl"
-                className={`pointer-events-none absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1 text-[10.5px] sm:text-xs font-black shadow-lg transition-all ${
-                  upgradeHint.tone === "done"
-                    ? "border-amber-300 bg-emerald-600/95 text-white"
-                    : upgradeHint.tone === "max"
-                    ? "border-amber-300/80 bg-slate-900/90 text-amber-300"
-                    : "border-rose-300/80 bg-slate-900/90 text-amber-200"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                className="relative h-8 w-full select-none"
+              >
+                {/* نوار مسیر */}
+                <div className="absolute left-3.5 right-2.5 top-[62%] h-3 -translate-y-1/2 rounded-full border border-amber-200/45 bg-slate-950/70 p-[2px] shadow-[0_3px_10px_rgba(0,0,0,0.45)] backdrop-blur-xs">
+                  <div className="relative h-full w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-l from-emerald-500 via-emerald-300 to-amber-300 transition-all duration-500 ease-out"
+                      style={{ width: `${pct}%` }}
+                    />
+                    {battleProgress.total > 1 && battleProgress.total <= 12 && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-evenly">
+                        {Array.from({ length: battleProgress.total - 1 }, (_, idx) => (
+                          <span key={idx} className="h-full w-px bg-slate-950/45" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* نقطه شروع (سمت راست) */}
+                <span className="absolute right-1.5 top-[62%] h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-amber-200/70 bg-emerald-500/85 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
+
+                {/* پرچم پیروزی (سمت چپ) */}
+                <div
+                  className={`absolute left-0 top-[62%] -translate-y-[78%] transition-transform duration-300 ${
+                    reachedVictory ? "scale-110" : "scale-100"
+                  }`}
+                >
+                  <svg
+                    width="24"
+                    height="28"
+                    viewBox="0 0 24 28"
+                    fill="none"
+                    className={
+                      reachedVictory
+                        ? "drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]"
+                        : "drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)]"
+                    }
+                    aria-hidden="true"
+                  >
+                    <ellipse cx="6" cy="24.5" rx="4.2" ry="1.8" fill="#0f172a" fillOpacity="0.65" />
+                    <rect
+                      x="5"
+                      y="4"
+                      width="2.2"
+                      height="20.5"
+                      rx="1.1"
+                      fill="#fde68a"
+                      stroke="#78350f"
+                      strokeWidth="0.6"
+                    />
+                    <circle cx="6.1" cy="3.5" r="1.8" fill="#f59e0b" stroke="#fef3c7" strokeWidth="0.6" />
+                    <g>
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values={
+                          reachedVictory
+                            ? "-5 6 7;8 6 7;-5 6 7"
+                            : "-2 6 7;4 6 7;-2 6 7"
+                        }
+                        dur={reachedVictory ? "1.1s" : "2.4s"}
+                        repeatCount="indefinite"
+                      />
+                      <path
+                        d="M7.2 5.2 C11.5 4.2, 15.2 6.8, 21.5 5.4 L19.2 9.4 L21.8 13.4 C15.2 14.2, 11.4 11.8, 7.2 13.2 Z"
+                        fill={reachedVictory ? "#fbbf24" : "#10b981"}
+                        stroke={reachedVictory ? "#fef3c7" : "#a7f3d0"}
+                        strokeWidth="0.9"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M13.5 7.4 L14.2 8.9 L15.8 9.1 L14.6 10.2 L14.9 11.8 L13.5 11 L12.1 11.8 L12.4 10.2 L11.2 9.1 L12.8 8.9 Z"
+                        fill={reachedVictory ? "#78350f" : "#fef08a"}
+                      />
+                    </g>
+                  </svg>
+                </div>
+
+                {/* نشانگر متحرک در مسیر رسیدن به پرچم پیروزی */}
+                <div className="pointer-events-none absolute left-3.5 right-2.5 top-[62%] h-0">
+                  <div
+                    className="absolute top-0 transition-all duration-500 ease-out"
+                    style={{
+                      right: `${runnerRightPct}%`,
+                      transform: "translate(50%, -56%)",
+                    }}
+                  >
+                    {(isPrep || reachedVictory) && (
+                      <span
+                        className={`absolute -inset-1 rounded-full animate-ping ${
+                          reachedVictory
+                            ? "border-2 border-amber-300"
+                            : "border border-amber-300/75"
+                        }`}
+                      />
+                    )}
+                    <div
+                      className={`relative flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-lg ${
+                        reachedVictory
+                          ? "border-amber-200 bg-amber-500 shadow-[0_0_12px_rgba(251,191,36,0.95)]"
+                          : isPrep
+                          ? "border-amber-300 bg-slate-900/95 shadow-[0_0_10px_rgba(251,191,36,0.75)]"
+                          : "border-emerald-300 bg-slate-900/95 shadow-[0_0_10px_rgba(52,211,153,0.7)]"
+                      }`}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <g>
+                          {!isPrep && !reachedVictory && (
+                            <animateTransform
+                              attributeName="transform"
+                              type="translate"
+                              values="0 0;0 -1.3;0 0"
+                              dur="0.55s"
+                              repeatCount="indefinite"
+                            />
+                          )}
+                          <circle cx="10.5" cy="5.8" r="2.7" fill="#fef08a" />
+                          <path d="M12.4 9.2 Q16.8 8.4 19.6 10.6 Q16.6 12 12.6 11.4 Z" fill="#34d399" />
+                          <path d="M11 9 L9.5 14.4" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
+                          <path d="M10.5 10.2 L6.5 11.3" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+                          <path d="M11 10.4 L14.5 12.8" stroke="#fde68a" strokeWidth="1.9" strokeLinecap="round" />
+                          <path
+                            d="M9.6 14.3 L6.8 17.6 L7.8 20.2"
+                            stroke="#ffffff"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M9.9 14.3 L13.8 16.8 L16.4 18.7"
+                            stroke="#fde68a"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {dangerAlert && (
+            <div className="whitespace-nowrap rounded-full border border-rose-300/80 bg-rose-600/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
+              {"⚠️ خطر نزدیک شدن دشمن به خیمه عهد!"}
+            </div>
+          )}
+        </div>
+        {upgradeHint && (
+          <div
+            dir="rtl"
+            className={`pointer-events-none absolute bottom-16 sm:bottom-20 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1 text-[10.5px] sm:text-xs font-black shadow-lg transition-all ${
+              upgradeHint.tone === "done"
+                ? "border-amber-300 bg-emerald-600/95 text-white"
+                : upgradeHint.tone === "max"
+                ? "border-amber-300/80 bg-slate-900/90 text-amber-300"
+                : "border-rose-300/80 bg-slate-900/90 text-amber-200"
+            }`}
+          >
+            {upgradeHint.text}
+          </div>
+        )}
+
+        {/* نوار شناور و بدون پس‌زمینه نیروهای دفاعی روی لبه پایین میدان نبرد */}
+        <div className="pointer-events-none absolute bottom-1.5 sm:bottom-2.5 inset-x-0 z-20 flex items-center justify-center gap-1.5 sm:gap-2 px-2">
+          {unlockedTypes.map((key) => {
+            const card = DEFENDER_CATALOG[key];
+            const isSelected = selectedCard === key && !recycleMode;
+            const canAfford = energy >= card.cost;
+
+            return (
+              <div
+                key={key}
+                ref={(el) => {
+                  defenderCardRefs.current[key] = el;
+                }}
+                role="button"
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  if (!canAfford) return;
+                  e.preventDefault();
+                  setRecycleMode(false);
+                  setSelectedCard(key);
+                  draggingCardRef.current = key;
+                  setDraggingCard(key);
+                  setDragPos(mapClientToStage(e.clientX, e.clientY));
+                }}
+                className={`pointer-events-auto flex w-14 sm:w-16 flex-col items-center justify-center rounded-2xl border px-1 py-1 text-center transition touch-none select-none ${
+                  isSelected
+                    ? "border-amber-300 bg-amber-500/25 shadow-[0_0_16px_rgba(251,191,36,0.55)] scale-105"
+                    : canAfford
+                    ? "border-white/45 bg-transparent active:scale-95"
+                    : "border-white/20 bg-transparent opacity-45"
                 }`}
               >
-                {upgradeHint.text}
+                <div className="h-6 w-6 sm:h-8 sm:w-8 flex items-center justify-center overflow-hidden">
+                  <div className="scale-[0.68] sm:scale-90 origin-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)]">
+                    <DefenderSvg type={key} level={1} />
+                  </div>
+                </div>
+                <span className="text-[8.5px] sm:text-[10px] font-black text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] leading-tight truncate max-w-full">
+                  {card.name}
+                </span>
+                <span className="mt-0.5 rounded-md bg-amber-400 px-1.5 text-[8px] sm:text-[9.5px] font-black text-slate-950 leading-tight tabular-nums shadow-xs">
+                  {"✨"}{PERSIAN_DIGITS(card.cost)}
+                </span>
               </div>
-            )}
-          </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => setRecycleMode((r) => !r)}
+            className={`pointer-events-auto flex h-12 w-11 sm:h-14 sm:w-13 flex-col items-center justify-center rounded-2xl border px-1 py-1 text-[8.5px] sm:text-[10px] font-black leading-tight transition ${
+              recycleMode
+                ? "border-rose-300 bg-rose-600/90 text-white animate-pulse"
+                : "border-white/45 bg-transparent text-white active:scale-95"
+            }`}
+          >
+            <span className="text-xs sm:text-sm drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">{"♻"}</span>
+            <span className="mt-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+              {recycleMode ? "لمس" : "حذف"}
+            </span>
+          </button>
         </div>
 
         {draggingCard && dragPos && (

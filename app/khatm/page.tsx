@@ -74,6 +74,39 @@ export default function KhatmPage() {
   const hasInitialized = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const translationAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioNotice, setAudioNotice] = useState<string>("");
+  const audioNoticeTimerRef = useRef<number | null>(null);
+  const audioPlaySeqRef = useRef<number>(0);
+
+  const showAudioNotice = useCallback((msg: string) => {
+    setAudioNotice(msg);
+    if (audioNoticeTimerRef.current !== null) {
+      window.clearTimeout(audioNoticeTimerRef.current);
+    }
+    audioNoticeTimerRef.current = window.setTimeout(() => {
+      setAudioNotice("");
+      audioNoticeTimerRef.current = null;
+    }, 4500);
+  }, []);
+
+  const audioToastNode = audioNotice ? (
+    <div
+      dir="rtl"
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-5 left-1/2 z-[90] flex w-[92%] max-w-sm -translate-x-1/2 items-center justify-between gap-2.5 rounded-2xl border border-amber-300/60 bg-slate-950/95 px-4 py-2.5 text-right text-xs font-extrabold text-amber-100 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-sm"
+    >
+      <span className="leading-5">{audioNotice}</span>
+      <button
+        type="button"
+        onClick={() => setAudioNotice("")}
+        aria-label="بستن پیام"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[11px] font-black text-amber-200 transition hover:bg-white/20"
+      >
+        {"✕"}
+      </button>
+    </div>
+  ) : null;
 
   const verse = currentIndex >= 0 ? verseHistory[currentIndex] ?? null : null;
   const canGoBack = currentIndex > 0;
@@ -90,16 +123,44 @@ export default function KhatmPage() {
   }, []);
 
   const stopAllAudios = useCallback(() => {
+    audioPlaySeqRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      if (audioRef.current.readyState > 0) {
+        try {
+          audioRef.current.currentTime = 0;
+        } catch {}
+      }
     }
     if (translationAudioRef.current) {
       translationAudioRef.current.pause();
-      translationAudioRef.current.currentTime = 0;
+      if (translationAudioRef.current.readyState > 0) {
+        try {
+          translationAudioRef.current.currentTime = 0;
+        } catch {}
+      }
     }
     setIsPlaying(false);
     setIsPlayingTranslation(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      audioPlaySeqRef.current += 1;
+      if (audioNoticeTimerRef.current !== null) {
+        window.clearTimeout(audioNoticeTimerRef.current);
+      }
+      if (audioRef.current) {
+        audioRef.current.onerror = null;
+        audioRef.current.onended = null;
+        audioRef.current.pause();
+      }
+      if (translationAudioRef.current) {
+        translationAudioRef.current.onerror = null;
+        translationAudioRef.current.onended = null;
+        translationAudioRef.current.pause();
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -198,9 +259,25 @@ export default function KhatmPage() {
 
   const toggleAudio = () => {
     if (!verse) return;
+    if (isPlaying) {
+      audioPlaySeqRef.current += 1;
+      if (audioRef.current) audioRef.current.pause();
+      setIsPlaying(false);
+      setAudioNotice("");
+      return;
+    }
+
     if (translationAudioRef.current && isPlayingTranslation) {
       translationAudioRef.current.pause();
       setIsPlayingTranslation(false);
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      audioPlaySeqRef.current += 1;
+      if (audioRef.current) audioRef.current.pause();
+      setIsPlaying(false);
+      showAudioNotice("برای پخش صوت تلاوت قرآن، اتصال اینترنت را برقرار کنید.");
+      return;
     }
 
     const surahStr = String(verse.surah_number).padStart(3, "0");
@@ -209,34 +286,81 @@ export default function KhatmPage() {
 
     if (!audioRef.current) {
       audioRef.current = new Audio();
-      audioRef.current.onended = () => setIsPlaying(false);
-      audioRef.current.onerror = () => {
-        setIsPlaying(false);
-        setError("پخش صوتی در حال حاضر در دسترس نیست.");
-      };
+      audioRef.current.preload = "none";
     }
 
-    if (isPlaying) {
-      audioRef.current.pause();
+    const el = audioRef.current;
+    const seq = ++audioPlaySeqRef.current;
+    setAudioNotice("");
+
+    el.onended = () => {
+      if (seq !== audioPlaySeqRef.current) return;
       setIsPlaying(false);
-    } else {
-      setError("");
-      if (audioRef.current.src !== audioUrl) audioRef.current.src = audioUrl;
-      audioRef.current
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {
+    };
+    el.onerror = () => {
+      if (seq !== audioPlaySeqRef.current) return;
+      setIsPlaying(false);
+      const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+      showAudioNotice(
+        offlineNow
+          ? "اتصال اینترنت قطع است؛ پخش صوت متوقف شد."
+          : "پخش صوتی تلاوت در حال حاضر در دسترس نیست."
+      );
+    };
+
+    try {
+      if (el.src !== audioUrl || el.error) {
+        el.src = audioUrl;
+        el.load();
+      }
+      el.play()
+        .then(() => {
+          if (seq !== audioPlaySeqRef.current) return;
+          setIsPlaying(true);
+        })
+        .catch((err: unknown) => {
+          if (seq !== audioPlaySeqRef.current) return;
+          const errName =
+            err && typeof err === "object" && "name" in err
+              ? String((err as { name?: unknown }).name)
+              : "";
+          if (errName === "AbortError") return;
           setIsPlaying(false);
-          setError("پخش صوتی در حال حاضر در دسترس نیست.");
+          const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+          showAudioNotice(
+            offlineNow
+              ? "برای پخش صوت تلاوت قرآن، اتصال اینترنت را برقرار کنید."
+              : "پخش صوتی تلاوت در حال حاضر در دسترس نیست."
+          );
         });
+    } catch {
+      if (seq !== audioPlaySeqRef.current) return;
+      setIsPlaying(false);
+      showAudioNotice("پخش صوتی تلاوت در حال حاضر در دسترس نیست.");
     }
   };
 
   const toggleTranslationAudio = () => {
     if (!verse) return;
+    if (isPlayingTranslation) {
+      audioPlaySeqRef.current += 1;
+      if (translationAudioRef.current) translationAudioRef.current.pause();
+      setIsPlayingTranslation(false);
+      setAudioNotice("");
+      return;
+    }
+
     if (audioRef.current && isPlaying) {
       audioRef.current.pause();
       setIsPlaying(false);
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      audioPlaySeqRef.current += 1;
+      if (translationAudioRef.current) translationAudioRef.current.pause();
+      setIsPlayingTranslation(false);
+      showAudioNotice("برای پخش صوت ترجمه، اتصال اینترنت را برقرار کنید.");
+      return;
     }
 
     const surahStr = String(verse.surah_number).padStart(3, "0");
@@ -245,28 +369,57 @@ export default function KhatmPage() {
 
     if (!translationAudioRef.current) {
       translationAudioRef.current = new Audio();
-      translationAudioRef.current.onended = () => setIsPlayingTranslation(false);
-      translationAudioRef.current.onerror = () => {
-        setIsPlayingTranslation(false);
-        setError("صوت ترجمه در حال حاضر در دسترس نیست.");
-      };
+      translationAudioRef.current.preload = "none";
     }
 
-    if (isPlayingTranslation) {
-      translationAudioRef.current.pause();
+    const el = translationAudioRef.current;
+    const seq = ++audioPlaySeqRef.current;
+    setAudioNotice("");
+
+    el.onended = () => {
+      if (seq !== audioPlaySeqRef.current) return;
       setIsPlayingTranslation(false);
-    } else {
-      setError("");
-      if (translationAudioRef.current.src !== translationAudioUrl) {
-        translationAudioRef.current.src = translationAudioUrl;
+    };
+    el.onerror = () => {
+      if (seq !== audioPlaySeqRef.current) return;
+      setIsPlayingTranslation(false);
+      const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+      showAudioNotice(
+        offlineNow
+          ? "اتصال اینترنت قطع است؛ پخش صوت ترجمه متوقف شد."
+          : "صوت ترجمه در حال حاضر در دسترس نیست."
+      );
+    };
+
+    try {
+      if (el.src !== translationAudioUrl || el.error) {
+        el.src = translationAudioUrl;
+        el.load();
       }
-      translationAudioRef.current
-        .play()
-        .then(() => setIsPlayingTranslation(true))
-        .catch(() => {
+      el.play()
+        .then(() => {
+          if (seq !== audioPlaySeqRef.current) return;
+          setIsPlayingTranslation(true);
+        })
+        .catch((err: unknown) => {
+          if (seq !== audioPlaySeqRef.current) return;
+          const errName =
+            err && typeof err === "object" && "name" in err
+              ? String((err as { name?: unknown }).name)
+              : "";
+          if (errName === "AbortError") return;
           setIsPlayingTranslation(false);
-          setError("صوت ترجمه در حال حاضر در دسترس نیست.");
+          const offlineNow = typeof navigator !== "undefined" && !navigator.onLine;
+          showAudioNotice(
+            offlineNow
+              ? "برای پخش صوت ترجمه، اتصال اینترنت را برقرار کنید."
+              : "صوت ترجمه در حال حاضر در دسترس نیست."
+          );
         });
+    } catch {
+      if (seq !== audioPlaySeqRef.current) return;
+      setIsPlayingTranslation(false);
+      showAudioNotice("صوت ترجمه در حال حاضر در دسترس نیست.");
     }
   };
 
@@ -481,6 +634,8 @@ export default function KhatmPage() {
         </section>
         </div>
       </div>
+    
+      {audioToastNode}
     </div>
   );
 }

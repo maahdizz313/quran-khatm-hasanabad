@@ -92,6 +92,11 @@ class SafiranSoundEngine {
   }
 
   public unlock() {
+    // __SAFIRAN_SFX_PATCHED__
+    try {
+      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
+      if (c && c.state === "suspended") void c.resume();
+    } catch {}
     this.getContext();
   }
 
@@ -107,6 +112,10 @@ class SafiranSoundEngine {
   }
 
   public play(type: SafiranSoundType) {
+    try {
+      const c = (this as unknown as { ctx?: AudioContext | null }).ctx;
+      if (c && c.state === "suspended") void c.resume();
+    } catch {}
     const ctx = this.getContext();
     if (!ctx) return;
 

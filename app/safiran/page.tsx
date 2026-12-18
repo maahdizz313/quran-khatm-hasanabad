@@ -67,15 +67,23 @@ const ALL_HERO_CARDS: Array<{
   name: string;
   cost: number;
   tag: string;
+  unlockMission: number;
 }> = [
-  { key: "torch", name: "یاد خدا", cost: 50, tag: "بیداری" },
-  { key: "salawat", name: "گل صلوات", cost: 40, tag: "توکل" },
-  { key: "shield", name: "سپر صبر", cost: 55, tag: "استقامت" },
-  { key: "lightning", name: "برق امید", cost: 85, tag: "امید" },
-  { key: "ilm", name: "کتاب معرفت", cost: 75, tag: "بصیرت" },
-  { key: "taqwa", name: "نگین تقوا", cost: 70, tag: "تقوا" },
-  { key: "isar", name: "بمب ایثار", cost: 95, tag: "ایثار" },
+  { key: "torch", name: "یاد خدا", cost: 50, tag: "بیداری", unlockMission: 1 },
+  { key: "salawat", name: "گل صلوات", cost: 40, tag: "توکل", unlockMission: 2 },
+  { key: "shield", name: "سپر صبر", cost: 45, tag: "استقامت", unlockMission: 3 },
+  { key: "lightning", name: "برق امید", cost: 75, tag: "امید", unlockMission: 4 },
+  { key: "ilm", name: "کتاب معرفت", cost: 95, tag: "بصیرت", unlockMission: 9 },
+  { key: "taqwa", name: "نگین تقوا", cost: 65, tag: "تقوا", unlockMission: 14 },
+  { key: "isar", name: "بمب ایثار", cost: 80, tag: "ایثار", unlockMission: 15 },
 ];
+
+const STAGE_ENEMY_UNLOCKS: Record<number, string> = {
+  1: "دیو غفلت",
+  5: "شبح تردید",
+  11: "غول ناامیدی",
+  13: "فرمانده هوای نفس",
+};
 
 const PERSIAN_DIGITS = (value: number | string) =>
   String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -128,6 +136,16 @@ const ONBOARDING_STEPS = [
 const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v2";
 const PLAYER_STORAGE_KEY = "noora_safiran_account_v2";
 const GUEST_MODE_KEY = "noora_safiran_guest_mode_v1";
+const GUEST_KEYS = {
+  gems: "noora_safiran_guest_gems_v1",
+  heroes: "noora_safiran_guest_heroes_v1",
+  buildings: "noora_safiran_guest_buildings_v1",
+  bestWave: "noora_safiran_guest_best_wave_v1",
+  bestScore: "noora_safiran_guest_best_score_v1",
+  completed: "noora_safiran_guest_completed_v1",
+  deck: "noora_safiran_guest_deck_v1",
+  claimedQuran: "noora_safiran_guest_claimed_quran_v1",
+};
 
 function isValidPersianName(name: string): boolean {
   const cleaned = name.replace(/\s+/g, " ").trim();
@@ -138,6 +156,8 @@ function isValidPersianName(name: string): boolean {
 }
 
 export default function SafiranPage() {
+  const [logoutNotice, setLogoutNotice] = useState("");
+  const activePlayerIdRef = useRef<string | null>(null);
   // 1. بررسی محیط اجرا (اپلیکیشن نصبی یا لوکال)
   const [appCheckStatus, setAppCheckStatus] = useState<"checking" | "installed" | "not_installed">("checking");
 
@@ -167,14 +187,9 @@ export default function SafiranPage() {
   const [hubSageMinimized, setHubSageMinimized] = useState<boolean>(true);
   const [isNewUserSession, setIsNewUserSession] = useState<boolean>(false);
 
-  const [activeTab, setActiveTab] = useState<HubTab>("utopia");
-  const [gameMode, setGameMode] = useState<"story" | "endless" | "daily">("endless");
-  const [selectedDeck, setSelectedDeck] = useState<HeroKey[]>([
-    "torch",
-    "salawat",
-    "shield",
-    "lightning",
-  ]);
+  const [activeTab, setActiveTab] = useState<HubTab>("story");
+  const [gameMode, setGameMode] = useState<"story" | "endless" | "daily">("story");
+  const [selectedDeck, setSelectedDeck] = useState<HeroKey[]>(["torch"]);
   const [showDeckPicker, setShowDeckPicker] = useState<boolean>(false);
 
   const [activeMission, setActiveMission] = useState<MissionConfig>(SAFIRAN_MISSIONS[0]);
@@ -297,13 +312,15 @@ export default function SafiranPage() {
     const handlePageHide = () => {
       safiranMusic.stop();
     };
-    window.addEventListener("pointerdown", startAudioOnGesture);
-    window.addEventListener("keydown", startAudioOnGesture);
+    window.addEventListener("pointerdown", startAudioOnGesture, true);
+    window.addEventListener("touchstart", startAudioOnGesture, true);
+    window.addEventListener("keydown", startAudioOnGesture, true);
     window.addEventListener("pagehide", handlePageHide);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      window.removeEventListener("pointerdown", startAudioOnGesture);
-      window.removeEventListener("keydown", startAudioOnGesture);
+      window.removeEventListener("pointerdown", startAudioOnGesture, true);
+      window.removeEventListener("touchstart", startAudioOnGesture, true);
+      window.removeEventListener("keydown", startAudioOnGesture, true);
       window.removeEventListener("pagehide", handlePageHide);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       safiranMusic.stop();
@@ -363,10 +380,16 @@ export default function SafiranPage() {
     const wBest = Math.max(player.bestWave || 0, s.bestWave || 0);
     const sBest = Math.max(player.bestScore || 0, s.bestScore || 0);
     const cIds = Array.isArray(s.completedIds) ? s.completedIds : [];
-    const deck =
-      Array.isArray(s.selectedDeck) && s.selectedDeck.length === 4
-        ? s.selectedDeck
-        : (["torch", "salawat", "shield", "lightning"] as HeroKey[]);
+    let maxStage = 1;
+    for (const m of SAFIRAN_MISSIONS) {
+      if (m.id === 1 || cIds.includes(m.id - 1)) maxStage = Math.max(maxStage, m.id);
+      else break;
+    }
+    const allowedKeys = ALL_HERO_CARDS.filter((h) => h.unlockMission <= maxStage).map((h) => h.key);
+    const savedValid = Array.isArray(s.selectedDeck)
+      ? s.selectedDeck.filter((k) => allowedKeys.includes(k))
+      : [];
+    const deck = (savedValid.length > 0 ? savedValid : allowedKeys).slice(0, 4);
     const claimed = typeof s.claimedQuranVerses === "number" ? s.claimedQuranVerses : 0;
 
     setUtopiaGems(gems);
@@ -439,10 +462,16 @@ export default function SafiranPage() {
 
       const rawDeck = window.localStorage.getItem("noora_safiran_deck");
       const parsedDeck = rawDeck ? JSON.parse(rawDeck) : null;
-      const deck =
-        Array.isArray(parsedDeck) && parsedDeck.length === 4
-          ? parsedDeck
-          : (["torch", "salawat", "shield", "lightning"] as HeroKey[]);
+      let maxStage = 1;
+      for (const m of SAFIRAN_MISSIONS) {
+        if (m.id === 1 || cIds.includes(m.id - 1)) maxStage = Math.max(maxStage, m.id);
+        else break;
+      }
+      const allowedKeys = ALL_HERO_CARDS.filter((h) => h.unlockMission <= maxStage).map((h) => h.key);
+      const savedValid = Array.isArray(parsedDeck)
+        ? parsedDeck.filter((k: HeroKey) => allowedKeys.includes(k))
+        : [];
+      const deck = (savedValid.length > 0 ? savedValid : allowedKeys).slice(0, 4);
 
       const claimed = Number(window.localStorage.getItem("noora_utopia_claimed_quran") || "0") || 0;
 
@@ -474,7 +503,8 @@ export default function SafiranPage() {
   // همگام‌سازی خودکار با Supabase (ذخیره بازی + زمان مصرفی روزانه)
   const syncWithServer = useCallback(
     async (extraPlaySeconds = 0) => {
-      if (!registeredPlayer?.id) return;
+      const targetPlayerId = registeredPlayer?.id;
+      if (!targetPlayerId || activePlayerIdRef.current !== targetPlayerId) return;
       const snapshot: SavedGameState = {
         utopiaGems,
         heroLevels,
@@ -490,7 +520,7 @@ export default function SafiranPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            playerId: registeredPlayer.id,
+            playerId: targetPlayerId,
             saveState: snapshot,
             bestWave,
             bestScore,
@@ -499,6 +529,7 @@ export default function SafiranPage() {
           }),
         });
         const data = await res.json();
+        if (activePlayerIdRef.current !== targetPlayerId) return;
         if (res.ok && data?.success) {
           dailyUsedRef.current = data.dailyUsedSeconds;
           dailyDateRef.current = data.dailyUsageDate;
@@ -688,6 +719,7 @@ export default function SafiranPage() {
       if (savedPlayerRaw) {
         const parsedPlayer = JSON.parse(savedPlayerRaw) as RegisteredPlayer;
         if (parsedPlayer?.id && parsedPlayer?.fullName && parsedPlayer?.username) {
+          activePlayerIdRef.current = parsedPlayer.id;
           setRegisteredPlayer(parsedPlayer);
           setIsGuestMode(false);
           applyAccountSaveState(parsedPlayer);
@@ -700,6 +732,7 @@ export default function SafiranPage() {
           })
             .then((r) => r.json())
             .then((data) => {
+              if (activePlayerIdRef.current !== parsedPlayer.id) return;
               if (data?.success) {
                 setDailyUsedSeconds(data.dailyUsedSeconds);
                 setDailyUsageDate(data.dailyUsageDate);
@@ -796,6 +829,8 @@ export default function SafiranPage() {
       }
 
       const playerObj: RegisteredPlayer = data.player;
+      activePlayerIdRef.current = playerObj.id;
+      setLogoutNotice("");
       setRegisteredPlayer(playerObj);
       applyAccountSaveState(playerObj);
 
@@ -821,10 +856,77 @@ export default function SafiranPage() {
   };
 
 
+
+  const clearAllSafiranLocalStorage = useCallback((clearAccount = true) => {
+    try {
+      const allKeys = [
+        GUEST_MODE_KEY,
+        GUEST_KEYS.gems,
+        GUEST_KEYS.heroes,
+        GUEST_KEYS.buildings,
+        GUEST_KEYS.bestWave,
+        GUEST_KEYS.bestScore,
+        GUEST_KEYS.completed,
+        GUEST_KEYS.deck,
+        GUEST_KEYS.claimedQuran,
+        "noora_utopia_gems",
+        "noora_safiran_hero_levels",
+        "noora_utopia_buildings",
+        "noora_utopia_best_wave",
+        "noora_safiran_best",
+        "noora_safiran_completed",
+        "noora_safiran_deck",
+        "noora_utopia_claimed_quran",
+        "noora_safiran_daily_used",
+        "noora_safiran_daily_date",
+      ];
+      if (clearAccount) {
+        allKeys.push(PLAYER_STORAGE_KEY, "noora_safiran_name");
+      }
+      for (const k of allKeys) {
+        window.localStorage.removeItem(k);
+      }
+    } catch {}
+  }, []);
+
+  const resetProgressStateToStageOne = useCallback(() => {
+    setCompletedIds([]);
+    setUtopiaGems(0);
+    setBestWave(0);
+    setBestScore(0);
+    setClaimedQuranVerses(0);
+    setSelectedDeck(["torch"]);
+    setSelectedSeasonIdx(0);
+    setHeroLevels({
+      torch: 1,
+      salawat: 1,
+      shield: 1,
+      lightning: 1,
+      ilm: 1,
+      taqwa: 1,
+      isar: 1,
+    });
+    setBuildingLevels({
+      minaret: 0,
+      bazaar: 0,
+      academy: 0,
+      citadel: 0,
+      observatory: 0,
+    });
+    const today = getTodayDateKey();
+    dailyDateRef.current = today;
+    dailyUsedRef.current = 0;
+    unsyncedPlaySecondsRef.current = 0;
+    setTodayDateKey(today);
+    setDailyUsageDate(today);
+    setDailyUsedSeconds(0);
+  }, []);
+
   const handleEnterAsGuest = () => {
+    activePlayerIdRef.current = null;
+    setLogoutNotice("");
     setAuthError("");
     setRegisteredPlayer(null);
-    setIsGuestMode(false);
     setIsGuestMode(true);
     hydrateLocalGuestState();
     try {
@@ -841,6 +943,12 @@ export default function SafiranPage() {
     }
   };
 
+  const handleResetGuestProgress = () => {
+    clearAllSafiranLocalStorage(false);
+    resetProgressStateToStageOne();
+    playTone("place");
+  };
+
   const handleOpenAuthFromGuest = () => {
     setIsGuestMode(false);
     setAuthError("");
@@ -850,19 +958,49 @@ export default function SafiranPage() {
   };
 
   const handleLogoutAccount = () => {
-    void syncWithServer(0);
+    const closingPlayerId = registeredPlayer?.id;
+    activePlayerIdRef.current = null;
+
+    if (closingPlayerId) {
+      void fetch("/api/safiran/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playerId: closingPlayerId,
+          saveState: {
+            utopiaGems,
+            heroLevels,
+            buildingLevels,
+            bestWave,
+            bestScore,
+            completedIds,
+            selectedDeck,
+            claimedQuranVerses,
+          },
+          bestWave,
+          bestScore,
+          utopiaLevel: totalCityLevel,
+          addPlayedSeconds: 0,
+        }),
+      }).catch(() => {});
+    }
+
+    stateHydratedRef.current = false;
+    clearAllSafiranLocalStorage(true);
+    resetProgressStateToStageOne();
+
     setRegisteredPlayer(null);
+    setIsGuestMode(false);
+    setRegNameInput("");
     setUsernameInput("");
     setPasswordInput("");
     setAuthError("");
-    stateHydratedRef.current = false;
-    try {
-      window.localStorage.removeItem(PLAYER_STORAGE_KEY);
-      window.localStorage.removeItem(GUEST_MODE_KEY);
-    } catch {}
+    setLogoutNotice("✓ با موفقیت از حساب خارج شدید؛ برای شروع از مرحله ۱ وارد حالت مهمان شوید.");
+    setPhase("hub");
   };
 
   const toggleHeroInDeck = (key: HeroKey) => {
+    if (!unlockedHeroKeys.includes(key)) return;
     playTone("place");
     setSelectedDeck((prev) => {
       let next: HeroKey[];
@@ -947,11 +1085,15 @@ export default function SafiranPage() {
       setQuotaEndedAlert(true);
       return;
     }
-    if (selectedDeck.length !== 4) {
+    if (selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
       setShowDeckPicker(true);
       return;
     }
     safiranAudio.unlock();
+    if (!muted) {
+      safiranMusic.setMuted(false);
+      safiranMusic.unlockAndStart();
+    }
     setGameMode(mode);
     setActiveMission(SAFIRAN_MISSIONS[SAFIRAN_MISSIONS.length - 1]);
     setScore(0);
@@ -998,6 +1140,60 @@ export default function SafiranPage() {
   );
 
   const seasons = useMemo(() => Array.from(new Set(SAFIRAN_MISSIONS.map((m) => m.season))), []);
+
+  const maxUnlockedStageId = useMemo(() => {
+    let maxId = 1;
+    for (const m of SAFIRAN_MISSIONS) {
+      if (m.id === 1 || completedIds.includes(m.id - 1)) {
+        maxId = Math.max(maxId, m.id);
+      } else {
+        break;
+      }
+    }
+    return maxId;
+  }, [completedIds]);
+
+  const unlockedHeroKeys = useMemo(
+    () =>
+      ALL_HERO_CARDS.filter((h) => h.unlockMission <= maxUnlockedStageId).map(
+        (h) => h.key
+      ),
+    [maxUnlockedStageId]
+  );
+
+  useEffect(() => {
+    setSelectedDeck((prev) => {
+      const valid = prev.filter((k) => unlockedHeroKeys.includes(k));
+      const next = [...valid];
+      for (const k of unlockedHeroKeys) {
+        if (next.length >= 4) break;
+        if (!next.includes(k)) next.push(k);
+      }
+      if (next.length === 0) next.push("torch");
+      if (next.length === prev.length && next.every((v, idx) => v === prev[idx])) {
+        return prev;
+      }
+      try {
+        window.localStorage.setItem("noora_safiran_deck", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, [unlockedHeroKeys]);
+
+  const nextUnlockedMission = useMemo(() => {
+    return (
+      SAFIRAN_MISSIONS.find(
+        (m) => (m.id === 1 || completedIds.includes(m.id - 1)) && !completedIds.includes(m.id)
+      ) ||
+      SAFIRAN_MISSIONS.find((m) => m.id === maxUnlockedStageId) ||
+      SAFIRAN_MISSIONS[0]
+    );
+  }, [completedIds, maxUnlockedStageId]);
+
+  useEffect(() => {
+    const idx = seasons.indexOf(nextUnlockedMission.season);
+    if (idx >= 0) setSelectedSeasonIdx(idx);
+  }, [nextUnlockedMission.season, seasons]);
   const currentSeasonName = seasons[selectedSeasonIdx] || seasons[0];
   const visibleMissions = useMemo(
     () => SAFIRAN_MISSIONS.filter((m) => m.season === currentSeasonName),
@@ -1005,15 +1201,21 @@ export default function SafiranPage() {
   );
 
   const startStoryMission = (mission: MissionConfig) => {
+    const isUnlocked = mission.id === 1 || completedIds.includes(mission.id - 1);
+    if (!isUnlocked) return;
     if (isDailyLimitReached) {
       setQuotaEndedAlert(true);
       return;
     }
-    if (selectedDeck.length !== 4) {
+    if (selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
       setShowDeckPicker(true);
       return;
     }
     safiranAudio.unlock();
+    if (!muted) {
+      safiranMusic.setMuted(false);
+      safiranMusic.unlockAndStart();
+    }
     setGameMode("story");
     setActiveMission(mission);
     setScore(0);
@@ -1175,6 +1377,12 @@ export default function SafiranPage() {
             </p>
           </div>
 
+
+          {logoutNotice && (
+            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-center text-xs font-black text-emerald-900">
+              {logoutNotice}
+            </div>
+          )}
 
           {/* ورود سریع بدون ثبت‌نام (حالت مهمان) */}
           <div className="rounded-2xl border-2 border-sky-200 bg-gradient-to-l from-sky-50 to-emerald-50 p-3 space-y-2">
@@ -1480,7 +1688,14 @@ export default function SafiranPage() {
                         </>
                       ) : (
                         <>
-                          <span className="truncate">بازیکن مهمان (ذخیره روی گوشی)</span>
+                          <span className="truncate">بازیکن مهمان</span>
+                          <button
+                            type="button"
+                            onClick={handleResetGuestProgress}
+                            className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
+                          >
+                            ریست مهمان
+                          </button>
                           <button
                             type="button"
                             onClick={handleOpenAuthFromGuest}
@@ -1494,9 +1709,9 @@ export default function SafiranPage() {
                   </div>
 
                   <div className="shrink-0 rounded-2xl bg-white/20 px-3.5 py-1.5 text-center backdrop-blur-xs">
-                    <span className="block text-[9.5px] font-bold text-amber-100">{"رکورد موج"}</span>
-                    <span className="text-xl font-black text-amber-300 tabular-nums">
-                      {PERSIAN_DIGITS(bestWave)}
+                    <span className="block text-[9.5px] font-bold text-amber-100">{"مرحله بازشده"}</span>
+                    <span className="text-lg font-black text-amber-300 tabular-nums">
+                      {PERSIAN_DIGITS(maxUnlockedStageId)}/{PERSIAN_DIGITS(SAFIRAN_MISSIONS.length)}
                     </span>
                   </div>
                 </div>
@@ -1552,7 +1767,7 @@ export default function SafiranPage() {
                 <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-slate-800">
-                      {"🃏 ۴ قهرمان من"}
+                      {`🃏 نیروهای دفاعی آزادشده (${PERSIAN_DIGITS(unlockedHeroKeys.length)} از ${PERSIAN_DIGITS(ALL_HERO_CARDS.length)})`}
                     </span>
                     <button
                       type="button"
@@ -1590,20 +1805,24 @@ export default function SafiranPage() {
                   {showDeckPicker && (
                     <div className="grid grid-cols-4 gap-1.5 border-t border-sky-200 pt-2">
                       {ALL_HERO_CARDS.map((hero) => {
-                        const isPicked = selectedDeck.includes(hero.key);
+                        const isHeroUnlocked = unlockedHeroKeys.includes(hero.key);
+                        const isPicked = isHeroUnlocked && selectedDeck.includes(hero.key);
                         const hLvl = heroLevels[hero.key] || 1;
                         const isMaxLvl = hLvl >= 5;
                         const upCost = 25 * hLvl;
-                        const canUp = !isMaxLvl && utopiaGems >= upCost;
+                        const canUp = isHeroUnlocked && !isMaxLvl && utopiaGems >= upCost;
                         return (
                           <div key={hero.key} className="flex flex-col gap-1">
                             <button
                               type="button"
+                              disabled={!isHeroUnlocked}
                               onClick={() => toggleHeroInDeck(hero.key)}
                               className={`flex flex-col items-center rounded-xl border-2 p-1 text-center transition ${
-                                isPicked
+                                !isHeroUnlocked
+                                  ? "border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed"
+                                  : isPicked
                                   ? "border-emerald-500 bg-emerald-50"
-                                  : "border-slate-200 bg-white opacity-70"
+                                  : "border-slate-200 bg-white opacity-80"
                               }`}
                             >
                               <div className="scale-75 -my-1">
@@ -1612,8 +1831,14 @@ export default function SafiranPage() {
                               <span className="text-[9.5px] font-black text-slate-900 truncate max-w-full">
                                 {hero.name}
                               </span>
-                              <span className="text-[8.5px] font-bold text-emerald-700">
-                                {`سطح ${PERSIAN_DIGITS(hLvl)}`}
+                              <span
+                                className={`text-[8.5px] font-bold ${
+                                  isHeroUnlocked ? "text-emerald-700" : "text-slate-500"
+                                }`}
+                              >
+                                {isHeroUnlocked
+                                  ? `سطح ${PERSIAN_DIGITS(hLvl)}`
+                                  : `🔒 مرحله ${PERSIAN_DIGITS(hero.unlockMission)}`}
                               </span>
                             </button>
                             <button
@@ -1621,14 +1846,20 @@ export default function SafiranPage() {
                               disabled={!canUp}
                               onClick={() => handleUpgradeHero(hero.key)}
                               className={`rounded-lg py-0.5 text-[8.5px] font-black transition ${
-                                isMaxLvl
+                                !isHeroUnlocked
+                                  ? "bg-slate-200 text-slate-400"
+                                  : isMaxLvl
                                   ? "bg-amber-100 text-amber-800"
                                   : canUp
                                   ? "bg-amber-400 text-slate-950 shadow-2xs active:scale-95"
                                   : "bg-slate-200 text-slate-500 opacity-60"
                               }`}
                             >
-                              {isMaxLvl ? "🌟 مکس" : `⬆️ ✨${PERSIAN_DIGITS(upCost)}`}
+                              {!isHeroUnlocked
+                                ? "قفل"
+                                : isMaxLvl
+                                ? "🌟 مکس"
+                                : `⬆️ ✨${PERSIAN_DIGITS(upCost)}`}
                             </button>
                           </div>
                         );
@@ -1646,17 +1877,19 @@ export default function SafiranPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      disabled={selectedDeck.length !== 4}
-                      onClick={() => startEndlessBattle("endless")}
+                      disabled={selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
+                      onClick={() => startStoryMission(nextUnlockedMission)}
                       className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
                     >
                       <span className="text-xl">{"⚔️"}</span>
-                      <span className="mt-0.5 text-sm font-black">{"شروع بازی"}</span>
+                      <span className="mt-0.5 text-sm font-black">
+                        {`شروع مرحله ${PERSIAN_DIGITS(nextUnlockedMission.id)}`}
+                      </span>
                     </button>
 
                     <button
                       type="button"
-                      disabled={selectedDeck.length !== 4}
+                      disabled={selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
                       onClick={() => startEndlessBattle("daily")}
                       className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
                     >
@@ -1667,13 +1900,100 @@ export default function SafiranPage() {
                 )}
               </div>
 
+              {/* کادر سیر پیشرفت بازی در لابی */}
+              {(() => {
+                const doneCount = SAFIRAN_MISSIONS.filter((m) => completedIds.includes(m.id)).length;
+                const totalStages = SAFIRAN_MISSIONS.length;
+                const overallPct = Math.round((doneCount / Math.max(1, totalStages)) * 100);
+                const allCleared = doneCount >= totalStages;
+
+                return (
+                  <div className="rounded-3xl border-2 border-white bg-white/95 p-3.5 shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-slate-900">
+                        {"🗺️ سیر پیشرفت بازی"}
+                      </span>
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10.5px] font-black text-amber-950 tabular-nums">
+                        {allCleared
+                          ? `تکمیل شد (${PERSIAN_DIGITS(overallPct)}٪)`
+                          : `مرحله ${PERSIAN_DIGITS(maxUnlockedStageId)} از ${PERSIAN_DIGITS(totalStages)} • ${PERSIAN_DIGITS(overallPct)}٪`}
+                      </span>
+                    </div>
+
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-amber-400 transition-all duration-500"
+                        style={{ width: `${overallPct}%` }}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {seasons.map((season, sIdx) => {
+                        const seasonMissions = SAFIRAN_MISSIONS.filter((m) => m.season === season);
+                        const seasonDone = seasonMissions.every((m) => completedIds.includes(m.id));
+                        const seasonCurrent = seasonMissions.some((m) => m.id === nextUnlockedMission.id);
+                        return (
+                          <button
+                            key={season}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSeasonIdx(sIdx);
+                              setActiveTab("story");
+                            }}
+                            className={`rounded-xl border p-1.5 text-center transition ${
+                              seasonCurrent
+                                ? "border-amber-400 bg-amber-50/90"
+                                : seasonDone
+                                ? "border-emerald-300 bg-emerald-50/70"
+                                : "border-slate-200 bg-slate-50/80"
+                            }`}
+                          >
+                            <span className="block text-[9.5px] font-black text-slate-700">
+                              {`فصل ${PERSIAN_DIGITS(sIdx + 1)}`}
+                            </span>
+                            <div className="mt-1 flex items-center justify-center gap-0.5">
+                              {seasonMissions.map((m) => {
+                                const isDone = completedIds.includes(m.id);
+                                const isNow = !allCleared && m.id === nextUnlockedMission.id;
+                                return (
+                                  <span
+                                    key={m.id}
+                                    className={`flex h-4 w-4 items-center justify-center rounded-md text-[8px] font-black ${
+                                      isDone
+                                        ? "bg-emerald-500 text-white"
+                                        : isNow
+                                        ? "bg-amber-400 text-slate-950 ring-2 ring-amber-300"
+                                        : "bg-slate-200 text-slate-500"
+                                    }`}
+                                  >
+                                    {isDone ? "✓" : isNow ? PERSIAN_DIGITS(m.id) : "🔒"}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-sky-50 px-2.5 py-1.5 text-[10.5px] font-bold text-sky-950">
+                      <span className="truncate">
+                        {allCleared
+                          ? "🎉 تمام ۱۶ مرحله با موفقیت فتح شد!"
+                          : `موقعیت فعلی: مرحله ${PERSIAN_DIGITS(nextUnlockedMission.id)} — ${nextUnlockedMission.title}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* ۴ تب ساده پایین */}
               <div className="grid grid-cols-4 gap-1 rounded-2xl border-2 border-white bg-white/90 p-1 shadow-xs">
                 {[
+                  { id: "story", label: "📜 مراحل" },
                   { id: "utopia", label: "🏙️ شهر" },
                   { id: "counters", label: "⚔️ راهنما" },
                   { id: "leaderboard", label: "🏆 رتبه‌ها" },
-                  { id: "story", label: "📜 مراحل" },
                 ].map((t) => (
                   <button
                     key={t.id}
@@ -1901,50 +2221,119 @@ export default function SafiranPage() {
                 </div>
               )}
 
-              {/* محتوای تب مراحل */}
+              {/* محتوای تب مراحل (تمام مراحل قفل به‌جز مرحله ۱؛ با برد هر مرحله بعدی باز می‌شود) */}
               {activeTab === "story" && (
                 <div className="space-y-2">
                   <div className="grid grid-cols-4 gap-1 rounded-2xl bg-white/90 p-1">
-                    {seasons.map((season, idx) => (
-                      <button
-                        key={season}
-                        type="button"
-                        onClick={() => setSelectedSeasonIdx(idx)}
-                        className={`rounded-xl py-1.5 text-[11px] font-black ${
-                          selectedSeasonIdx === idx ? "bg-amber-400 text-slate-950" : "text-slate-600"
-                        }`}
-                      >
-                        {`فصل ${PERSIAN_DIGITS(idx + 1)}`}
-                      </button>
-                    ))}
+                    {seasons.map((season, idx) => {
+                      const firstMission = SAFIRAN_MISSIONS.find((item) => item.season === season);
+                      const seasonUnlocked =
+                        !firstMission ||
+                        firstMission.id === 1 ||
+                        completedIds.includes(firstMission.id - 1);
+
+                      return (
+                        <button
+                          key={season}
+                          type="button"
+                          onClick={() => setSelectedSeasonIdx(idx)}
+                          className={`rounded-xl py-1.5 text-[11px] font-black transition ${
+                            selectedSeasonIdx === idx
+                              ? "bg-amber-400 text-slate-950 shadow-2xs"
+                              : seasonUnlocked
+                              ? "text-slate-700"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {seasonUnlocked
+                            ? `فصل ${PERSIAN_DIGITS(idx + 1)}`
+                            : `🔒 فصل ${PERSIAN_DIGITS(idx + 1)}`}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="space-y-1.5">
                     {visibleMissions.map((m) => {
                       const isDone = completedIds.includes(m.id);
+                      const isUnlocked = m.id === 1 || completedIds.includes(m.id - 1);
+                      const unlockedDefenderCard = ALL_HERO_CARDS.find((h) => h.unlockMission === m.id);
+                      const unlockedEnemyName = STAGE_ENEMY_UNLOCKS[m.id];
+
                       return (
                         <div
                           key={m.id}
-                          className="flex items-center justify-between rounded-2xl bg-white/95 px-3 py-2.5 shadow-2xs"
+                          className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 shadow-2xs transition ${
+                            !isUnlocked
+                              ? "border-slate-200/80 bg-slate-100/90 opacity-75"
+                              : isDone
+                              ? "border-emerald-200 bg-white/95"
+                              : "border-amber-300 bg-white"
+                          }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs font-black text-amber-900">
-                              {isDone ? "✓" : PERSIAN_DIGITS(m.id)}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+                                !isUnlocked
+                                  ? "bg-slate-200 text-slate-500"
+                                  : isDone
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-400 text-slate-950"
+                              }`}
+                            >
+                              {!isUnlocked ? "🔒" : isDone ? "✓" : PERSIAN_DIGITS(m.id)}
                             </span>
-                            <span className="truncate text-xs font-black text-slate-900">{m.title}</span>
+                            <div className="min-w-0">
+                              <span
+                                className={`block truncate text-xs font-black ${
+                                  isUnlocked ? "text-slate-900" : "text-slate-500"
+                                }`}
+                              >
+                                {m.title}
+                              </span>
+                              <span className="block truncate text-[10px] font-bold text-slate-500">
+                                {!isUnlocked
+                                  ? `قفل • ابتدا مرحله ${PERSIAN_DIGITS(m.id - 1)} را کامل کنید`
+                                  : m.subtitle}
+                              </span>
+                              {(unlockedDefenderCard || unlockedEnemyName) && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                  {unlockedDefenderCard && (
+                                    <span className="rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-black text-emerald-800">
+                                      {isUnlocked ? "✨" : "🔒"} نیروی دفاعی: {unlockedDefenderCard.name}
+                                    </span>
+                                  )}
+                                  {unlockedEnemyName && (
+                                    <span className="rounded-md bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[9px] font-black text-rose-800">
+                                      {isUnlocked ? "👾" : "🔒"} نیروی هجومی: {unlockedEnemyName}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
 
                           <button
                             type="button"
-                            disabled={isDailyLimitReached}
+                            disabled={!isUnlocked || isDailyLimitReached}
                             onClick={() => startStoryMission(m)}
-                            className={`rounded-xl px-3 py-1.5 text-xs font-black ${
-                              isDailyLimitReached
+                            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-black transition ${
+                              !isUnlocked
+                                ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                                : isDailyLimitReached
                                 ? "bg-slate-200 text-slate-400"
-                                : "bg-amber-400 text-slate-950"
+                                : isDone
+                                ? "bg-emerald-100 text-emerald-900 active:scale-95"
+                                : "bg-amber-400 text-slate-950 shadow-2xs active:scale-95"
                             }`}
                           >
-                            {isDailyLimitReached ? "پایان سهمیه" : "شروع"}
+                            {!isUnlocked
+                              ? "🔒 قفل"
+                              : isDailyLimitReached
+                              ? "پایان سهمیه"
+                              : isDone
+                              ? "تکرار"
+                              : "شروع ◄"}
                           </button>
                         </div>
                       );
@@ -1967,13 +2356,13 @@ export default function SafiranPage() {
                     ? "توشه تلاوت داری! از تب «شهر» سنگرهای ایمانت رو قوی‌تر کن."
                     : "روزانه ۳۰ دقیقه فرصت داری؛ ۴ باور قرآنی رو بچین و بازی رو شروع کن!"
                 }
-                actionLabel={utopiaGems >= 30 ? "تقویت شهر ◄" : "شروع بازی ◄"}
+                actionLabel={utopiaGems >= 30 ? "تقویت شهر ◄" : `شروع مرحله ${PERSIAN_DIGITS(nextUnlockedMission.id)} ◄`}
                 onAction={() => {
                   if (utopiaGems >= 30) {
                     setActiveTab("utopia");
                     setHubSageMinimized(true);
                   } else {
-                    startEndlessBattle("endless");
+                    startStoryMission(nextUnlockedMission);
                   }
                 }}
               />
@@ -2079,13 +2468,52 @@ export default function SafiranPage() {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setPhase("hub")}
-                className="w-full rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
-              >
-                {"برگشت به لابی"}
-              </button>
+              {(() => {
+                const nextStage = SAFIRAN_MISSIONS.find((m) => m.id === activeMission.id + 1);
+                if (!nextStage) {
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("story");
+                        setPhase("hub");
+                      }}
+                      className="w-full rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+                    >
+                      {"🎉 پایان تمام مراحل • برگشت به لابی"}
+                    </button>
+                  );
+                }
+                return (
+                  <div className="space-y-2 pt-1">
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-center text-[11px] font-black text-amber-900">
+                      {`🔓 مرحله ${PERSIAN_DIGITS(nextStage.id)} («${nextStage.title}») باز شد!`}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={isDailyLimitReached}
+                        onClick={() => startStoryMission(nextStage)}
+                        className="rounded-2xl bg-emerald-500 py-3 text-xs font-black text-white shadow active:scale-95 disabled:opacity-50"
+                      >
+                        {isDailyLimitReached
+                          ? "پایان سهمیه امروز"
+                          : `مرحله بعد (${PERSIAN_DIGITS(nextStage.id)}) ◄`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab("story");
+                          setPhase("hub");
+                        }}
+                        className="rounded-2xl bg-amber-400 py-3 text-xs font-black text-slate-950"
+                      >
+                        {"فهرست مراحل"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
