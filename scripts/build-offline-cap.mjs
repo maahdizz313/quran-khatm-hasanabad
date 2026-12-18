@@ -145,8 +145,6 @@ const backupDir = path.join(root, ".offline-export-backup");
 function moveCrossSafe(src, dst) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   for (let i = 0; i < 5; i++) {
-    let hadPublicIcon192 = true;
-let hadPublicIcon512 = true;
 try {
       fs.renameSync(src, dst);
       return;
@@ -210,6 +208,8 @@ const serverItems = [
   "next.config.js",
 ];
 
+let hadPublicIcon192 = true;
+let hadPublicIcon512 = true;
 try {
   for (const item of serverItems) moveToBackup(item);
 

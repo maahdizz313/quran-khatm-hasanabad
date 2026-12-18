@@ -6,6 +6,7 @@ import { isStandaloneOrNativeApp } from "@/lib/native-env";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import NooraLogo from "@/components/NooraLogo";
+import AppNotificationSettings from "@/components/AppNotificationSettings";
 
 type StatsResponse = {
   khatmNumber?: number;
@@ -249,6 +250,7 @@ function PulsingQuranRahle() {
 }
 
 export default function HomePage() {
+  const [showNotifSettings, setShowNotifSettings] = useState(false);
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [scrollY, setScrollY] = useState<number>(0);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -400,6 +402,23 @@ export default function HomePage() {
             </button>
           </div>
         </header>
+
+        {/* Quick access to top calendar bar settings & test */}
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-[#0B1D2E]/85 px-3 py-2 shadow-sm backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+            <span className="truncate text-[11px] font-bold text-slate-200">
+              {"نوار تقویم و اوقات شرعی بالای گوشی"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNotifSettings(true)}
+            className="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-black text-amber-500 transition hover:bg-amber-500/25 active:scale-95"
+          >
+            {"تنظیمات و تست"}
+          </button>
+        </div>
 
         {/* نوار دکمه خروج در نمای دسکتاپ */}
         <div className="hidden lg:flex items-center justify-end">
@@ -632,6 +651,23 @@ export default function HomePage() {
                 بازگشت به سامانه نورا
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {showNotifSettings && (
+        <div
+          dir="rtl"
+          onClick={() => setShowNotifSettings(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl"
+          >
+            <AppNotificationSettings
+              embedded
+              onClose={() => setShowNotifSettings(false)}
+            />
           </div>
         </div>
       )}
