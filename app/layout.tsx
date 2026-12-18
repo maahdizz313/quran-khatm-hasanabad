@@ -1,4 +1,5 @@
 import OfflineApiBridge from "@/components/OfflineApiBridge";
+import NooraSplashIntro from "@/components/NooraSplashIntro";
 import AndroidBackHandler from "@/components/AndroidBackHandler";
 import AppDownloadBanner from "@/components/AppDownloadBanner";
 import DesktopNav from "@/components/DesktopNav";
@@ -104,8 +105,15 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}}catch(e){}",
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-500 selection:text-white">
+        <NooraSplashIntro />
         <OfflineApiBridge />
         <AndroidBackHandler />
         <AppDownloadBanner />

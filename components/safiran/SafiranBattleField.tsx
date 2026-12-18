@@ -131,6 +131,10 @@ type NoorOrb3D = {
 const PERSIAN_DIGITS = (value: number | string) =>
   String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
+const roundToFive = (val: number) => Math.max(5, Math.round(val / 5) * 5);
+const getDefenderUpgradeCost = (baseCost: number, currentLevel: number) =>
+  roundToFive(baseCost * 0.85 * currentLevel);
+
 const DEFENDER_CATALOG: Record<
   DefenderType,
   {
@@ -1697,7 +1701,7 @@ export default function SafiranBattleField({
               s.defeatedCount += 1;
               const pts = target.kind === "boss" ? 400 : 50;
               s.score += pts;
-              s.energy = Math.min(650, s.energy + Math.round((target.kind === "boss" ? 60 : 12) * modifiersRef.current.sunGainMult));
+              s.energy = Math.min(650, s.energy + roundToFive((target.kind === "boss" ? 60 : 12) * modifiersRef.current.sunGainMult));
               s.ultimateCharge = Math.min(100, s.ultimateCharge + (target.kind === "boss" ? 35 : 12));
               spawn3DBurst(pctToWorldX(target.x), 0.5, laneToWorldZ(target.lane), 0xfb7185, 16);
               safiranAudio.play("boom");
@@ -2139,7 +2143,7 @@ export default function SafiranBattleField({
     const existing = s.defenders.find((d) => d.lane === lane && d.col === col);
     if (existing) {
       if (existing.type === cardType && existing.level < 3 && cardType !== "isar") {
-        const upgradeCost = Math.round(DEFENDER_CATALOG[existing.type].cost * 0.85 * existing.level);
+        const upgradeCost = getDefenderUpgradeCost(DEFENDER_CATALOG[existing.type].cost, existing.level);
         if (s.energy >= upgradeCost) {
           s.energy -= upgradeCost;
           existing.level += 1;
@@ -2300,7 +2304,7 @@ export default function SafiranBattleField({
       const idx = s.defenders.findIndex((d) => d.lane === tile.lane && d.col === tile.col);
       if (idx !== -1) {
         const existing = s.defenders[idx];
-        const refund = Math.round(DEFENDER_CATALOG[existing.type].cost * 0.7 * existing.level);
+        const refund = Math.max(5, Math.round((DEFENDER_CATALOG[existing.type].cost * 0.7 * existing.level) / 5) * 5);
         if (existing.mesh) ctx3d.scene.remove(existing.mesh);
         s.defenders.splice(idx, 1);
         s.energy = Math.min(450, s.energy + refund);
@@ -2320,7 +2324,7 @@ export default function SafiranBattleField({
         return;
       }
 
-      const upgradeCost = Math.round(spec.cost * 0.85 * existingAtTile.level);
+      const upgradeCost = getDefenderUpgradeCost(spec.cost, existingAtTile.level);
       if (s.energy < upgradeCost) {
         showUpgradeHint(
           `✨ برای ارتقای ${spec.name} به سطح ${PERSIAN_DIGITS(existingAtTile.level + 1)} به ${PERSIAN_DIGITS(upgradeCost)} انرژی نیاز داری`,

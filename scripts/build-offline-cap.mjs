@@ -145,7 +145,9 @@ const backupDir = path.join(root, ".offline-export-backup");
 function moveCrossSafe(src, dst) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   for (let i = 0; i < 5; i++) {
-    try {
+    let hadPublicIcon192 = true;
+let hadPublicIcon512 = true;
+try {
       fs.renameSync(src, dst);
       return;
     } catch (err) {
@@ -211,10 +213,12 @@ const serverItems = [
 try {
   for (const item of serverItems) moveToBackup(item);
 
+  hadPublicIcon192 = fs.existsSync(path.join(root, "public", "icon-192.png"));
+  hadPublicIcon512 = fs.existsSync(path.join(root, "public", "icon-512.png"));
   const fallbackIcon = path.join(root, "android", "app", "src", "main", "res", "mipmap-xxxhdpi", "ic_launcher.png");
   if (fs.existsSync(fallbackIcon)) {
-    fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-192.png"));
-    fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-512.png"));
+    if (!hadPublicIcon192) fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-192.png"));
+    if (!hadPublicIcon512) fs.copyFileSync(fallbackIcon, path.join(root, "public", "icon-512.png"));
   }
 
   fs.writeFileSync(
@@ -281,8 +285,8 @@ export default nextConfig;
   console.log("Offline bundle with full Tailwind CSS copied successfully!");
 } finally {
   fs.rmSync(path.join(root, "next.config.mjs"), { force: true });
-  fs.rmSync(path.join(root, "public", "icon-192.png"), { force: true });
-  fs.rmSync(path.join(root, "public", "icon-512.png"), { force: true });
+  if (!hadPublicIcon192) fs.rmSync(path.join(root, "public", "icon-192.png"), { force: true });
+  if (!hadPublicIcon512) fs.rmSync(path.join(root, "public", "icon-512.png"), { force: true });
   for (const item of serverItems) restoreFromBackup(item);
   fs.rmSync(backupDir, { recursive: true, force: true });
 }

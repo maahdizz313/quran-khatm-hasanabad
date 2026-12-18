@@ -2,17 +2,61 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/notif_card_bg"
+    android:layoutDirection="ltr"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingLeft="10dp"
-    android:paddingTop="7dp"
-    android:paddingRight="10dp"
-    android:paddingBottom="7dp">
+    android:paddingLeft="2dp"
+    android:paddingTop="2dp"
+    android:paddingRight="2dp"
+    android:paddingBottom="2dp">
 
+    <!-- Far Left: Compact Next Prayer Pill -->
+    <LinearLayout
+        android:id="@+id/ll_collapsed_next_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/notif_next_pill_bg"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingLeft="8dp"
+        android:paddingTop="4dp"
+        android:paddingRight="8dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tv_collapsed_next_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:text="اذان مغرب"
+            android:textColor="@color/notif_accent_emerald"
+            android:textDirection="rtl"
+            android:textSize="9sp" />
+
+        <TextView
+            android:id="@+id/tv_collapsed_next_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:text="۱۷:۰۴"
+            android:textColor="@color/notif_text_primary"
+            android:textDirection="ltr"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Middle: Solar Date + Secondary Line (Hijri/Gregorian or Occasion) -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
         android:layout_marginRight="9dp"
         android:layout_weight="1"
         android:gravity="right"
@@ -23,12 +67,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:gravity="right"
             android:maxLines="1"
             android:singleLine="true"
-            android:text="شنبه ۲۲ آذر ۱۴۰۵  •  ۲ رجب ۱۴۴۸"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:text="جمعه، ۲۷ آذر ۱۴۰۵"
+            android:textColor="@color/notif_text_primary"
+            android:textDirection="rtl"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -40,27 +86,60 @@
             android:gravity="right"
             android:maxLines="1"
             android:singleLine="true"
-            android:text="صبح ۰۵:۳۴  |  ظهر ۱۲:۰۰  |  مغرب ۱۷:۰۴"
-            android:textColor="#FDE68A"
-            android:textSize="11sp" />
+            android:text="۷ رجب ۱۴۴۸  •  18 Dec"
+            android:textColor="@color/notif_text_secondary"
+            android:textDirection="rtl"
+            android:textSize="10.5sp" />
     </LinearLayout>
 
+    <!-- Far Right: Mini Tear-off Persian Desk Calendar Leaf -->
     <LinearLayout
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:background="@drawable/notif_day_badge_bg"
-        android:gravity="center"
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tv_collapsed_day_num"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <LinearLayout
+            android:id="@+id/ll_collapsed_badge_header"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:background="@drawable/notif_badge_top_emerald"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="۲۲"
-            android:textColor="#090215"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_collapsed_month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="آذر"
+                android:textColor="#FFFFFF"
+                android:textDirection="rtl"
+                android:textSize="8.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:background="@drawable/notif_day_badge_bg"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_collapsed_day_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="۲۷"
+                android:textColor="@color/notif_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

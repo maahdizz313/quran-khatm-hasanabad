@@ -2,47 +2,67 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/notif_card_bg"
+    android:layoutDirection="ltr"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingLeft="2dp"
+    android:paddingTop="1dp"
+    android:paddingRight="2dp"
+    android:paddingBottom="1dp">
 
-    <!-- ردیف اول: تاریخ شمسی، قمری و میلادی -->
+    <!-- Row 1: Next Prayer Chip | Solar + Hijri + Gregorian | Calendar Leaf Badge -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- Far Left: Upcoming Prayer Pill -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="left"
-            android:orientation="vertical">
+            android:background="@drawable/notif_next_pill_bg"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingLeft="9dp"
+            android:paddingTop="4dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="4dp">
 
             <TextView
-                android:id="@+id/tv_hijri_date"
+                android:id="@+id/tv_next_prayer_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="۲ رجب ۱۴۴۸ هـ.ق"
-                android:textColor="#FDE68A"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="اذان بعدی"
+                android:textColor="@color/notif_accent_emerald"
+                android:textDirection="rtl"
+                android:textSize="8.5sp" />
+
+            <TextView
+                android:id="@+id/tv_next_prayer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="مغرب ۱۷:۰۴"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="rtl"
                 android:textSize="11sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_gregorian_date"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="12 Dec 2026"
-                android:textColor="#DDD6FE"
-                android:textSize="10sp" />
         </LinearLayout>
 
+        <!-- Center (right-aligned): Triple Calendar Info -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
-            android:layout_marginRight="9dp"
+            android:layout_marginRight="10dp"
             android:layout_weight="1"
             android:gravity="right"
             android:orientation="vertical">
@@ -51,86 +71,183 @@
                 android:id="@+id/tv_solar_date"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="right"
                 android:maxLines="1"
                 android:singleLine="true"
-                android:text="شنبه ۲۲ آذر ۱۴۰۵"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:text="جمعه، ۲۷ آذر ۱۴۰۵"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="rtl"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tv_next_prayer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:gravity="right"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:text="اذان مغرب ۱۷:۰۴"
-                android:textColor="#6EE7B7"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/notif_day_badge_bg"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tv_expanded_day_num"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_gregorian_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="18 Dec 2026"
+                    android:textColor="@color/notif_text_muted"
+                    android:textDirection="ltr"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_marginRight="5dp"
+                    android:text="•"
+                    android:textColor="@color/notif_text_muted"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/tv_hijri_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="۷ رجب ۱۴۴۸ هـ.ق"
+                    android:textColor="@color/notif_accent_gold"
+                    android:textDirection="rtl"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Far Right: Large Tear-off Persian Desk Calendar Leaf -->
+        <LinearLayout
+            android:layout_width="46dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/ll_expanded_badge_header"
+                android:layout_width="match_parent"
+                android:layout_height="15dp"
+                android:background="@drawable/notif_badge_top_emerald"
                 android:gravity="center"
-                android:includeFontPadding="false"
-                android:text="۲۲"
-                android:textColor="#090215"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_expanded_month"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="آذر"
+                    android:textColor="#FFFFFF"
+                    android:textDirection="rtl"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="31dp"
+                android:background="@drawable/notif_day_badge_bg"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_expanded_day_num"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="۲۷"
+                    android:textColor="@color/notif_text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ردیف دوم: مناسبت روز -->
+    <!-- Subtle Hairline Divider (TextView is @RemoteView-safe, unlike plain View) -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="@color/notif_divider" />
+
+    <!-- Row 2: Themed Occasion Banner with Crisp Vector Emblem -->
     <LinearLayout
+        android:id="@+id/ll_occasion_box"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
         android:background="@drawable/notif_occasion_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
+        android:paddingLeft="9dp"
         android:paddingTop="5dp"
-        android:paddingRight="8dp"
+        android:paddingRight="9dp"
         android:paddingBottom="5dp">
 
         <TextView
             android:id="@+id/tv_occasion"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginRight="7dp"
+            android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:gravity="right"
             android:maxLines="2"
-            android:text="🌷 یادمان ۱۴ شهید والامقام حسن‌آباد خالصه"
-            android:textColor="#ECFDF5"
+            android:text="یادمان ۱۴ شهید والامقام حسن‌آباد خالصه"
+            android:textColor="@color/notif_occ_emerald_text"
+            android:textDirection="rtl"
             android:textSize="11sp"
             android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/iv_occasion_icon"
+            android:layout_width="17dp"
+            android:layout_height="17dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_notif_tulip" />
     </LinearLayout>
 
-    <!-- ردیف سوم: اوقات شرعی مهم -->
+    <!-- Row 3: Section Label -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="3dp"
+        android:gravity="right"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:text="اوقات شرعی امروز  •  افق حسن‌آباد خالصه"
+        android:textColor="@color/notif_text_muted"
+        android:textDirection="rtl"
+        android:textSize="9sp" />
+
+    <!-- Row 4: 4-Column Prayer Times (Right -> Left: صبح | طلوع | ظهر | مغرب) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
         android:orientation="horizontal">
 
-        <!-- اذان مغرب (چپ) -->
+        <!-- مغرب (Far Left) -->
         <LinearLayout
+            android:id="@+id/ll_prayer_maghrib"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginRight="4dp"
+            android:layout_marginRight="2.5dp"
             android:layout_weight="1"
             android:background="@drawable/notif_pill_bg"
             android:gravity="center"
@@ -139,25 +256,35 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_maghrib_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اذان مغرب"
-                android:textColor="#FDE68A"
-                android:textSize="10sp" />
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="مغرب"
+                android:textColor="@color/notif_text_muted"
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/tv_maghrib_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="۱۷:۰۴"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="ltr"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- اذان ظهر (وسط) -->
+        <!-- ظهر -->
         <LinearLayout
+            android:id="@+id/ll_prayer_dhuhr"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginLeft="2dp"
@@ -170,28 +297,39 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_dhuhr_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اذان ظهر"
-                android:textColor="#FDE68A"
-                android:textSize="10sp" />
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="ظهر"
+                android:textColor="@color/notif_text_muted"
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/tv_dhuhr_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="۱۲:۰۰"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="ltr"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- اذان صبح (راست) -->
+        <!-- طلوع -->
         <LinearLayout
+            android:id="@+id/ll_prayer_sunrise"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:layout_weight="1"
             android:background="@drawable/notif_pill_bg"
             android:gravity="center"
@@ -200,21 +338,184 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_sunrise_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اذان صبح"
-                android:textColor="#FDE68A"
-                android:textSize="10sp" />
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="طلوع"
+                android:textColor="@color/notif_text_muted"
+                android:textSize="9.5sp" />
+
+            <TextView
+                android:id="@+id/tv_sunrise_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="۰۷:۱۰"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="ltr"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- صبح (Far Right) -->
+        <LinearLayout
+            android:id="@+id/ll_prayer_fajr"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2.5dp"
+            android:layout_weight="1"
+            android:background="@drawable/notif_pill_bg"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_fajr_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="صبح"
+                android:textColor="@color/notif_text_muted"
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/tv_fajr_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="۰۵:۳۴"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/notif_text_primary"
+                android:textDirection="ltr"
                 android:textSize="12sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Row 5: Quick Action Shortcut Chips (Right -> Left: تلاوت قرآن | اوقات شرعی | یادمان شهدا) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <!-- یادمان شهدا -->
+        <LinearLayout
+            android:id="@+id/btn_action_shohada"
+            android:layout_width="0dp"
+            android:layout_height="27dp"
+            android:layout_marginRight="2.5dp"
+            android:layout_weight="1"
+            android:background="@drawable/notif_action_bg"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="یادمان شهدا"
+                android:textColor="@color/notif_action_text"
+                android:textDirection="rtl"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_notif_tulip" />
+        </LinearLayout>
+
+        <!-- اوقات شرعی -->
+        <LinearLayout
+            android:id="@+id/btn_action_awqat"
+            android:layout_width="0dp"
+            android:layout_height="27dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/notif_action_bg"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="اوقات شرعی"
+                android:textColor="@color/notif_action_text"
+                android:textDirection="rtl"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_notif_clock" />
+        </LinearLayout>
+
+        <!-- تلاوت قرآن -->
+        <LinearLayout
+            android:id="@+id/btn_action_quran"
+            android:layout_width="0dp"
+            android:layout_height="27dp"
+            android:layout_marginLeft="2.5dp"
+            android:layout_weight="1"
+            android:background="@drawable/notif_action_bg"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="تلاوت قرآن"
+                android:textColor="@color/notif_action_text"
+                android:textDirection="rtl"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_notif_quran" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

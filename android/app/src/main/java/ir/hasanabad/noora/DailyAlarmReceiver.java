@@ -17,6 +17,7 @@ import java.util.Calendar;
 public class DailyAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_MIDNIGHT_REFRESH = "ir.hasanabad.noora.ACTION_MIDNIGHT_REFRESH";
     public static final String ACTION_PERIODIC_REFRESH = "ir.hasanabad.noora.ACTION_PERIODIC_REFRESH";
+    public static final String ACTION_NEXT_PRAYER_REFRESH = "ir.hasanabad.noora.ACTION_NEXT_PRAYER_REFRESH";
     public static final String ACTION_DAILY_REMINDER = "ir.hasanabad.noora.ACTION_DAILY_REMINDER";
     public static final String CHANNEL_REMINDER_ID = "noora_daily_reminder_channel";
     public static final String KEY_REMINDER_ENABLED = "daily_reminder_enabled";
@@ -29,6 +30,8 @@ public class DailyAlarmReceiver extends BroadcastReceiver {
         if (ACTION_MIDNIGHT_REFRESH.equals(action) || ACTION_PERIODIC_REFRESH.equals(action) || Intent.ACTION_DATE_CHANGED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)) {
             startCalendarServiceSafely(context);
             scheduleMidnightRefresh(context);
+        } else if (ACTION_NEXT_PRAYER_REFRESH.equals(action)) {
+            refreshCalendarNotificationSilently(context);
         } else if (ACTION_DAILY_REMINDER.equals(action)) {
             showDailyReminderNotification(context);
             scheduleDailyReminder(context);
@@ -46,6 +49,37 @@ public class DailyAlarmReceiver extends BroadcastReceiver {
         } else {
             context.startService(svc);
         }
+    }
+
+    public static void refreshCalendarNotificationSilently(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(CalendarStatusBarService.PREFS_NAME, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean(CalendarStatusBarService.KEY_CALENDAR_ENABLED, true)) {
+            return;
+        }
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                CalendarStatusBarService.createCalendarChannel(context);
+                nm.notify(
+                    CalendarStatusBarService.NOTIF_ID_CALENDAR,
+                    CalendarStatusBarService.buildCalendarNotification(context)
+                );
+            }
+        } catch (Exception ignored) {}
+    }
+
+    public static void scheduleNextPrayerRefresh(Context context, long triggerAtMillis) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+
+        Intent i = new Intent(context, DailyAlarmReceiver.class);
+        i.setAction(ACTION_NEXT_PRAYER_REFRESH);
+        PendingIntent pi = PendingIntent.getBroadcast(
+            context, 205, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        long safeTrigger = Math.max(System.currentTimeMillis() + 60_000L, triggerAtMillis);
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi);
     }
 
     public static void scheduleMidnightRefresh(Context context) {

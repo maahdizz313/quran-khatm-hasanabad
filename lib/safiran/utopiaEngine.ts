@@ -202,7 +202,7 @@ export const WAVE_BOONS_POOL: WaveBoon[] = [
 ];
 
 export function getBuildingUpgradeCost(b: UtopiaBuilding, currentLevel: number): number {
-  return Math.round(b.baseCost * Math.pow(1.42, currentLevel));
+  return Math.max(5, Math.round((b.baseCost * Math.pow(1.42, currentLevel)) / 5) * 5);
 }
 
 export function computeCityModifiers(levels: Record<string, number>): RunModifiers {

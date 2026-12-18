@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -20,6 +21,7 @@ import android.widget.RemoteViews;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 
 import java.util.Calendar;
@@ -159,6 +161,43 @@ public class CalendarStatusBarService extends Service {
         HIJRI_OCCASIONS.put("12-24", "روز مباهله پیامبر اکرم (ص)");
     }
 
+    private static class PrayerInfo {
+        final String fajrStr;
+        final String sunriseStr;
+        final String dhuhrStr;
+        final String maghribStr;
+        final String activeKey; // "fajr" | "dhuhr" | "maghrib"
+        final String nextHeaderLabel;
+        final String nextShortName;
+        final String nextCollapsedLabel;
+        final String nextTimeStr;
+        final long nextTriggerMillis;
+
+        PrayerInfo(
+            String fajrStr,
+            String sunriseStr,
+            String dhuhrStr,
+            String maghribStr,
+            String activeKey,
+            String nextHeaderLabel,
+            String nextShortName,
+            String nextCollapsedLabel,
+            String nextTimeStr,
+            long nextTriggerMillis
+        ) {
+            this.fajrStr = fajrStr;
+            this.sunriseStr = sunriseStr;
+            this.dhuhrStr = dhuhrStr;
+            this.maghribStr = maghribStr;
+            this.activeKey = activeKey;
+            this.nextHeaderLabel = nextHeaderLabel;
+            this.nextShortName = nextShortName;
+            this.nextCollapsedLabel = nextCollapsedLabel;
+            this.nextTimeStr = nextTimeStr;
+            this.nextTriggerMillis = nextTriggerMillis;
+        }
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
@@ -170,7 +209,9 @@ public class CalendarStatusBarService extends Service {
         }
 
         createCalendarChannel(this);
-        Notification notification = buildCalendarNotification(this);
+        Calendar now = Calendar.getInstance();
+        PrayerInfo prayers = calculatePrayerInfo(now);
+        Notification notification = buildCalendarNotificationInternal(this, now, prayers);
 
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTIF_ID_CALENDAR, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -178,7 +219,19 @@ public class CalendarStatusBarService extends Service {
             startForeground(NOTIF_ID_CALENDAR, notification);
         }
 
+        DailyAlarmReceiver.scheduleNextPrayerRefresh(this, prayers.nextTriggerMillis);
         return START_STICKY;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        if (!prefs.getBoolean(KEY_CALENDAR_ENABLED, true)) return;
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.notify(NOTIF_ID_CALENDAR, buildCalendarNotification(this));
+        }
     }
 
     public static void createCalendarChannel(Context context) {
@@ -200,7 +253,17 @@ public class CalendarStatusBarService extends Service {
     }
 
     public static Notification buildCalendarNotification(Context context) {
-        Calendar cal = Calendar.getInstance();
+        Calendar now = Calendar.getInstance();
+        PrayerInfo prayers = calculatePrayerInfo(now);
+        DailyAlarmReceiver.scheduleNextPrayerRefresh(context, prayers.nextTriggerMillis);
+        return buildCalendarNotificationInternal(context, now, prayers);
+    }
+
+    private static Notification buildCalendarNotificationInternal(
+        Context context,
+        Calendar cal,
+        PrayerInfo prayers
+    ) {
         int gy = cal.get(Calendar.YEAR);
         int gm = cal.get(Calendar.MONTH) + 1;
         int gd = cal.get(Calendar.DAY_OF_MONTH);
@@ -216,7 +279,7 @@ public class CalendarStatusBarService extends Service {
         String yearPersian = toPersianDigits(String.valueOf(jy));
         String weekdayName = (dow >= 1 && dow <= 7) ? PERSIAN_WEEKDAYS[dow] : "";
         String solarMonthName = (jm >= 1 && jm <= 12) ? PERSIAN_MONTHS[jm] : "";
-        String solarFull = weekdayName + " " + dayPersian + " " + solarMonthName + " " + yearPersian;
+        String solarFull = weekdayName + "، " + dayPersian + " " + solarMonthName + " " + yearPersian;
 
         // 2. Lunar Hijri (قمری)
         int[] hDate = gregorianToHijri(gy, gm, gd);
@@ -229,9 +292,10 @@ public class CalendarStatusBarService extends Service {
 
         // 3. Gregorian (میلادی)
         String gregMonthName = (gm >= 1 && gm <= 12) ? GREGORIAN_MONTHS[gm] : "";
-        String gregorianFull = gd + " " + gregMonthName + " " + gy;
+        String gregorianShort = gd + " " + gregMonthName;
+        String gregorianFull = gregorianShort + " " + gy;
 
-        // 4. Today's Occasion (مناسبت روز - بدون متن کلیشه‌ای)
+        // 4. Today's Occasion & Theme Classification (no raw emojis)
         String solarKey = String.format("%02d-%02d", jm, jd);
         String hijriKey = String.format("%02d-%02d", hm, hd);
 
@@ -240,63 +304,103 @@ public class CalendarStatusBarService extends Service {
         String persianOccasion = PERSIAN_OCCASIONS.get(solarKey);
 
         String occasionText;
+        String theme; // "martyr" | "amber" | "emerald"
         boolean hasSpecialOccasion = true;
+
         if (martyrOccasion != null) {
-            occasionText = "🌷 " + martyrOccasion;
+            occasionText = martyrOccasion;
+            theme = "martyr";
         } else if (hijriOccasion != null && persianOccasion != null) {
-            occasionText = "🕌 " + hijriOccasion + " • " + persianOccasion;
+            occasionText = hijriOccasion + " • " + persianOccasion;
+            theme = isMourningText(occasionText) ? "martyr" : "emerald";
         } else if (hijriOccasion != null) {
-            occasionText = "🕌 " + hijriOccasion;
+            occasionText = hijriOccasion;
+            theme = isMourningText(hijriOccasion) ? "martyr" : "emerald";
         } else if (persianOccasion != null) {
-            occasionText = "📅 " + persianOccasion;
+            occasionText = persianOccasion;
+            theme = isMourningText(persianOccasion) ? "martyr" : "amber";
         } else {
             hasSpecialOccasion = false;
             if (dow == Calendar.FRIDAY) {
-                occasionText = "🤲 روز جمعه • اللهم عجل لولیک الفرج";
+                occasionText = "روز جمعه • اللهم عجل لولیک الفرج";
+                theme = "amber";
             } else if (dow == Calendar.THURSDAY) {
-                occasionText = "🕯️ شب جمعه • یادمان ۱۴ شهید حسن‌آباد خالصه";
+                occasionText = "شب جمعه • یادمان ۱۴ شهید حسن‌آباد خالصه";
+                theme = "martyr";
             } else {
-                occasionText = "🌷 یادمان ۱۴ شهید والامقام حسن‌آباد خالصه";
+                occasionText = "یادمان ۱۴ شهید والامقام حسن‌آباد خالصه";
+                theme = "emerald";
             }
         }
 
-        // 5. Important Prayer Times (اوقات شرعی مهم به افق حسن‌آباد خالصه / تهران)
-        String[] prayers = calculateImportantPrayers(cal);
-        String fajrStr = toPersianDigits(prayers[0]);
-        String dhuhrStr = toPersianDigits(prayers[1]);
-        String maghribStr = toPersianDigits(prayers[2]);
-        String nextPrayerStr = prayers[3] + " " + toPersianDigits(prayers[4]);
+        int badgeTopDrawable;
+        int occBoxDrawable;
+        int occIconDrawable;
+        int occTextColorRes;
+        if ("martyr".equals(theme)) {
+            badgeTopDrawable = R.drawable.notif_badge_top_martyr;
+            occBoxDrawable = R.drawable.notif_occasion_martyr_bg;
+            occIconDrawable = R.drawable.ic_notif_tulip;
+            occTextColorRes = R.color.notif_occ_martyr_text;
+        } else if ("amber".equals(theme)) {
+            badgeTopDrawable = R.drawable.notif_badge_top_amber;
+            occBoxDrawable = R.drawable.notif_occasion_amber_bg;
+            occIconDrawable = (persianOccasion != null) ? R.drawable.ic_notif_calendar : R.drawable.ic_notif_crescent;
+            occTextColorRes = R.color.notif_occ_amber_text;
+        } else {
+            badgeTopDrawable = R.drawable.notif_badge_top_emerald;
+            occBoxDrawable = R.drawable.notif_occasion_bg;
+            occIconDrawable = hasSpecialOccasion ? R.drawable.ic_notif_crescent : R.drawable.ic_notif_tulip;
+            occTextColorRes = R.color.notif_occ_emerald_text;
+        }
 
-        String collapsedDatesLine = solarFull + "  •  " + hijriShort;
         String collapsedSubLine = hasSpecialOccasion
             ? occasionText
-            : ("🕌 صبح " + fajrStr + " | ظهر " + dhuhrStr + " | مغرب " + maghribStr);
+            : (hijriShort + "  •  " + gregorianShort);
 
+        // --- Collapsed View ---
         RemoteViews collapsedView = new RemoteViews(context.getPackageName(), R.layout.notif_calendar_collapsed);
+        collapsedView.setInt(R.id.ll_collapsed_badge_header, "setBackgroundResource", badgeTopDrawable);
+        collapsedView.setTextViewText(R.id.tv_collapsed_month, solarMonthName);
         collapsedView.setTextViewText(R.id.tv_collapsed_day_num, dayPersian);
-        collapsedView.setTextViewText(R.id.tv_collapsed_dates, collapsedDatesLine);
+        collapsedView.setTextViewText(R.id.tv_collapsed_dates, solarFull);
         collapsedView.setTextViewText(R.id.tv_collapsed_sub, collapsedSubLine);
+        collapsedView.setTextViewText(R.id.tv_collapsed_next_label, prayers.nextCollapsedLabel);
+        collapsedView.setTextViewText(R.id.tv_collapsed_next_time, prayers.nextTimeStr);
 
+        // --- Expanded View ---
         RemoteViews expandedView = new RemoteViews(context.getPackageName(), R.layout.notif_calendar_expanded);
+        expandedView.setInt(R.id.ll_expanded_badge_header, "setBackgroundResource", badgeTopDrawable);
+        expandedView.setTextViewText(R.id.tv_expanded_month, solarMonthName);
         expandedView.setTextViewText(R.id.tv_expanded_day_num, dayPersian);
         expandedView.setTextViewText(R.id.tv_solar_date, solarFull);
         expandedView.setTextViewText(R.id.tv_hijri_date, hijriFull);
         expandedView.setTextViewText(R.id.tv_gregorian_date, gregorianFull);
-        expandedView.setTextViewText(R.id.tv_next_prayer, nextPrayerStr);
+        expandedView.setTextViewText(R.id.tv_next_prayer_label, prayers.nextHeaderLabel);
+        expandedView.setTextViewText(R.id.tv_next_prayer, prayers.nextShortName + " " + prayers.nextTimeStr);
+
+        expandedView.setInt(R.id.ll_occasion_box, "setBackgroundResource", occBoxDrawable);
+        expandedView.setImageViewResource(R.id.iv_occasion_icon, occIconDrawable);
         expandedView.setTextViewText(R.id.tv_occasion, occasionText);
-        expandedView.setTextViewText(R.id.tv_fajr_time, fajrStr);
-        expandedView.setTextViewText(R.id.tv_dhuhr_time, dhuhrStr);
-        expandedView.setTextViewText(R.id.tv_maghrib_time, maghribStr);
+        expandedView.setTextColor(R.id.tv_occasion, ContextCompat.getColor(context, occTextColorRes));
 
-        Intent openIntent = new Intent(context, MainActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-            context,
-            101,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        expandedView.setTextViewText(R.id.tv_fajr_time, prayers.fajrStr);
+        expandedView.setTextViewText(R.id.tv_sunrise_time, prayers.sunriseStr);
+        expandedView.setTextViewText(R.id.tv_dhuhr_time, prayers.dhuhrStr);
+        expandedView.setTextViewText(R.id.tv_maghrib_time, prayers.maghribStr);
 
+        // Highlight the active upcoming prayer pill
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_fajr, R.id.tv_fajr_label, R.id.tv_fajr_time, "fajr".equals(prayers.activeKey));
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_sunrise, R.id.tv_sunrise_label, R.id.tv_sunrise_time, false);
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_dhuhr, R.id.tv_dhuhr_label, R.id.tv_dhuhr_time, "dhuhr".equals(prayers.activeKey));
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_maghrib, R.id.tv_maghrib_label, R.id.tv_maghrib_time, "maghrib".equals(prayers.activeKey));
+
+        // Quick action PendingIntents
+        expandedView.setOnClickPendingIntent(R.id.btn_action_quran, buildRoutePendingIntent(context, 102, "/tilawat/"));
+        expandedView.setOnClickPendingIntent(R.id.btn_action_awqat, buildRoutePendingIntent(context, 103, "/awqat/"));
+        expandedView.setOnClickPendingIntent(R.id.btn_action_shohada, buildRoutePendingIntent(context, 104, "/shohada/"));
+
+        PendingIntent mainPendingIntent = buildRoutePendingIntent(context, 101, null);
         IconCompat dayIcon = createDayNumberIcon(dayPersian);
 
         return new NotificationCompat.Builder(context, CHANNEL_CALENDAR_ID)
@@ -311,11 +415,65 @@ public class CalendarStatusBarService extends Service {
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setContentIntent(pendingIntent)
+            .setContentIntent(mainPendingIntent)
             .build();
     }
 
-    private static String[] calculateImportantPrayers(Calendar now) {
+    private static boolean isMourningText(String text) {
+        return text.contains("شهادت")
+            || text.contains("رحلت")
+            || text.contains("وفات")
+            || text.contains("ضربت")
+            || text.contains("عاشورا")
+            || text.contains("تاسوعا")
+            || text.contains("اربعین");
+    }
+
+    private static void applyPrayerPillStyle(
+        Context context,
+        RemoteViews rv,
+        int boxId,
+        int labelId,
+        int timeId,
+        boolean active
+    ) {
+        rv.setInt(
+            boxId,
+            "setBackgroundResource",
+            active ? R.drawable.notif_prayer_active_bg : R.drawable.notif_pill_bg
+        );
+        rv.setTextColor(
+            labelId,
+            ContextCompat.getColor(
+                context,
+                active ? R.color.notif_accent_emerald : R.color.notif_text_muted
+            )
+        );
+        rv.setTextColor(
+            timeId,
+            ContextCompat.getColor(
+                context,
+                active ? R.color.notif_accent_emerald : R.color.notif_text_primary
+            )
+        );
+    }
+
+    private static PendingIntent buildRoutePendingIntent(Context context, int requestCode, @Nullable String route) {
+        Intent openIntent = new Intent(context, MainActivity.class);
+        openIntent.setAction("ir.hasanabad.noora.OPEN_ROUTE_" + requestCode);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (route != null) {
+            openIntent.putExtra("noora_route", route);
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private static PrayerInfo calculatePrayerInfo(Calendar now) {
         int year = now.get(Calendar.YEAR);
         int month = now.get(Calendar.MONTH) + 1;
         int day = now.get(Calendar.DAY_OF_MONTH);
@@ -327,33 +485,78 @@ public class CalendarStatusBarService extends Service {
         double[] spFajr = sunPosition(jd + 0.2);
         double fajr = fixHour(dhuhr - computeHourAngle(LAT_HASANABAD, spFajr[0], 17.7));
 
+        double[] spSunrise = sunPosition(jd + 0.28);
+        double sunrise = fixHour(dhuhr - computeHourAngle(LAT_HASANABAD, spSunrise[0], 0.833));
+
         double[] spMaghrib = sunPosition(jd + 0.78);
         double maghrib = fixHour(dhuhr + computeHourAngle(LAT_HASANABAD, spMaghrib[0], 4.5));
 
         double currentHours = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
-        String nextName;
-        double nextTime;
+
+        String activeKey;
+        String nextHeaderLabel;
+        String nextShortName;
+        String nextCollapsedLabel;
+        double nextHour;
+        boolean tomorrow = false;
+
         if (currentHours < fajr) {
-            nextName = "اذان صبح";
-            nextTime = fajr;
+            activeKey = "fajr";
+            nextHeaderLabel = "اذان بعدی";
+            nextShortName = "صبح";
+            nextCollapsedLabel = "اذان صبح";
+            nextHour = fajr;
         } else if (currentHours < dhuhr) {
-            nextName = "اذان ظهر";
-            nextTime = dhuhr;
+            activeKey = "dhuhr";
+            nextHeaderLabel = "اذان بعدی";
+            nextShortName = "ظهر";
+            nextCollapsedLabel = "اذان ظهر";
+            nextHour = dhuhr;
         } else if (currentHours < maghrib) {
-            nextName = "اذان مغرب";
-            nextTime = maghrib;
+            activeKey = "maghrib";
+            nextHeaderLabel = "اذان بعدی";
+            nextShortName = "مغرب";
+            nextCollapsedLabel = "اذان مغرب";
+            nextHour = maghrib;
         } else {
-            nextName = "اذان صبح فردا";
-            nextTime = fajr;
+            double[] spMidNext = sunPosition(jd + 1.5);
+            double dhuhrNext = fixHour(12.0 + TZ_IRAN - LNG_HASANABAD / 15.0 - spMidNext[1]);
+            double[] spFajrNext = sunPosition(jd + 1.2);
+            double fajrNext = fixHour(dhuhrNext - computeHourAngle(LAT_HASANABAD, spFajrNext[0], 17.7));
+            activeKey = "fajr";
+            nextHeaderLabel = "صبح فردا";
+            nextShortName = "اذان";
+            nextCollapsedLabel = "صبح فردا";
+            nextHour = fajrNext;
+            tomorrow = true;
         }
 
-        return new String[]{
-            formatHours(fajr),
-            formatHours(dhuhr),
-            formatHours(maghrib),
-            nextName,
-            formatHours(nextTime)
-        };
+        Calendar trigger = (Calendar) now.clone();
+        if (tomorrow) trigger.add(Calendar.DAY_OF_YEAR, 1);
+        int nextTotalMinutes = (int) Math.round(fixHour(nextHour) * 60.0);
+        trigger.set(Calendar.HOUR_OF_DAY, (nextTotalMinutes / 60) % 24);
+        trigger.set(Calendar.MINUTE, nextTotalMinutes % 60);
+        trigger.set(Calendar.SECOND, 0);
+        trigger.set(Calendar.MILLISECOND, 0);
+        trigger.add(Calendar.MINUTE, 1);
+
+        long triggerMs = trigger.getTimeInMillis();
+        if (triggerMs <= now.getTimeInMillis() + 60_000L) {
+            triggerMs = now.getTimeInMillis() + 60_000L;
+        }
+
+        return new PrayerInfo(
+            toPersianDigits(formatHours(fajr)),
+            toPersianDigits(formatHours(sunrise)),
+            toPersianDigits(formatHours(dhuhr)),
+            toPersianDigits(formatHours(maghrib)),
+            activeKey,
+            nextHeaderLabel,
+            nextShortName,
+            nextCollapsedLabel,
+            toPersianDigits(formatHours(nextHour)),
+            triggerMs
+        );
     }
 
     private static double julianDate(int year, int month, int day) {
@@ -420,9 +623,9 @@ public class CalendarStatusBarService extends Service {
 
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(Color.WHITE);
-        textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTextSize(persianDay.length() > 1 ? 58f : 66f);
+        textPaint.setTextSize(persianDay.length() > 1 ? 64f : 74f);
 
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         float x = size / 2f;

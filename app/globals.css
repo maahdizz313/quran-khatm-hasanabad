@@ -350,3 +350,119 @@ html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safira
 html[data-native-app="true"] .noora-hide-in-app {
   display: none !important;
 }
+
+/* === NOORA REHAL INTRO START === */
+html[data-noora-intro-done="1"] .noora-splash-overlay {
+  display: none !important;
+}
+
+.noora-splash-overlay {
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.noora-splash-exit {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+@keyframes nooraRehlRise {
+  0% { opacity: 0; transform: translateY(18px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nooraPageOpenLeft {
+  0% { opacity: 0; transform: scaleX(0.06) skewY(6deg); }
+  65% { opacity: 1; transform: scaleX(1.03) skewY(0deg); }
+  100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
+}
+
+@keyframes nooraPageOpenRight {
+  0% { opacity: 0; transform: scaleX(0.06) skewY(-6deg); }
+  65% { opacity: 1; transform: scaleX(1.03) skewY(0deg); }
+  100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
+}
+
+@keyframes nooraLinesIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes nooraStarAscend {
+  0% { opacity: 0; transform: translateY(20px) scale(0.35); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nooraHaloPulse {
+  0% { opacity: 0; transform: scale(0.65); }
+  45% { opacity: 0.65; }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+@keyframes nooraTitleReveal {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nooraShimmerBar {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.noora-rehl-rise {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: nooraRehlRise 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.noora-book-open-left {
+  transform-origin: 256px 250px;
+  animation: nooraPageOpenLeft 0.72s cubic-bezier(0.22, 1.15, 0.36, 1) 0.36s both;
+}
+
+.noora-book-open-right {
+  transform-origin: 256px 250px;
+  animation: nooraPageOpenRight 0.72s cubic-bezier(0.22, 1.15, 0.36, 1) 0.36s both;
+}
+
+.noora-verse-lines {
+  animation: nooraLinesIn 0.45s ease-out 0.88s both;
+}
+
+.noora-spine-fade {
+  animation: nooraLinesIn 0.4s ease-out 0.5s both;
+}
+
+.noora-star-ascend {
+  transform-origin: 256px 148px;
+  animation: nooraStarAscend 0.68s cubic-bezier(0.22, 1.2, 0.36, 1) 0.7s both;
+}
+
+.noora-halo-ring {
+  animation: nooraHaloPulse 1.6s ease-out 0.65s both;
+}
+
+.noora-title-reveal {
+  animation: nooraTitleReveal 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.96s both;
+}
+
+.noora-shimmer-bar {
+  animation: nooraShimmerBar 1.25s ease-in-out 0.9s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noora-rehl-rise,
+  .noora-book-open-left,
+  .noora-book-open-right,
+  .noora-verse-lines,
+  .noora-spine-fade,
+  .noora-star-ascend,
+  .noora-halo-ring,
+  .noora-title-reveal,
+  .noora-shimmer-bar {
+    animation: none !important;
+  }
+}
+/* === NOORA REHAL INTRO END === */

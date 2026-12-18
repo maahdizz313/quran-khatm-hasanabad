@@ -28,11 +28,15 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
+    // __NOORA_NOTIF_ROUTES__
+    private String pendingNooraRoute = null;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         applyNooraSystemUi();
+        extractNooraRoute(getIntent());
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
@@ -62,6 +66,12 @@ public class MainActivity extends BridgeActivity {
                         return false;
                     }
                     return super.shouldOverrideUrlLoading(view, request);
+                }
+            
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    navigateToPendingRoute(view);
                 }
             });
         }
@@ -204,5 +214,42 @@ public class MainActivity extends BridgeActivity {
             return insets;
         });
         ViewCompat.requestApplyInsets(webView);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        extractNooraRoute(intent);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            navigateToPendingRoute(this.bridge.getWebView());
+        }
+    }
+
+    private void extractNooraRoute(Intent intent) {
+        if (intent == null) return;
+        String route = intent.getStringExtra("noora_route");
+        if (route == null) return;
+        if (
+            "/tilawat/".equals(route)
+            || "/awqat/".equals(route)
+            || "/shohada/".equals(route)
+            || "/dua/".equals(route)
+            || "/khatm/".equals(route)
+            || "/".equals(route)
+        ) {
+            pendingNooraRoute = route;
+        }
+    }
+
+    private void navigateToPendingRoute(WebView view) {
+        if (view == null || pendingNooraRoute == null) return;
+        final String target = pendingNooraRoute;
+        pendingNooraRoute = null;
+        String js = "(function(){var t='" + target + "';"
+            + "var cur=(window.location.pathname||'').replace(/\\/+$/,'')||'/';"
+            + "var dst=t.replace(/\\/+$/,'')||'/';"
+            + "if(cur!==dst){window.location.href=window.location.origin+t;}})()";
+        view.post(() -> view.evaluateJavascript(js, null));
     }
 }

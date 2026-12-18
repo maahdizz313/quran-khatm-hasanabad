@@ -1341,64 +1341,50 @@ export default function SafiranPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 px-4 py-6 text-slate-800"
+        className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-sky-200 via-sky-50 to-emerald-50 px-4 py-6 text-slate-800"
       >
-        <div className="w-full max-w-md rounded-3xl border-2 border-white bg-white/95 p-5 shadow-2xl space-y-4">
+        <div className="w-full max-w-sm rounded-3xl border border-white/80 bg-white/95 p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <Link
               href="/"
-              className="rounded-xl bg-sky-100 px-3 py-1.5 text-xs font-black text-sky-900"
+              className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 transition hover:bg-slate-200"
             >
               → بازگشت
             </Link>
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-900">
-              🕌 حساب کاربری سفیران
+          </div>
+
+          <div className="text-center space-y-2">
+            <div className="mx-auto flex justify-center">
+              <SageAvatarSvg talking={false} size={64} />
+            </div>
+            <h1 className="text-lg font-black text-slate-900">سفیران عهد</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800">
+              <span>⏳</span>
+              <span>حداکثر ۳۰ دقیقه در روز</span>
             </span>
           </div>
 
-          <div className="text-center space-y-1">
-            <div className="mx-auto flex justify-center">
-              <SageAvatarSvg talking={true} size={86} />
-            </div>
-            <h1 className="text-lg font-black text-slate-900">
-              قرارگاه سفیران عهد
-            </h1>
-          </div>
-
-          {/* توضیح قانون بازی روزانه ۳۰ دقیقه در ابتدای ورود */}
-          <div className="rounded-2xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-right space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-black text-amber-950">
-              <span>⏳</span>
-              <span>قانون بازی روزانه: حداکثر ۳۰ دقیقه در روز</span>
-            </div>
-            <p className="text-[11px] font-bold leading-5 text-amber-900/90">
-              هر بازیکن یک حساب اختصاصی با نام کاربری و رمز عبور دارد؛ تمام مراحل، سکه‌ها و ارتقاهای شما ذخیره می‌شود و روزانه تا <strong>۳۰ دقیقه</strong> می‌توانید بازی کنید.
-            </p>
-          </div>
-
-
           {logoutNotice && (
-            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-center text-xs font-black text-emerald-900">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-800">
               {logoutNotice}
             </div>
           )}
 
-          {/* ورود سریع بدون ثبت‌نام (حالت مهمان) */}
-          <div className="rounded-2xl border-2 border-sky-200 bg-gradient-to-l from-sky-50 to-emerald-50 p-3 space-y-2">
-            <button
-              type="button"
-              onClick={handleEnterAsGuest}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-sky-500 to-cyan-600 py-3 text-xs sm:text-sm font-black text-white shadow-md transition active:scale-95"
-            >
-              <span>🎮</span>
-              <span>بازی بدون ثبت‌نام و ورود (حالت مهمان)</span>
-            </button>
-            <p className="text-center text-[10.5px] font-bold text-slate-600">
-              مراحل، سکه‌ها و ارتقاهای شما روی همین گوشی ذخیره می‌شود؛ هر زمان بخواهید می‌توانید وارد حساب شوید.
-            </p>
+          <button
+            type="button"
+            onClick={handleEnterAsGuest}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-sky-500 to-cyan-600 py-3 text-xs font-black text-white shadow-md transition active:scale-95"
+          >
+            <span>🎮</span>
+            <span>ورود مهمان</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-[11px] font-bold text-slate-400">یا</span>
+            <span className="h-px flex-1 bg-slate-200" />
           </div>
 
-          {/* تب انتخاب ساخت حساب جدید یا ورود */}
           <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
             <button
               type="button"
@@ -1406,13 +1392,13 @@ export default function SafiranPage() {
                 setAuthMode("register");
                 setAuthError("");
               }}
-              className={`rounded-xl py-2.5 text-xs font-black transition ${
+              className={`rounded-xl py-2 text-xs font-black transition ${
                 authMode === "register"
                   ? "bg-amber-400 text-slate-950 shadow-xs"
                   : "text-slate-600"
               }`}
             >
-              ✨ ساخت حساب جدید
+              ساخت حساب
             </button>
             <button
               type="button"
@@ -1420,91 +1406,82 @@ export default function SafiranPage() {
                 setAuthMode("login");
                 setAuthError("");
               }}
-              className={`rounded-xl py-2.5 text-xs font-black transition ${
+              className={`rounded-xl py-2 text-xs font-black transition ${
                 authMode === "login"
                   ? "bg-emerald-500 text-white shadow-xs"
                   : "text-slate-600"
               }`}
             >
-              🔑 ورود به حساب قبلی
+              ورود
             </button>
           </div>
 
-          <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-3">
+          <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-2.5">
             {authMode === "register" && (
-              <div>
-                <label className="mb-1 block text-xs font-black text-slate-800">
-                  نام و نام خانوادگی (فقط فارسی — برای جدول رتبه‌ها)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={regNameInput}
-                  onChange={(e) => setRegNameInput(e.target.value)}
-                  placeholder="مثلاً: امیرعلی محمدی"
-                  maxLength={40}
-                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="mb-1 block text-xs font-black text-slate-800">
-                نام کاربری در بازی (بدون فاصله)
-              </label>
               <input
                 type="text"
+                required
+                value={regNameInput}
+                onChange={(e) => setRegNameInput(e.target.value)}
+                placeholder="نام و نام خانوادگی (فارسی)"
+                aria-label="نام و نام خانوادگی"
+                maxLength={40}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+              />
+            )}
+
+            <input
+              type="text"
+              dir="ltr"
+              required
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={usernameInput}
+              onChange={(e) => setUsernameInput(e.target.value)}
+              placeholder="نام کاربری"
+              aria-label="نام کاربری"
+              maxLength={24}
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-left text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+            />
+
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
                 dir="ltr"
                 required
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                placeholder="مثلاً: amirali_313"
-                maxLength={24}
-                className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="رمز عبور"
+                aria-label="رمز عبور"
+                maxLength={64}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 pl-10 text-left text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
               />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-black text-slate-800">
-                رمز عبور (حداقل ۴ کاراکتر)
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  dir="ltr"
-                  required
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="••••••"
-                  maxLength={64}
-                  className="w-full rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3.5 py-2.5 pl-12 text-left text-sm font-black text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500 hover:text-slate-800"
-                >
-                  {showPassword ? "🙈" : "👁️"}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label="نمایش رمز عبور"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-800"
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
             </div>
 
             {authError && (
-              <div className="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-black leading-5 text-rose-800">
-                ⚠️ {authError}
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+                {authError}
               </div>
             )}
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 py-3.5 text-sm font-black text-white shadow-lg transition active:scale-95 disabled:opacity-60"
+              className="w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 py-3 text-sm font-black text-white shadow-md transition active:scale-95 disabled:opacity-60"
             >
               {authLoading
-                ? "در حال بررسی..."
+                ? "..."
                 : authMode === "register"
-                ? "ساخت حساب و شروع بازی ◄"
-                : "ورود به حساب و ادامه بازی ◄"}
+                ? "ثبت‌نام و شروع"
+                : "ورود"}
             </button>
           </form>
         </div>
