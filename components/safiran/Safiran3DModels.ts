@@ -1775,100 +1775,645 @@ export function buildTawbahArrow3DMesh(): THREE.Group {
 
 export function buildTentCitadel3DMesh(lanesCount: number): THREE.Group {
   const citadel = new THREE.Group();
+  citadel.name = "utopiaLivingCitadel";
 
-  // سکوی مرمرین و فیروزه‌ای پلکانی آرمان‌شهر
-  const baseGeo = new THREE.BoxGeometry(2.1, 0.22, lanesCount + 1.1);
-  const basePlat = new THREE.Mesh(baseGeo, jewelMat(0xf8fafc, 0xe0f2fe, 0.25));
-  basePlat.position.y = 0.11;
-  basePlat.add(goldenEdge(baseGeo, 0xfacc15, 0.9));
+  // سکوی مرمرین و فیروزه‌ای پلکانی آرمان‌شهر (لبه جلو دقیقاً روی -1.05 می‌ماند تا با تیرهای توبه تداخل نداشته باشد)
+  const baseGeo = new THREE.BoxGeometry(2.34, 0.22, lanesCount + 1.18);
+  const basePlat = new THREE.Mesh(baseGeo, jewelMat(0xf8fafc, 0xe0f2fe, 0.22));
+  basePlat.position.set(0.12, 0.11, 0);
+  basePlat.add(goldenEdge(baseGeo, 0xfacc15, 0.92));
   citadel.add(basePlat);
 
-  const midGeo = new THREE.BoxGeometry(1.55, 0.24, lanesCount + 0.45);
-  const midPlat = new THREE.Mesh(midGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.3));
-  midPlat.position.set(0.18, 0.32, 0);
-  midPlat.add(goldenEdge(midGeo, 0xfde047, 0.88));
-  citadel.add(midPlat);
-
-  // باغچه‌های سرسبز معلق در دو طرف دروازه شهر
-  for (const zGarden of [-(lanesCount * 0.36), lanesCount * 0.36]) {
-    const gardenGeo = new THREE.BoxGeometry(0.65, 0.12, 0.85);
-    const garden = new THREE.Mesh(gardenGeo, jewelMat(0x10b981, 0x34d399, 0.28));
-    garden.position.set(-0.22, 0.48, zGarden);
-    garden.add(goldenEdge(gardenGeo, 0xfef08a, 0.85));
-    citadel.add(garden);
+  // پله‌های ورودی مرمرین با لبه طلایی در جلوی دروازه
+  for (let st = 0; st < 2; st++) {
+    const stGeo = new THREE.BoxGeometry(0.16, 0.08 + st * 0.07, 1.38 - st * 0.16);
+    const step = new THREE.Mesh(stGeo, jewelMat(0xfefce8, 0xfde68a, 0.26));
+    step.position.set(-1.0 + st * 0.14, 0.04 + st * 0.035, 0);
+    step.add(goldenEdge(stGeo, 0xf59e0b, 0.85));
+    citadel.add(step);
   }
 
-  // طاق دروازه نورانی ورود به آرمان‌شهر
-  const archLeft = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.95, 0.22),
-    jewelMat(0xffffff, 0xfef9c3, 0.25)
-  );
-  archLeft.position.set(-0.45, 0.68, -0.42);
-  citadel.add(archLeft);
+  // طبقه دوم فیروزه‌ای با حاشیه آب‌نمای درخشان
+  const midGeo = new THREE.BoxGeometry(1.72, 0.24, lanesCount + 0.48);
+  const midPlat = new THREE.Mesh(midGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.28));
+  midPlat.position.set(0.28, 0.33, 0);
+  midPlat.add(goldenEdge(midGeo, 0xfde047, 0.9));
+  citadel.add(midPlat);
 
-  const archRight = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.95, 0.22),
-    jewelMat(0xffffff, 0xfef9c3, 0.25)
-  );
-  archRight.position.set(-0.45, 0.68, 0.42);
-  citadel.add(archRight);
+  // نوار آب‌نمای روشن روی سکو در دو طرف ورودی
+  const channelMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.78,
+  });
+  for (const side of [-1, 1]) {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, lanesCount * 0.32), channelMat);
+    ch.position.set(-0.58, 0.24, side * (lanesCount * 0.34));
+    citadel.add(ch);
+  }
 
-  const archCrownGeo = new THREE.BoxGeometry(0.34, 0.22, 1.12);
-  const archCrown = new THREE.Mesh(archCrownGeo, jewelMat(0xf59e0b, 0xfbbf24, 0.35));
-  archCrown.position.set(-0.45, 1.22, 0);
-  archCrown.add(goldenEdge(archCrownGeo, 0xfef08a, 0.95));
+  // باغچه‌های سرسبز معلق + فواره‌های فیروزه‌ای پویا + سروهای زنده در دو طرف دروازه
+  const foliageMats = [
+    jewelMat(0x059669, 0x34d399, 0.26),
+    jewelMat(0x10b981, 0x6ee7b7, 0.24),
+  ];
+  const flowerColors = [0xf472b6, 0xfbbf24, 0x38bdf8, 0xfb7185, 0xfef08a];
+
+  for (const [gIdx, side] of [-1, 1].entries()) {
+    const zGarden = side * (lanesCount * 0.36);
+
+    const gardenGeo = new THREE.BoxGeometry(0.76, 0.14, 0.98);
+    const garden = new THREE.Mesh(gardenGeo, jewelMat(0x10b981, 0x34d399, 0.28));
+    garden.position.set(-0.18, 0.5, zGarden);
+    garden.add(goldenEdge(gardenGeo, 0xfef08a, 0.88));
+    citadel.add(garden);
+
+    // حوض هشت‌ضلعی و فواره زنده
+    const basin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.28, 0.1, 8),
+      jewelMat(0xf8fafc, 0xbae6fd, 0.22)
+    );
+    basin.position.set(-0.18, 0.61, zGarden);
+    citadel.add(basin);
+
+    const basinWaterMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const basinWater = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 8), basinWaterMat);
+    basinWater.position.set(-0.18, 0.655, zGarden);
+    citadel.add(basinWater);
+
+    const jetGeo = new THREE.CylinderGeometry(0.018, 0.042, 0.32, 6);
+    const jetMat = new THREE.MeshBasicMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const jet = new THREE.Mesh(jetGeo, jetMat);
+    jet.position.set(-0.18, 0.8, zGarden);
+    jet.name = `citadelJet_${gIdx}`;
+    jet.userData = { phase: gIdx * 1.9, baseY: 0.8 };
+    citadel.add(jet);
+
+    for (let dp = 0; dp < 4; dp++) {
+      const dropMat = new THREE.MeshBasicMaterial({
+        color: dp % 2 === 0 ? 0xe0f2fe : 0x7dd3fc,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), dropMat);
+      drop.name = `citadelDrop_${gIdx}_${dp}`;
+      drop.userData = {
+        cx: -0.18,
+        cz: zGarden,
+        baseY: 0.66,
+        angle: (dp / 4) * Math.PI * 2 + gIdx * 0.7,
+        phase: dp * 0.25 + gIdx * 0.35,
+      };
+      citadel.add(drop);
+    }
+
+    // درخت سرو مینیاتوری زنده کنار باغچه
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(-0.42, 0.56, zGarden + side * 0.32);
+    treeGroup.name = `citadelTree_${gIdx}`;
+    treeGroup.userData = { phase: gIdx * 2.1 };
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.035, 0.16, 6),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })
+    );
+    trunk.position.y = 0.08;
+    treeGroup.add(trunk);
+    const crown1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 7), foliageMats[0]);
+    crown1.position.y = 0.28;
+    treeGroup.add(crown1);
+    const crown2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 7), foliageMats[1]);
+    crown2.position.y = 0.44;
+    treeGroup.add(crown2);
+    citadel.add(treeGroup);
+
+    // خوشه‌های گل رنگارنگ اطراف حوضچه
+    for (let fl = 0; fl < 4; fl++) {
+      const fAngle = fl * 1.55 + gIdx * 0.6;
+      const flower = new THREE.Mesh(
+        new THREE.SphereGeometry(0.038, 6, 6),
+        new THREE.MeshBasicMaterial({ color: flowerColors[(fl + gIdx) % flowerColors.length] })
+      );
+      flower.position.set(
+        -0.18 + Math.cos(fAngle) * 0.3,
+        0.59,
+        zGarden + Math.sin(fAngle) * 0.34
+      );
+      citadel.add(flower);
+    }
+  }
+
+  // طاق دروازه باشکوه ورود به آرمان‌شهر با ستون‌های طلایی و فانوس‌های معلق
+  for (const [aIdx, zSide] of [-0.46, 0.46].entries()) {
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 1.0, 0.22),
+      jewelMat(0xffffff, 0xfef9c3, 0.22)
+    );
+    pillar.position.set(-0.48, 0.72, zSide);
+    citadel.add(pillar);
+
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.09, 0.26),
+      jewelMat(0xf59e0b, 0xfbbf24, 0.3)
+    );
+    cap.position.set(-0.48, 1.24, zSide);
+    citadel.add(cap);
+
+    // فانوس آویزان طلایی با نوسان ملایم
+    const lanternGroup = new THREE.Group();
+    lanternGroup.position.set(-0.66, 1.04, zSide * 1.02);
+    lanternGroup.name = `citadelLantern_${aIdx}`;
+    lanternGroup.userData = { phase: aIdx * 2.4 };
+    const cord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    cord.position.y = -0.08;
+    lanternGroup.add(cord);
+    const bulbMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), bulbMat);
+    bulb.position.y = -0.2;
+    bulb.name = "bulb";
+    lanternGroup.add(bulb);
+    const glowHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.24 })
+    );
+    glowHalo.position.y = -0.2;
+    lanternGroup.add(glowHalo);
+    citadel.add(lanternGroup);
+  }
+
+  const archCrownGeo = new THREE.BoxGeometry(0.36, 0.22, 1.22);
+  const archCrown = new THREE.Mesh(archCrownGeo, jewelMat(0xf59e0b, 0xfbbf24, 0.34));
+  archCrown.position.set(-0.48, 1.32, 0);
+  archCrown.add(goldenEdge(archCrownGeo, 0xfef08a, 0.96));
   citadel.add(archCrown);
 
-  const portalGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.62, 0.82),
-    new THREE.MeshBasicMaterial({ color: 0xfef9c3, side: THREE.DoubleSide })
+  // قوس تزئینی فیروزه‌ای بالای سردر
+  const archCrest = new THREE.Mesh(
+    new THREE.ConeGeometry(0.42, 0.36, 4),
+    jewelMat(0x0ea5e9, 0x38bdf8, 0.32)
   );
+  archCrest.rotation.y = Math.PI / 4;
+  archCrest.scale.set(0.55, 1, 1.2);
+  archCrest.position.set(-0.48, 1.56, 0);
+  citadel.add(archCrest);
+
+  // درگاه نورانی زنده با هاله تپنده و حلقه چرخان
+  const portalMat = new THREE.MeshBasicMaterial({
+    color: 0xfef9c3,
+    transparent: true,
+    opacity: 0.92,
+    side: THREE.DoubleSide,
+  });
+  const portalGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.88), portalMat);
   portalGlow.rotation.y = Math.PI / 2;
-  portalGlow.position.set(-0.42, 0.65, 0);
+  portalGlow.position.set(-0.44, 0.69, 0);
+  portalGlow.name = "citadelPortal";
   citadel.add(portalGlow);
 
-  // برج‌های بلورین و آسمان‌خراش‌های سفید-طلایی آرمان‌شهر
+  const portalRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.018, 6, 20),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.82 })
+  );
+  portalRing.rotation.y = Math.PI / 2;
+  portalRing.position.set(-0.47, 0.72, 0);
+  portalRing.name = "citadelPortalRing";
+  citadel.add(portalRing);
+
+  // برج‌های بلورین اطراف و برج مرکزی با پنجره‌های روشن
   const towerSpecs: Array<[number, number, number, number, number]> = [
-    [0.25, 0, 0.38, 1.85, 0xffffff],
-    [0.12, -1.05, 0.26, 1.48, 0xe0f2fe],
-    [0.12, 1.05, 0.26, 1.48, 0xe0f2fe],
-    [0.52, -0.58, 0.24, 1.62, 0xfef3c7],
-    [0.52, 0.58, 0.24, 1.62, 0xfef3c7],
+    [0.32, 0, 0.44, 1.38, 0xffffff],
+    [0.14, -1.16, 0.25, 1.46, 0xe0f2fe],
+    [0.14, 1.16, 0.25, 1.46, 0xe0f2fe],
+    [0.64, -0.66, 0.24, 1.72, 0xfef3c7],
+    [0.64, 0.66, 0.24, 1.72, 0xfef3c7],
   ];
 
-  for (const [tx, tz, tr, th, col] of towerSpecs) {
-    const tGeo = new THREE.CylinderGeometry(tr * 0.72, tr, th, 6);
-    const tower = new THREE.Mesh(tGeo, jewelMat(col, 0xbae6fd, 0.28));
-    tower.position.set(tx, 0.35 + th * 0.5, tz);
+  let winIdx = 0;
+  for (const [idx, [tx, tz, tr, th, col]] of towerSpecs.entries()) {
+    const tGeo = new THREE.CylinderGeometry(tr * 0.78, tr, th, 8);
+    const tower = new THREE.Mesh(tGeo, jewelMat(col, 0xbae6fd, 0.26));
+    tower.position.set(tx, 0.42 + th * 0.5, tz);
     tower.add(goldenEdge(tGeo, 0xfacc15, 0.88));
     citadel.add(tower);
 
-    const crystalTop = new THREE.Mesh(
-      new THREE.OctahedronGeometry(tr * 0.62, 0),
-      new THREE.MeshBasicMaterial({ color: 0xfde047 })
-    );
-    crystalTop.position.set(tx, 0.35 + th + 0.24, tz);
-    citadel.add(crystalTop);
+    // پنجره‌های نورانی گرم روی نمای روبه‌رو و کناری برج‌ها (حس زندگی داخل شهر)
+    const winRows = idx === 0 ? [0.42, 0.82, 1.18] : [0.48, 0.96];
+    const winAngles = idx === 0 ? [Math.PI, Math.PI * 0.75, -Math.PI * 0.75, Math.PI * 0.5] : [Math.PI, Math.PI * 0.65];
+    for (const wy of winRows) {
+      for (const ang of winAngles) {
+        const wMat = new THREE.MeshBasicMaterial({
+          color: winIdx % 3 === 0 ? 0xfef08a : 0xfbbf24,
+          transparent: true,
+          opacity: 0.92,
+        });
+        const winMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(idx === 0 ? 0.1 : 0.075, idx === 0 ? 0.18 : 0.14),
+          wMat
+        );
+        const radAtY = tr * (1 - 0.22 * (wy / th)) + 0.014;
+        winMesh.position.set(tx + Math.cos(ang) * radAtY, 0.42 + wy, tz + Math.sin(ang) * radAtY);
+        winMesh.lookAt(tx + Math.cos(ang) * (radAtY + 1), 0.42 + wy, tz + Math.sin(ang) * (radAtY + 1));
+        winMesh.name = `citadelWin_${winIdx}`;
+        winMesh.userData = { phase: winIdx * 0.9 };
+        citadel.add(winMesh);
+        winIdx++;
+      }
+    }
+
+    if (idx === 0) {
+      // گنبد فیروزه‌ای و زرین خیمه عهد بر فراز برج مرکزی
+      const drum = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.38, 0.22, 12),
+        jewelMat(0xf8fafc, 0xfde68a, 0.25)
+      );
+      drum.position.set(tx, 0.42 + th + 0.1, tz);
+      citadel.add(drum);
+
+      const domeGeo = new THREE.SphereGeometry(0.42, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      const dome = new THREE.Mesh(domeGeo, jewelMat(0x0ea5e9, 0x10b981, 0.34));
+      dome.scale.set(1, 1.18, 1);
+      dome.position.set(tx, 0.42 + th + 0.12, tz);
+      dome.add(goldenEdge(domeGeo, 0xfde047, 0.72));
+      citadel.add(dome);
+
+      // کمربند طلایی پایه گنبد
+      const domeCollar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.385, 0.025, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      domeCollar.rotation.x = Math.PI / 2;
+      domeCollar.position.set(tx, 0.42 + th + 0.2, tz);
+      citadel.add(domeCollar);
+    } else {
+      // گنبدک فیروزه‌ای و الماس چرخان بالای مناره‌های کناری
+      const cupola = new THREE.Mesh(
+        new THREE.SphereGeometry(tr * 0.8, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6),
+        jewelMat(idx <= 2 ? 0x10b981 : 0x0ea5e9, 0x38bdf8, 0.3)
+      );
+      cupola.position.set(tx, 0.42 + th, tz);
+      citadel.add(cupola);
+
+      const crystalTop = new THREE.Mesh(
+        new THREE.OctahedronGeometry(tr * 0.52, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      crystalTop.position.set(tx, 0.42 + th + 0.34, tz);
+      crystalTop.name = `citadelCrystal_${idx}`;
+      crystalTop.userData = { baseY: 0.42 + th + 0.34, phase: idx * 1.4 };
+      citadel.add(crystalTop);
+    }
   }
 
-  // حلقه نور معلق بر فراز برج مرکزی آرمان‌شهر
-  const haloRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.58, 0.026, 8, 28),
-    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+  // حلقه‌های نورانی دوگانه چرخان بر فراز گنبد مرکزی
+  const haloRing1 = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.024, 8, 30),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92 })
   );
-  haloRing.rotation.x = Math.PI / 2;
-  haloRing.position.set(0.25, 2.38, 0);
-  citadel.add(haloRing);
+  haloRing1.rotation.x = Math.PI / 2;
+  haloRing1.position.set(0.32, 2.52, 0);
+  haloRing1.name = "citadelHalo_0";
+  citadel.add(haloRing1);
 
+  const haloRing2 = new THREE.Mesh(
+    new THREE.TorusGeometry(0.48, 0.016, 6, 26),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.82 })
+  );
+  haloRing2.rotation.x = Math.PI / 2.6;
+  haloRing2.position.set(0.32, 2.52, 0);
+  haloRing2.name = "citadelHalo_1";
+  citadel.add(haloRing2);
+
+  // الماس اوج (حفظ نام flag برای سازگاری با انیمیشن موجود در SafiranBattleField)
   const spire = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.22, 0),
+    new THREE.OctahedronGeometry(0.2, 0),
     new THREE.MeshBasicMaterial({ color: 0xfef08a })
   );
-  spire.position.set(0.25, 2.65, 0);
+  spire.position.set(0.32, 2.8, 0);
   spire.name = "flag";
   citadel.add(spire);
 
+  // پرچم‌های مواج پارچه‌ای سه‌بندی بر فراز برج‌های کناری و جلو
+  const bannerPositions: Array<[number, number, number, number, number]> = [
+    [-0.48, 1.38, -0.52, 0x10b981, 0.56],
+    [-0.48, 1.38, 0.52, 0x10b981, 0.56],
+    [0.14, 1.92, -1.16, 0xf59e0b, 0.52],
+    [0.14, 1.92, 1.16, 0xf59e0b, 0.52],
+  ];
+  for (const [bIdx, [bx, by, bz, bColor, poleH]] of bannerPositions.entries()) {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(bx, by, bz);
+    bGroup.name = `citadelBanner_${bIdx}`;
+    bGroup.userData = { phase: bIdx * 1.3 };
+
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.018, poleH, 5),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a })
+    );
+    pole.position.y = poleH * 0.5;
+    bGroup.add(pole);
+
+    const clothMat = new THREE.MeshBasicMaterial({
+      color: bColor,
+      side: THREE.DoubleSide,
+    });
+    const segW = 0.13;
+    const seg1 = new THREE.Group();
+    seg1.name = "seg1";
+    seg1.position.set(0, poleH - 0.11, 0);
+    const s1Mesh = new THREE.Mesh(new THREE.PlaneGeometry(segW, 0.17), clothMat);
+    s1Mesh.position.x = -segW * 0.5;
+    seg1.add(s1Mesh);
+
+    const seg2 = new THREE.Group();
+    seg2.name = "seg2";
+    seg2.position.set(-segW, 0, 0);
+    const s2Mesh = new THREE.Mesh(new THREE.PlaneGeometry(segW, 0.145), clothMat);
+    s2Mesh.position.x = -segW * 0.5;
+    seg2.add(s2Mesh);
+
+    const seg3 = new THREE.Group();
+    seg3.name = "seg3";
+    seg3.position.set(-segW, 0, 0);
+    const s3Mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(segW * 0.9, 0.11),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+    );
+    s3Mesh.position.x = -segW * 0.45;
+    seg3.add(s3Mesh);
+
+    seg2.add(seg3);
+    seg1.add(seg2);
+    bGroup.add(seg1);
+    citadel.add(bGroup);
+  }
+
+  // ۱۴ ذره نورانی شناور و رو به بالا اطراف آرمان‌شهر
+  for (let m = 0; m < 14; m++) {
+    const moteMat = new THREE.MeshBasicMaterial({
+      color: m % 3 === 0 ? 0xfef08a : m % 3 === 1 ? 0x6ee7b7 : 0x7dd3fc,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const mote = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), moteMat);
+    const angle = (m / 14) * Math.PI * 2;
+    const radius = 0.72 + (m % 3) * 0.28;
+    mote.name = `citadelMote_${m}`;
+    mote.userData = {
+      angle,
+      radius,
+      baseX: 0.24,
+      minY: 0.45,
+      spanY: 2.35,
+      speed: 0.22 + (m % 4) * 0.06,
+      phase: m * 0.7,
+    };
+    citadel.add(mote);
+  }
+
+  // ۳ کبوتر سفید بال‌زنان در حال طواف بر فراز گنبد آرمان‌شهر
+  const doveBodyMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const doveWingMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+  for (let d = 0; d < 3; d++) {
+    const dove = new THREE.Group();
+    dove.name = `citadelDove_${d}`;
+    dove.userData = {
+      radiusX: 0.92 + d * 0.22,
+      radiusZ: 1.08 + d * 0.25,
+      height: 2.28 + d * 0.24,
+      speed: 0.58 + d * 0.14,
+      phase: d * ((Math.PI * 2) / 3),
+    };
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.048, 6, 6), doveBodyMat);
+    body.scale.set(1.5, 0.75, 0.8);
+    dove.add(body);
+
+    const lw = new THREE.Group();
+    lw.name = "leftWing";
+    const lwMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.18), doveWingMat);
+    lwMesh.rotation.x = Math.PI / 2;
+    lwMesh.position.z = -0.09;
+    lw.add(lwMesh);
+    dove.add(lw);
+
+    const rw = new THREE.Group();
+    rw.name = "rightWing";
+    const rwMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.18), doveWingMat);
+    rwMesh.rotation.x = Math.PI / 2;
+    rwMesh.position.z = 0.09;
+    rw.add(rwMesh);
+    dove.add(rw);
+
+    citadel.add(dove);
+  }
+
   return citadel;
+}
+
+export function updateTentCitadel3D(citadel: THREE.Group | undefined, time: number, _dt: number) {
+  if (!citadel) return;
+
+  type CitadelAnimCache = {
+    jets: THREE.Object3D[];
+    drops: THREE.Object3D[];
+    trees: THREE.Object3D[];
+    lanterns: Array<{ obj: THREE.Object3D; bulbMat?: THREE.MeshBasicMaterial }>;
+    portalMat?: THREE.MeshBasicMaterial;
+    portalRing?: THREE.Object3D;
+    wins: Array<{ mat: THREE.MeshBasicMaterial; phase: number }>;
+    crystals: THREE.Object3D[];
+    halos: THREE.Object3D[];
+    banners: Array<{ s1?: THREE.Object3D; s2?: THREE.Object3D; s3?: THREE.Object3D; phase: number }>;
+    motes: Array<{ obj: THREE.Object3D; mat: THREE.MeshBasicMaterial }>;
+    doves: Array<{ obj: THREE.Object3D; lw?: THREE.Object3D; rw?: THREE.Object3D }>;
+  };
+
+  let cache = citadel.userData._citadelAnim as CitadelAnimCache | undefined;
+  if (!cache) {
+    cache = {
+      jets: [],
+      drops: [],
+      trees: [],
+      lanterns: [],
+      wins: [],
+      crystals: [],
+      halos: [],
+      banners: [],
+      motes: [],
+      doves: [],
+    };
+    for (const child of citadel.children) {
+      const n = child.name;
+      if (n.startsWith("citadelJet_")) cache.jets.push(child);
+      else if (n.startsWith("citadelDrop_")) cache.drops.push(child);
+      else if (n.startsWith("citadelTree_")) cache.trees.push(child);
+      else if (n.startsWith("citadelLantern_")) {
+        const bulb = child.getObjectByName("bulb") as THREE.Mesh | undefined;
+        cache.lanterns.push({ obj: child, bulbMat: bulb?.material as THREE.MeshBasicMaterial | undefined });
+      } else if (n === "citadelPortal") {
+        cache.portalMat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      } else if (n === "citadelPortalRing") {
+        cache.portalRing = child;
+      } else if (n.startsWith("citadelWin_")) {
+        cache.wins.push({
+          mat: (child as THREE.Mesh).material as THREE.MeshBasicMaterial,
+          phase: (child.userData.phase as number) || 0,
+        });
+      } else if (n.startsWith("citadelCrystal_")) {
+        cache.crystals.push(child);
+      } else if (n.startsWith("citadelHalo_")) {
+        cache.halos.push(child);
+      } else if (n.startsWith("citadelBanner_")) {
+        const s1 = child.getObjectByName("seg1");
+        const s2 = s1?.getObjectByName("seg2");
+        const s3 = s2?.getObjectByName("seg3");
+        cache.banners.push({ s1, s2, s3, phase: (child.userData.phase as number) || 0 });
+      } else if (n.startsWith("citadelMote_")) {
+        cache.motes.push({
+          obj: child,
+          mat: (child as THREE.Mesh).material as THREE.MeshBasicMaterial,
+        });
+      } else if (n.startsWith("citadelDove_")) {
+        cache.doves.push({
+          obj: child,
+          lw: child.getObjectByName("leftWing"),
+          rw: child.getObjectByName("rightWing"),
+        });
+      }
+    }
+    citadel.userData._citadelAnim = cache;
+  }
+
+  // فواره‌های زنده
+  for (const jet of cache.jets) {
+    const ph = (jet.userData.phase as number) || 0;
+    const baseY = (jet.userData.baseY as number) || 0.8;
+    const sy = 0.85 + Math.sin(time * 7.2 + ph) * 0.22;
+    jet.scale.set(1, sy, 1);
+    jet.position.y = baseY - (1 - sy) * 0.14;
+  }
+  for (const drop of cache.drops) {
+    const u = drop.userData as { cx: number; cz: number; baseY: number; angle: number; phase: number };
+    const prog = (time * 1.15 + u.phase) % 1;
+    const rad = prog * 0.19;
+    const arcY = u.baseY + 0.34 * Math.sin(prog * Math.PI);
+    drop.position.set(u.cx + Math.cos(u.angle + time * 0.4) * rad, arcY, u.cz + Math.sin(u.angle + time * 0.4) * rad);
+    const mat = (drop as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    if (mat) mat.opacity = Math.sin(prog * Math.PI) * 0.92;
+  }
+
+  // تاب خوردن آرام درختان سرو در نسیم
+  for (const tree of cache.trees) {
+    const ph = (tree.userData.phase as number) || 0;
+    tree.rotation.z = Math.sin(time * 1.6 + ph) * 0.055;
+    tree.rotation.x = Math.cos(time * 1.2 + ph) * 0.04;
+  }
+
+  // نوسان و درخشش فانوس‌های دروازه
+  for (const ln of cache.lanterns) {
+    const ph = (ln.obj.userData.phase as number) || 0;
+    ln.obj.rotation.z = Math.sin(time * 2.1 + ph) * 0.1;
+    ln.obj.rotation.x = Math.cos(time * 1.7 + ph) * 0.06;
+    if (ln.bulbMat) {
+      ln.bulbMat.opacity = 0.78 + Math.sin(time * 3.8 + ph) * 0.2;
+    }
+  }
+
+  // تپش نورانی درگاه خیمه عهد
+  if (cache.portalMat) {
+    cache.portalMat.opacity = 0.76 + Math.sin(time * 2.6) * 0.18;
+  }
+  if (cache.portalRing) {
+    cache.portalRing.rotation.z = time * 1.4;
+    const ps = 0.92 + Math.sin(time * 3.1) * 0.1;
+    cache.portalRing.scale.set(ps, ps, 1);
+  }
+
+  // تنفس نورانی پنجره‌ها
+  for (const w of cache.wins) {
+    w.mat.opacity = 0.62 + 0.34 * (0.5 + 0.5 * Math.sin(time * 1.5 + w.phase));
+  }
+
+  // چرخش و شناوری الماس‌های برج‌ها
+  for (const cr of cache.crystals) {
+    const u = cr.userData as { baseY: number; phase: number };
+    cr.rotation.y = time * 1.6 + u.phase;
+    cr.position.y = u.baseY + Math.sin(time * 2.4 + u.phase) * 0.055;
+  }
+
+  // حلقه‌های نورانی چرخان خلاف جهت
+  if (cache.halos[0]) {
+    cache.halos[0].rotation.z = time * 0.85;
+    cache.halos[0].rotation.y = Math.sin(time * 0.7) * 0.18;
+  }
+  if (cache.halos[1]) {
+    cache.halos[1].rotation.z = -time * 1.25;
+    cache.halos[1].rotation.y = Math.cos(time * 0.9) * 0.28;
+  }
+
+  // موج پارچه پرچم‌ها در باد
+  for (const b of cache.banners) {
+    if (b.s1) b.s1.rotation.y = Math.sin(time * 4.2 + b.phase) * 0.22;
+    if (b.s2) b.s2.rotation.y = Math.sin(time * 4.2 + b.phase - 0.8) * 0.32;
+    if (b.s3) b.s3.rotation.y = Math.sin(time * 4.2 + b.phase - 1.6) * 0.42;
+  }
+
+  // ذرات نورانی صعودکننده
+  for (const m of cache.motes) {
+    const u = m.obj.userData as {
+      angle: number;
+      radius: number;
+      baseX: number;
+      minY: number;
+      spanY: number;
+      speed: number;
+      phase: number;
+    };
+    const prog = (time * u.speed + u.phase) % 1;
+    const ang = u.angle + time * 0.45;
+    m.obj.position.set(
+      u.baseX + Math.cos(ang) * u.radius,
+      u.minY + prog * u.spanY,
+      Math.sin(ang) * (u.radius * 1.15)
+    );
+    m.mat.opacity = Math.sin(prog * Math.PI) * 0.88;
+  }
+
+  // پرواز کبوتران سفید دور گنبد
+  for (const d of cache.doves) {
+    const u = d.obj.userData as {
+      radiusX: number;
+      radiusZ: number;
+      height: number;
+      speed: number;
+      phase: number;
+    };
+    const theta = time * u.speed + u.phase;
+    const x = 0.28 + Math.cos(theta) * u.radiusX;
+    const z = Math.sin(theta) * u.radiusZ;
+    const y = u.height + Math.sin(theta * 2 + u.phase) * 0.14;
+    const dx = -Math.sin(theta) * u.radiusX;
+    const dz = Math.cos(theta) * u.radiusZ;
+    d.obj.position.set(x, y, z);
+    d.obj.rotation.y = -Math.atan2(dz, dx);
+    d.obj.rotation.z = Math.sin(theta) * 0.12;
+    const flap = Math.sin(time * 9.5 + u.phase * 3) * 0.58;
+    if (d.lw) d.lw.rotation.x = flap;
+    if (d.rw) d.rw.rotation.x = -flap;
+  }
 }
 
 // باغ بهاری شاد و آفتابی با ابرهای سفید، جویبار فیروزه‌ای، سروهای سرسبز و شمسه خورشید

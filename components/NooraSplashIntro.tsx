@@ -27,8 +27,8 @@ export default function NooraSplashIntro() {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    const leaveDelay = reduceMotion ? 450 : 1900;
-    const doneDelay = reduceMotion ? 750 : 2350;
+    const leaveDelay = reduceMotion ? 450 : 2050;
+    const doneDelay = reduceMotion ? 750 : 2550;
 
     const t1 = window.setTimeout(() => {
       setStage("leaving");
@@ -51,6 +51,9 @@ export default function NooraSplashIntro() {
   useEffect(() => {
     if (stage !== "leaving") return;
     const t = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(INTRO_KEY, "1");
+      } catch {}
       document.documentElement.setAttribute("data-noora-intro-done", "1");
       setStage("done");
     }, 480);
@@ -63,35 +66,19 @@ export default function NooraSplashIntro() {
     <div
       dir="rtl"
       role="status"
-      aria-label="ورود به سامانه نورا"
+      aria-label="\u0648\u0631\u0648\u062F \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0646\u0648\u0631\u0627"
       onClick={dismiss}
-      className={`noora-splash-overlay fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#06131E] select-none ${
+      className={`noora-splash-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#06131E] select-none ${
         stage === "leaving" ? "noora-splash-exit" : ""
       }`}
     >
-      {/* پس‌زمینه شعاعی آرام */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute h-[420px] w-[420px] rounded-full"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(245,158,11,0.18) 0%, rgba(16,185,129,0.10) 42%, rgba(6,19,30,0) 72%)",
-        }}
-      />
-
-      {/* حلقه نورانی در حال گسترده‌شدن */}
-      <div
-        aria-hidden="true"
-        className="noora-halo-ring pointer-events-none absolute h-48 w-48 rounded-full border border-amber-400/35"
-      />
-
-      {/* رحل قرآن انیمیشنی */}
-      <div className="relative flex flex-col items-center">
+      <div className="noora-logo-stage relative flex items-center justify-center">
         <svg
           viewBox="0 0 512 512"
-          className="h-44 w-44 sm:h-52 sm:w-52 drop-shadow-[0_14px_34px_rgba(245,158,11,0.28)]"
+          className="h-44 w-44 sm:h-52 sm:w-52"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
           <defs>
             <linearGradient id="siRehlBack" x1="140" y1="274" x2="342" y2="378" gradientUnits="userSpaceOnUse">
@@ -112,14 +99,10 @@ export default function NooraSplashIntro() {
               <stop offset="100%" stopColor="#F59E0B" />
             </linearGradient>
             <radialGradient id="siStarAura" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FDE047" stopOpacity="0.48" />
+              <stop offset="0%" stopColor="#FDE047" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#FDE047" stopOpacity="0" />
             </radialGradient>
           </defs>
-
-          {/* حلقه تزئینی ظریف */}
-          <circle cx="256" cy="256" r="184" stroke="#FBBF24" strokeOpacity="0.22" strokeWidth="2.5" />
-          <circle cx="256" cy="256" r="204" stroke="#10B981" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="8 10" />
 
           {/* پایه‌های ضربدری رحل */}
           <g className="noora-rehl-rise">
@@ -136,11 +119,9 @@ export default function NooraSplashIntro() {
             <path d="M134 196Q198 184 256 218L256 322Q200 282 140 284Z" fill="url(#siCover)" stroke="#FBBF24" strokeWidth="4" strokeLinejoin="round" />
             <path d="M144 186Q198 176 256 212L256 310Q200 275 148 280Z" fill="#DDD6C7" />
             <path d="M150 176Q202 167 256 204L256 300Q202 266 152 271Z" fill="#FFFFFF" />
-            <g className="noora-verse-lines">
-              <path d="M170 201Q206 195 240 215" stroke="#D97706" strokeWidth="6.5" strokeLinecap="round" />
-              <path d="M170 224Q206 218 240 238" stroke="#059669" strokeWidth="6" strokeLinecap="round" />
-              <path d="M170 247Q206 241 240 261" stroke="#10B981" strokeWidth="6" strokeLinecap="round" opacity="0.82" />
-            </g>
+            <path className="noora-verse-stroke noora-vs-1" pathLength={1} d="M170 201Q206 195 240 215" stroke="#D97706" strokeWidth="6.5" strokeLinecap="round" />
+            <path className="noora-verse-stroke noora-vs-2" pathLength={1} d="M170 224Q206 218 240 238" stroke="#059669" strokeWidth="6" strokeLinecap="round" />
+            <path className="noora-verse-stroke noora-vs-3" pathLength={1} d="M170 247Q206 241 240 261" stroke="#10B981" strokeWidth="6" strokeLinecap="round" />
           </g>
 
           {/* نیمه راست قرآن (باز شدن از عطف میانی) */}
@@ -148,11 +129,9 @@ export default function NooraSplashIntro() {
             <path d="M378 196Q314 184 256 218L256 322Q312 282 372 284Z" fill="url(#siCover)" stroke="#FBBF24" strokeWidth="4" strokeLinejoin="round" />
             <path d="M368 186Q314 176 256 212L256 310Q312 275 364 280Z" fill="#CFC6B4" />
             <path d="M362 176Q310 167 256 204L256 300Q310 266 360 271Z" fill="#F5EFE4" />
-            <g className="noora-verse-lines">
-              <path d="M342 201Q306 195 272 215" stroke="#D97706" strokeWidth="6.5" strokeLinecap="round" />
-              <path d="M342 224Q306 218 272 238" stroke="#059669" strokeWidth="6" strokeLinecap="round" />
-              <path d="M342 247Q306 241 272 261" stroke="#10B981" strokeWidth="6" strokeLinecap="round" opacity="0.82" />
-            </g>
+            <path className="noora-verse-stroke noora-vs-1" pathLength={1} d="M342 201Q306 195 272 215" stroke="#D97706" strokeWidth="6.5" strokeLinecap="round" />
+            <path className="noora-verse-stroke noora-vs-2" pathLength={1} d="M342 224Q306 218 272 238" stroke="#059669" strokeWidth="6" strokeLinecap="round" />
+            <path className="noora-verse-stroke noora-vs-3" pathLength={1} d="M342 247Q306 241 272 261" stroke="#10B981" strokeWidth="6" strokeLinecap="round" />
           </g>
 
           {/* عطف و روبان نشانگر */}
@@ -161,35 +140,15 @@ export default function NooraSplashIntro() {
             <path d="M252 300H260V326L256 320L252 326Z" fill="#F59E0B" />
           </g>
 
-          {/* ستاره نورانی طلایی بالای رحل */}
+          {/* ستاره نورانی و جرقه‌های اطراف */}
           <g className="noora-star-ascend">
-            <circle cx="256" cy="148" r="42" fill="url(#siStarAura)" />
+            <circle cx="256" cy="148" r="40" fill="url(#siStarAura)" />
             <path d="M256 120L264 140L284 148L264 156L256 176L248 156L228 148L248 140Z" fill="url(#siStar)" />
-            <path d="M256 138L261 148L256 158L251 148Z" fill="#FFFFFF" fillOpacity="0.92" />
-            <path d="M214 151L216.5 157L222.5 159.5L216.5 162L214 168L211.5 162L205.5 159.5L211.5 157Z" fill="#FDE68A" />
-            <path d="M298 151L300.5 157L306.5 159.5L300.5 162L298 168L295.5 162L289.5 159.5L295.5 157Z" fill="#FDE68A" />
+            <path d="M256 138L261 148L256 158L251 148Z" fill="#FFFFFF" fillOpacity="0.95" />
           </g>
+          <path className="noora-sparkle-left" d="M214 151L216.5 157L222.5 159.5L216.5 162L214 168L211.5 162L205.5 159.5L211.5 157Z" fill="#FDE68A" />
+          <path className="noora-sparkle-right" d="M298 151L300.5 157L306.5 159.5L300.5 162L298 168L295.5 162L289.5 159.5L295.5 157Z" fill="#FDE68A" />
         </svg>
-
-        {/* نام برند و زیرعنوان */}
-        <div className="noora-title-reveal mt-2 flex flex-col items-center text-center">
-          <span
-            className="text-3xl font-black tracking-tight sm:text-4xl"
-            style={{
-              background: "linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-            }}
-          >
-            {"\u0646\u0648\u0631\u0627"}
-          </span>
-          <span className="mt-1.5 text-xs font-bold text-slate-300/90 sm:text-sm">
-            {"\u062E\u062A\u0645 \u0622\u06CC\u0647\u200C\u0627\u06CC \u0642\u0631\u0622\u0646 \u06A9\u0631\u06CC\u0645 \u2022 \u06CC\u0627\u062F\u0645\u0627\u0646 \u0634\u0647\u062F\u0627\u06CC \u062D\u0633\u0646\u200C\u0622\u0628\u0627\u062F \u062E\u0627\u0644\u0635\u0647"}
-          </span>
-          <div className="mt-4 h-[2px] w-28 overflow-hidden rounded-full bg-white/10">
-            <div className="noora-shimmer-bar h-full w-full bg-gradient-to-l from-transparent via-amber-400 to-transparent" />
-          </div>
-        </div>
       </div>
     </div>
   );

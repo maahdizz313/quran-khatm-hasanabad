@@ -69,13 +69,13 @@ const ALL_HERO_CARDS: Array<{
   tag: string;
   unlockMission: number;
 }> = [
-  { key: "torch", name: "یاد خدا", cost: 50, tag: "بیداری", unlockMission: 1 },
-  { key: "salawat", name: "گل صلوات", cost: 40, tag: "توکل", unlockMission: 2 },
-  { key: "shield", name: "سپر صبر", cost: 45, tag: "استقامت", unlockMission: 3 },
-  { key: "lightning", name: "برق امید", cost: 75, tag: "امید", unlockMission: 4 },
-  { key: "ilm", name: "کتاب معرفت", cost: 95, tag: "بصیرت", unlockMission: 9 },
-  { key: "taqwa", name: "نگین تقوا", cost: 65, tag: "تقوا", unlockMission: 14 },
-  { key: "isar", name: "بمب ایثار", cost: 80, tag: "ایثار", unlockMission: 15 },
+  { key: "torch", name: "یاد خدا", cost: 40, tag: "بیداری", unlockMission: 1 },
+  { key: "salawat", name: "گل صلوات", cost: 30, tag: "توکل", unlockMission: 2 },
+  { key: "shield", name: "سپر صبر", cost: 35, tag: "استقامت", unlockMission: 3 },
+  { key: "lightning", name: "برق امید", cost: 60, tag: "امید", unlockMission: 4 },
+  { key: "ilm", name: "کتاب معرفت", cost: 75, tag: "بصیرت", unlockMission: 9 },
+  { key: "taqwa", name: "نگین تقوا", cost: 50, tag: "تقوا", unlockMission: 14 },
+  { key: "isar", name: "بمب ایثار", cost: 65, tag: "ایثار", unlockMission: 15 },
 ];
 
 const STAGE_ENEMY_UNLOCKS: Record<number, string> = {
@@ -164,6 +164,35 @@ export default function SafiranPage() {
   // 2. حساب کاربری (ثبت‌نام / ورود با نام کاربری و رمز عبور)
   const [registeredPlayer, setRegisteredPlayer] = useState<RegisteredPlayer | null>(null);
   const [isGuestMode, setIsGuestMode] = useState<boolean>(false);
+  const [hasGuestProgress, setHasGuestProgress] = useState<boolean>(false);
+  useEffect(() => {
+    if (registeredPlayer || isGuestMode) return;
+    try {
+      const completedRaw = window.localStorage.getItem("noora_safiran_completed");
+      const completedArr = completedRaw ? JSON.parse(completedRaw) : [];
+      const gems = Number(window.localStorage.getItem("noora_utopia_gems") || "0") || 0;
+      const bestScoreVal = Number(window.localStorage.getItem("noora_safiran_best") || "0") || 0;
+      const bestWaveVal = Number(window.localStorage.getItem("noora_utopia_best_wave") || "0") || 0;
+      const usedVal = Number(window.localStorage.getItem("noora_safiran_daily_used") || "0") || 0;
+      const rawHeroes = window.localStorage.getItem("noora_safiran_hero_levels");
+      const heroObj = rawHeroes ? JSON.parse(rawHeroes) : {};
+      const anyHeroUp = heroObj && typeof heroObj === "object" && Object.values(heroObj).some((v) => Number(v) > 1);
+      const rawBld = window.localStorage.getItem("noora_utopia_buildings");
+      const bldObj = rawBld ? JSON.parse(rawBld) : {};
+      const anyBldUp = bldObj && typeof bldObj === "object" && Object.values(bldObj).some((v) => Number(v) > 0);
+      const exists =
+        (Array.isArray(completedArr) && completedArr.length > 0) ||
+        gems > 0 ||
+        bestScoreVal > 0 ||
+        bestWaveVal > 0 ||
+        usedVal > 0 ||
+        Boolean(anyHeroUp) ||
+        Boolean(anyBldUp);
+      setHasGuestProgress(exists);
+    } catch {
+      setHasGuestProgress(false);
+    }
+  }, [registeredPlayer, isGuestMode]);
   const [authMode, setAuthMode] = useState<AuthMode>("register");
   const [regNameInput, setRegNameInput] = useState("");
   const [usernameInput, setUsernameInput] = useState("");
@@ -198,7 +227,7 @@ export default function SafiranPage() {
 
   useBackHandler(showShowcaseModal, () => setShowShowcaseModal(false), 30);
   useBackHandler(showDeckPicker, () => setShowDeckPicker(false), 25);
-  useBackHandler(phase !== "hub", () => setPhase("hub"), 10);
+  useBackHandler(phase !== "hub" && phase !== "playing", () => setPhase("hub"), 10);
 
   const [utopiaGems, setUtopiaGems] = useState<number>(0);
   const [heroLevels, setHeroLevels] = useState<Record<HeroKey, number>>({
@@ -940,12 +969,6 @@ export default function SafiranPage() {
     }
   };
 
-  const handleResetGuestProgress = () => {
-    clearAllSafiranLocalStorage(false);
-    resetProgressStateToStageOne();
-    playTone("place");
-  };
-
   const handleOpenAuthFromGuest = () => {
     setIsGuestMode(false);
     setAuthError("");
@@ -992,7 +1015,7 @@ export default function SafiranPage() {
     setUsernameInput("");
     setPasswordInput("");
     setAuthError("");
-    setLogoutNotice("✓ با موفقیت از حساب خارج شدید؛ برای شروع از مرحله ۱ وارد حالت مهمان شوید.");
+    setLogoutNotice("✓ با موفقیت از حساب خارج شدید؛ می‌توانید با حساب دیگری وارد شوید یا به‌عنوان مهمان ادامه دهید.");
     setPhase("hub");
   };
 
@@ -1376,8 +1399,14 @@ export default function SafiranPage() {
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-sky-500 to-cyan-600 py-3 text-xs font-black text-white shadow-md transition active:scale-95"
           >
             <span>🎮</span>
-            <span>ورود مهمان</span>
+            <span>{hasGuestProgress ? "ادامه به‌عنوان مهمان" : "ورود مهمان"}</span>
           </button>
+
+          {hasGuestProgress && (
+            <p className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 py-1.5 text-center text-[10.5px] font-bold leading-5 text-amber-800">
+              حالت مهمان قابل ریست نیست؛ می‌توانید همین پیشرفت فعلی را ادامه دهید یا وارد حساب شوید.
+            </p>
+          )}
 
           <div className="flex items-center gap-2">
             <span className="h-px flex-1 bg-slate-200" />
@@ -1666,13 +1695,6 @@ export default function SafiranPage() {
                       ) : (
                         <>
                           <span className="truncate">بازیکن مهمان</span>
-                          <button
-                            type="button"
-                            onClick={handleResetGuestProgress}
-                            className="shrink-0 rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-black text-amber-200 hover:bg-black/40"
-                          >
-                            ریست مهمان
-                          </button>
                           <button
                             type="button"
                             onClick={handleOpenAuthFromGuest}

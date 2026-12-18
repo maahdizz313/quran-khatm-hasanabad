@@ -1,55 +1,58 @@
 1:"$Sreact.fragment"
 2:"/next-assets/static/chunks/0umf92h1sb77c.js"
-3:"/next-assets/static/chunks/3uwm1rsk44ve8.js"
-4:I[91290,["$2","$3"],"default"]
-5:I[4716,["$2","$3"],"default"]
-6:I[72656,["$2","$3"],"default"]
-7:I[37171,["$2","$3"],"default"]
-8:I[39756,["$2","$3"],"default"]
-9:"/next-assets/static/chunks/12ozz3l39qfoz.js"
-a:I[98168,["$2","$3","$9"],"default"]
-b:I[37457,["$2","$3"],"default"]
-c:I[99788,["$2","$3"],"default"]
-d:I[15246,["$2","$3"],"default"]
-e:I[62474,["$2","$3"],"default"]
-15:I[47257,["$2","$3"],"ClientPageRoot"]
-16:"/next-assets/static/chunks/3hkr9aqipbq-i.js"
-17:I[9143,["$2","$3","$16"],"default"]
-1a:I[97367,["$2","$3"],"OutletBoundary"]
-1b:"$Sreact.suspense"
-1e:"ViewportBoundary"
-1f:I[97367,["$2","$3"],"$1e"]
-20:"MetadataBoundary"
-21:I[97367,["$2","$3"],"$20"]
-:HL["/next-assets/static/chunks/0oawnkh9t9xh2.css","style"]
-10:X
-13:X
-13:C
-14:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L15",null,{"Component":"$17","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@18","$@19"]}}],[["$","script","script-0",{"src":"/next-assets/static/chunks/3hkr9aqipbq-i.js","async":true}]],["$","$L1a",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@1c"}]}]]}],"p":"$@1d","v":null,"s":"$10"}}]]
-11:[["children",{"s":"download","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$Lb",null,{}]}]]}],"p":"$@12","v":"$13","s":"$10"},"c":"$Q14"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/next-assets/static/chunks/0oawnkh9t9xh2.css","precedence":"next"}],["$","script","script-0",{"src":"/next-assets/static/chunks/0umf92h1sb77c.js","async":true}],["$","script","script-1",{"src":"/next-assets/static/chunks/3uwm1rsk44ve8.js","async":true}]],["$","html",null,{"lang":"fa","dir":"rtl","className":"h-full antialiased","children":[["$","head",null,{"children":["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"پویش ختم آیه‌ای قرآن کریم - حسن‌آباد خالصه\",\"alternateName\":\"نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه\",\"url\":\"https://khatmshahidan.apps.teh11.abrhapaas.com\",\"inLanguage\":\"fa-IR\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"پایگاه بسیج شهیدان حسن‌آباد خالصه\"}}"}}]}],["$","body",null,{"className":"flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-500 selection:text-white","children":[["$","$L4",null,{}],["$","$L5",null,{}],["$","$L6",null,{}],["$","div",null,{"className":"flex-1 pb-20","children":[["$","$L7",null,{}],["$","$L8",null,{"parallelRouterKey":"children","template":["$","$La",null,{"children":["$","$Lb",null,{}]}],"templateStyles":[],"templateScripts":[["$","script","script-0",{"src":"/next-assets/static/chunks/12ozz3l39qfoz.js","async":true}]],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]]}],["$","$Lc",null,{}],["$","$Ld",null,{}],["$","$Le",null,{}]]}]]}]]}],"p":"$@f","v":null,"s":"$10"},"c":"$Q11"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1f",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#06131E"}]]}],["$","$L21",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه"}],["$","meta","1",{"name":"description","content":"سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم (نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه) و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه - همراه با متن، ترجمه فارسی و تلاوت صوتی."}],["$","meta","2",{"name":"keywords","content":"ختم قرآن,ختم آیه‌ای قرآن کریم,ختم آنلاین قرآن,ختم همگانی قرآن,حسن آباد خالصه,پایگاه بسیج شهیدان حسن آباد خالصه,یادمان شهدای حسن آباد خالصه,نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه"}],["$","meta","3",{"name":"robots","content":"index, follow"}],["$","meta","4",{"name":"googlebot","content":"index, follow, max-image-preview:large, max-snippet:-1"}],["$","link","5",{"rel":"canonical","href":"https://khatmshahidan.apps.teh11.abrhapaas.com/"}],["$","meta","6",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","7",{"name":"apple-mobile-web-app-title","content":"ختم قرآن"}],["$","meta","8",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}],["$","meta","9",{"property":"og:title","content":"ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه"}],["$","meta","10",{"property":"og:description","content":"در ثواب ختم همگانی قرآن کریم شریک شوید و با یادمان ۱۴ شهید حسن‌آباد خالصه آشنا شوید."}],"$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e"]}]}],null]}],null]}],"p":"$@2f","v":null,"s":"$10"}},"a":"$@30","u":"$@31","b":"fWOR6atIRznBrTZPBNMnr"}
-32:I[27201,["$2","$3"],"IconMark"]
-18:{}
-19:"$14:0:1:d:r:props:children:0:props:serverProvidedParams:params"
-1c:null
-22:["$","meta","11",{"property":"og:url","content":"https://khatmshahidan.apps.teh11.abrhapaas.com/"}]
-23:["$","meta","12",{"property":"og:site_name","content":"پویش ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه"}]
-24:["$","meta","13",{"property":"og:locale","content":"fa_IR"}]
-25:["$","meta","14",{"property":"og:type","content":"website"}]
-26:["$","meta","15",{"name":"twitter:card","content":"summary_large_image"}]
-27:["$","meta","16",{"name":"twitter:title","content":"ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه"}]
-28:["$","meta","17",{"name":"twitter:description","content":"سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم و یادمان ۱۴ شهید حسن‌آباد خالصه"}]
-29:["$","link","18",{"rel":"icon","href":"/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}]
-2a:["$","link","19",{"rel":"icon","href":"/icon.svg","type":"image/svg+xml"}]
-2b:["$","link","20",{"rel":"icon","href":"/icon-192.png","sizes":"192x192","type":"image/png"}]
-2c:["$","link","21",{"rel":"icon","href":"/icon-512.png","sizes":"512x512","type":"image/png"}]
-2d:["$","link","22",{"rel":"apple-touch-icon","href":"/icon-192.png","sizes":"192x192","type":"image/png"}]
-2e:["$","$L32","23",{}]
-10:300
-31:true
-10:C
-30:0
-12:"$undefined"
-f:"$undefined"
-2f:"$undefined"
-1d:"$undefined"
+3:"/next-assets/static/chunks/1f7d9xpwrq_7t.js"
+4:I[92582,["$2","$3"],"default"]
+5:I[91290,["$2","$3"],"default"]
+6:I[4716,["$2","$3"],"default"]
+7:I[72656,["$2","$3"],"default"]
+8:I[37171,["$2","$3"],"default"]
+9:I[39756,["$2","$3"],"default"]
+a:"/next-assets/static/chunks/12ozz3l39qfoz.js"
+b:I[98168,["$2","$3","$a"],"default"]
+c:I[37457,["$2","$3"],"default"]
+d:I[99788,["$2","$3"],"default"]
+e:I[15246,["$2","$3"],"default"]
+f:I[62474,["$2","$3"],"default"]
+16:I[47257,["$2","$3"],"ClientPageRoot"]
+17:"/next-assets/static/chunks/3hkr9aqipbq-i.js"
+18:I[9143,["$2","$3","$17"],"default"]
+1b:I[97367,["$2","$3"],"OutletBoundary"]
+1c:"$Sreact.suspense"
+1f:"ViewportBoundary"
+20:I[97367,["$2","$3"],"$1f"]
+21:"MetadataBoundary"
+22:I[97367,["$2","$3"],"$21"]
+:HL["/next-assets/static/chunks/23ibtn0juwkjf.css","style"]
+11:X
+14:X
+14:C
+15:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L16",null,{"Component":"$18","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@19","$@1a"]}}],[["$","script","script-0",{"src":"/next-assets/static/chunks/3hkr9aqipbq-i.js","async":true}]],["$","$L1b",null,{"children":["$","$1c",null,{"name":"Next.MetadataOutlet","children":"$@1d"}]}]]}],"p":"$@1e","v":null,"s":"$11"}}]]
+12:[["children",{"s":"download","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$Lc",null,{}]}]]}],"p":"$@13","v":"$14","s":"$11"},"c":"$Q15"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/next-assets/static/chunks/23ibtn0juwkjf.css","precedence":"next"}],["$","script","script-0",{"src":"/next-assets/static/chunks/0umf92h1sb77c.js","async":true}],["$","script","script-1",{"src":"/next-assets/static/chunks/1f7d9xpwrq_7t.js","async":true}]],["$","html",null,{"lang":"fa","dir":"rtl","className":"h-full antialiased","children":[["$","head",null,{"children":[["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"پویش ختم آیه‌ای قرآن کریم - حسن‌آباد خالصه\",\"alternateName\":\"نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه\",\"url\":\"https://khatmshahidan.apps.teh11.abrhapaas.com\",\"inLanguage\":\"fa-IR\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"پایگاه بسیج شهیدان حسن‌آباد خالصه\"}}"}}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}}catch(e){}"}}]]}],["$","body",null,{"className":"flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-500 selection:text-white","children":[["$","$L4",null,{}],["$","$L5",null,{}],["$","$L6",null,{}],["$","$L7",null,{}],["$","div",null,{"className":"flex-1 pb-20","children":[["$","$L8",null,{}],["$","$L9",null,{"parallelRouterKey":"children","template":["$","$Lb",null,{"children":["$","$Lc",null,{}]}],"templateStyles":[],"templateScripts":[["$","script","script-0",{"src":"/next-assets/static/chunks/12ozz3l39qfoz.js","async":true}]],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]]}],["$","$Ld",null,{}],["$","$Le",null,{}],["$","$Lf",null,{}]]}]]}]]}],"p":"$@10","v":null,"s":"$11"},"c":"$Q12"},"h":{"r":["$","$1","h",{"children":[null,["$","$L20",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#06131E"}]]}],["$","$L22",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1c",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه"}],["$","meta","1",{"name":"description","content":"سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم (نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه) و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه - همراه با متن، ترجمه فارسی و تلاوت صوتی."}],["$","meta","2",{"name":"keywords","content":"ختم قرآن,ختم آیه‌ای قرآن کریم,ختم آنلاین قرآن,ختم همگانی قرآن,حسن آباد خالصه,پایگاه بسیج شهیدان حسن آباد خالصه,یادمان شهدای حسن آباد خالصه,نورا | سامانه جامع فرهنگی و مذهبی پایگاه بسیج حسن‌آباد خالصه"}],["$","meta","3",{"name":"robots","content":"index, follow"}],["$","meta","4",{"name":"googlebot","content":"index, follow, max-image-preview:large, max-snippet:-1"}],["$","link","5",{"rel":"canonical","href":"https://khatmshahidan.apps.teh11.abrhapaas.com/"}],["$","meta","6",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","7",{"name":"apple-mobile-web-app-title","content":"ختم قرآن"}],["$","meta","8",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}],"$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31"]}]}],null]}],null]}],"p":"$@32","v":null,"s":"$11"}},"a":"$@33","u":"$@34","b":"mdKqZGkbK45Q1vTnEUjba"}
+35:I[27201,["$2","$3"],"IconMark"]
+19:{}
+1a:"$15:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1d:null
+23:["$","meta","9",{"property":"og:title","content":"ختم آیه‌ای قرآن کریم | پایگاه بسیج شهیدان حسن‌آباد خالصه"}]
+24:["$","meta","10",{"property":"og:description","content":"در ثواب ختم همگانی قرآن کریم شریک شوید و با یادمان ۱۴ شهید حسن‌آباد خالصه آشنا شوید."}]
+25:["$","meta","11",{"property":"og:url","content":"https://khatmshahidan.apps.teh11.abrhapaas.com/"}]
+26:["$","meta","12",{"property":"og:site_name","content":"پویش ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه"}]
+27:["$","meta","13",{"property":"og:locale","content":"fa_IR"}]
+28:["$","meta","14",{"property":"og:type","content":"website"}]
+29:["$","meta","15",{"name":"twitter:card","content":"summary_large_image"}]
+2a:["$","meta","16",{"name":"twitter:title","content":"ختم آیه‌ای قرآن کریم | حسن‌آباد خالصه"}]
+2b:["$","meta","17",{"name":"twitter:description","content":"سامانه مشارکت عمومی در ختم آیه‌ای قرآن کریم و یادمان ۱۴ شهید حسن‌آباد خالصه"}]
+2c:["$","link","18",{"rel":"icon","href":"/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}]
+2d:["$","link","19",{"rel":"icon","href":"/icon.svg","type":"image/svg+xml"}]
+2e:["$","link","20",{"rel":"icon","href":"/icon-192.png","sizes":"192x192","type":"image/png"}]
+2f:["$","link","21",{"rel":"icon","href":"/icon-512.png","sizes":"512x512","type":"image/png"}]
+30:["$","link","22",{"rel":"apple-touch-icon","href":"/icon-192.png","sizes":"192x192","type":"image/png"}]
+31:["$","$L35","23",{}]
+11:300
+34:true
+11:C
+33:0
+13:"$undefined"
+10:"$undefined"
+32:"$undefined"
+1e:"$undefined"

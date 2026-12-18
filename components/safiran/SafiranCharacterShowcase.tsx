@@ -33,7 +33,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "torch",
     name: "یاد خدا",
-    cost: 50,
+    cost: 40,
     badge: "ضد دیو غفلت",
     powerLabel: "شلیک مستقیم و سریع",
     shortDesc: "شعله‌های روشن پرتاب می‌کنه و جلوی دیوهای غفلت و دروغ رو می‌گیره.",
@@ -42,7 +42,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "salawat",
     name: "گل صلوات",
-    cost: 40,
+    cost: 30,
     badge: "تولید سکه و انرژی",
     powerLabel: "ساخت نور آسمونی",
     shortDesc: "هر چند ثانیه یک گوی نور زرد تولید می‌کنه تا بتونی قهرمان‌های بیشتری بکاری.",
@@ -51,7 +51,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "shield",
     name: "سپر صبر",
-    cost: 45,
+    cost: 35,
     badge: "سد دفاعی محکم",
     powerLabel: "جون بسیار بالا",
     shortDesc: "مثل یک دیوار سنگی جلوی دشمن‌ها می‌ایسته و راهشون رو می‌بنده.",
@@ -60,7 +60,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "lightning",
     name: "برق امید",
-    cost: 75,
+    cost: 60,
     badge: "ضد غول ناامیدی",
     powerLabel: "ضربه برقی + کُندکننده",
     shortDesc: "صاعقه آبی می‌زنه، زره غول ناامیدی رو می‌شکنه و سرعتش رو خیلی کم می‌کنه.",
@@ -69,7 +69,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "ilm",
     name: "کتاب معرفت",
-    cost: 95,
+    cost: 75,
     badge: "ضد شبح تردید",
     powerLabel: "موج نورانی نفوذی",
     shortDesc: "امواج دانایی می‌فرسته که از چند دشمن پشت سر هم رد می‌شن.",
@@ -78,7 +78,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "taqwa",
     name: "نگین تقوا",
-    cost: 65,
+    cost: 50,
     badge: "هاله سوزان نزدیک",
     powerLabel: "آسیب به اطراف",
     shortDesc: "دور خودش یک حلقه نور محافظ می‌سازه و هر دشمنی نزدیک بشه رو می‌سوزونه.",
@@ -87,7 +87,7 @@ const HERO_PROFILES: HeroProfile[] = [
   {
     key: "isar",
     name: "بمب ایثار",
-    cost: 80,
+    cost: 65,
     badge: "ضد هوای نفس",
     powerLabel: "انفجار بزرگ ۳×۳",
     shortDesc: "با یک نور بزرگ منفجر می‌شه و همه دشمن‌های اطرافش رو یک‌جا شکست می‌ده.",

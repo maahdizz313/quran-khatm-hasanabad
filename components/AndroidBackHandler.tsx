@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { dispatchTopBackHandler, isNativeAndroidShell } from "@/lib/back-navigation";
+import { consumeSuppressedPopState, dispatchTopBackHandler, isNativeAndroidShell } from "@/lib/back-navigation";
 import { safiranMusic } from "@/lib/safiran/safiranMusic";
 
 export default function AndroidBackHandler() {
@@ -73,6 +73,7 @@ export default function AndroidBackHandler() {
 
     const onPopState = () => {
       if (!isNativeAndroidShell()) {
+        if (consumeSuppressedPopState()) return;
         dispatchTopBackHandler();
       }
     };

@@ -357,112 +357,138 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
 }
 
 .noora-splash-overlay {
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+  background-color: #06131E;
+  opacity: 1;
+  transition: opacity 0.45s ease-out;
 }
 
 .noora-splash-exit {
   opacity: 0;
-  transform: scale(1.03);
   pointer-events: none;
 }
 
+.noora-logo-stage {
+  will-change: transform, opacity;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease-out;
+}
+
+.noora-splash-exit .noora-logo-stage {
+  transform: scale(1.06);
+  opacity: 0;
+}
+
 @keyframes nooraRehlRise {
-  0% { opacity: 0; transform: translateY(18px) scale(0.9); }
+  0% { opacity: 0; transform: translateY(28px) scale(0.92); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes nooraPageOpenLeft {
-  0% { opacity: 0; transform: scaleX(0.06) skewY(6deg); }
-  65% { opacity: 1; transform: scaleX(1.03) skewY(0deg); }
-  100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
+  0% { opacity: 0; transform: scaleX(0.06) translateY(10px) rotate(-10deg); }
+  65% { opacity: 1; transform: scaleX(1.03) translateY(-1px) rotate(1deg); }
+  100% { opacity: 1; transform: scaleX(1) translateY(0) rotate(0deg); }
 }
 
 @keyframes nooraPageOpenRight {
-  0% { opacity: 0; transform: scaleX(0.06) skewY(-6deg); }
-  65% { opacity: 1; transform: scaleX(1.03) skewY(0deg); }
-  100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
+  0% { opacity: 0; transform: scaleX(0.06) translateY(10px) rotate(10deg); }
+  65% { opacity: 1; transform: scaleX(1.03) translateY(-1px) rotate(-1deg); }
+  100% { opacity: 1; transform: scaleX(1) translateY(0) rotate(0deg); }
 }
 
-@keyframes nooraLinesIn {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes nooraStarAscend {
-  0% { opacity: 0; transform: translateY(20px) scale(0.35); }
-  70% { opacity: 1; transform: translateY(-3px) scale(1.08); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes nooraHaloPulse {
-  0% { opacity: 0; transform: scale(0.65); }
-  45% { opacity: 0.65; }
-  100% { opacity: 0; transform: scale(1.55); }
-}
-
-@keyframes nooraTitleReveal {
-  0% { opacity: 0; transform: translateY(12px); }
+@keyframes nooraSpineFade {
+  0% { opacity: 0; transform: translateY(-6px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes nooraShimmerBar {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
+@keyframes nooraVerseDraw {
+  0% { opacity: 0; stroke-dashoffset: 1; }
+  15% { opacity: 1; }
+  100% { opacity: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes nooraStarAscend {
+  0% { opacity: 0; transform: translateY(26px) scale(0.25) rotate(-18deg); }
+  70% { opacity: 1; transform: translateY(-4px) scale(1.1) rotate(4deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+@keyframes nooraSparklePop {
+  0% { opacity: 0; transform: scale(0.1) rotate(-35deg); }
+  60% { opacity: 1; transform: scale(1.22) rotate(8deg); }
+  100% { opacity: 0.95; transform: scale(1) rotate(0deg); }
 }
 
 .noora-rehl-rise {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: nooraRehlRise 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: nooraRehlRise 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
 }
 
 .noora-book-open-left {
-  transform-origin: 256px 250px;
-  animation: nooraPageOpenLeft 0.72s cubic-bezier(0.22, 1.15, 0.36, 1) 0.36s both;
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: nooraPageOpenLeft 0.68s cubic-bezier(0.22, 1.12, 0.36, 1) 0.56s both;
 }
 
 .noora-book-open-right {
-  transform-origin: 256px 250px;
-  animation: nooraPageOpenRight 0.72s cubic-bezier(0.22, 1.15, 0.36, 1) 0.36s both;
-}
-
-.noora-verse-lines {
-  animation: nooraLinesIn 0.45s ease-out 0.88s both;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: nooraPageOpenRight 0.68s cubic-bezier(0.22, 1.12, 0.36, 1) 0.56s both;
 }
 
 .noora-spine-fade {
-  animation: nooraLinesIn 0.4s ease-out 0.5s both;
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: nooraSpineFade 0.42s ease-out 0.62s both;
+}
+
+.noora-verse-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.noora-vs-1 {
+  animation: nooraVerseDraw 0.36s ease-out 1.00s both;
+}
+
+.noora-vs-2 {
+  animation: nooraVerseDraw 0.36s ease-out 1.12s both;
+}
+
+.noora-vs-3 {
+  animation: nooraVerseDraw 0.36s ease-out 1.24s both;
 }
 
 .noora-star-ascend {
-  transform-origin: 256px 148px;
-  animation: nooraStarAscend 0.68s cubic-bezier(0.22, 1.2, 0.36, 1) 0.7s both;
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: nooraStarAscend 0.64s cubic-bezier(0.22, 1.22, 0.36, 1) 0.94s both;
 }
 
-.noora-halo-ring {
-  animation: nooraHaloPulse 1.6s ease-out 0.65s both;
+.noora-sparkle-left {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: nooraSparklePop 0.46s cubic-bezier(0.22, 1.2, 0.36, 1) 1.26s both;
 }
 
-.noora-title-reveal {
-  animation: nooraTitleReveal 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.96s both;
-}
-
-.noora-shimmer-bar {
-  animation: nooraShimmerBar 1.25s ease-in-out 0.9s infinite;
+.noora-sparkle-right {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: nooraSparklePop 0.46s cubic-bezier(0.22, 1.2, 0.36, 1) 1.34s both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .noora-rehl-rise,
   .noora-book-open-left,
   .noora-book-open-right,
-  .noora-verse-lines,
   .noora-spine-fade,
+  .noora-verse-stroke,
   .noora-star-ascend,
-  .noora-halo-ring,
-  .noora-title-reveal,
-  .noora-shimmer-bar {
+  .noora-sparkle-left,
+  .noora-sparkle-right {
     animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
   }
 }
 /* === NOORA REHAL INTRO END === */
