@@ -53,6 +53,7 @@ export type BattleHelpTopic = {
 export const SAGE_GUIDED_STORAGE_KEY = "noora_safiran_sage_guided_v4";
 export const SAGE_SECTIONS_STORAGE_KEY = "noora_safiran_sage_sections_v3";
 export const BATTLE_COACH_DONE_KEY = "noora_safiran_battle_coach_v4";
+export const TUTORIAL_STAGE_DONE_KEY = "noora_safiran_tutorial_stage0_v1";
 
 const EXISTING_CHARACTER_IMAGES = new Set<string>([
   "baba-dana.png",
@@ -712,7 +713,7 @@ export const DEFENDER_DIALOGUES: Record<
   ],
   lightning: [
     { speaker: "mahdyar", mood: "excited", audio: "def_light_01_m.mp3", text: "زِرِق! بابا دانا، این باطری ماشین‌اسباب‌بازی منو هم شارژ می‌کنه؟" },
-    { speaker: "baba", mood: "tip", audio: "def_light_02_b.mp3", text: "اونو نه، اما دل‌ها رو شارژ می‌کنه! «برق امید» پرتو سنگین می‌زنه و سرعت دشمن‌های تند و سنگی رو نصف می‌کنه." },
+    { speaker: "baba", mood: "tip", audio: "def_light_02_b.mp3", text: "اونو نه، اما دل‌ها رو شارژ می‌کنه! «برق امید» وقتی به یک نقطه می‌خوره، دشمن‌های نزدیک به هم رو ۲ تا ۳ ثانیه برق می‌گیره و سرعتشون رو نصف می‌کنه." },
   ],
   ilm: [
     { speaker: "mahdyar", mood: "surprised", audio: "def_ilm_01_m.mp3", text: "کاش کتاب ریاضی منم این‌جوری سه تا تیر نوری با هم می‌زد... البته به سمت مشق‌هام!" },

@@ -5,7 +5,7 @@ import AudioSettingsControl from "@/components/safiran/AudioSettingsControl";
 import { safiranAudio, setSafiranSfxMuted } from "@/lib/safiran-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { SAFIRAN_MISSIONS, type MissionConfig } from "@/lib/safiran-missions";
+import { SAFIRAN_MISSIONS, type MissionConfig, TUTORIAL_MISSION } from "@/lib/safiran-missions";
 import { safiranMusic } from "@/lib/safiran/safiranMusic";
 import SafiranBattleField from "@/components/safiran/SafiranBattleField";
 import SafiranCharacterShowcase from "@/components/safiran/SafiranCharacterShowcase";
@@ -18,14 +18,7 @@ import {
   computeCityModifiers,
   getDeterministicDailyChallenge,
 } from "@/lib/safiran/utopiaEngine";
-import {
-  WELCOME_SCENES,
-  WELCOME_GUIDE_STEPS,
-  HUB_SECTION_DIALOGUES,
-  HUB_SECTION_GUIDES,
-  HUB_GUIDE_MENU_KEYS,
-  SAGE_SECTIONS_STORAGE_KEY,
-} from "@/lib/safiran/babaDanaGuide";
+import { WELCOME_SCENES, WELCOME_GUIDE_STEPS, HUB_SECTION_DIALOGUES, HUB_SECTION_GUIDES, HUB_GUIDE_MENU_KEYS, SAGE_SECTIONS_STORAGE_KEY, TUTORIAL_STAGE_DONE_KEY } from "@/lib/safiran/babaDanaGuide";
 
 type HeroKey = "torch" | "salawat" | "shield" | "lightning" | "ilm" | "taqwa" | "isar";
 type GamePhase = "welcome_steps" | "hub" | "playing" | "endless_summary" | "dossier" | "gameover";
@@ -1384,7 +1377,7 @@ export default function SafiranPage() {
   );
 
   const startStoryMission = (mission: MissionConfig) => {
-    const isUnlocked = testMode || mission.id === 1 || completedIds.includes(mission.id - 1);
+    const isUnlocked = testMode || mission.id === 0 || mission.id === 1 || completedIds.includes(mission.id - 1);
     if (!isUnlocked) return;
     if (isDailyLimitReached) {
       setQuotaEndedAlert(true);
@@ -1442,6 +1435,96 @@ export default function SafiranPage() {
     },
     [activeMission.id, markBabaDanaGuided, registeredPlayer?.id, syncScoreToSupabase, bestWave, totalCityLevel]
   );
+
+  const handleCommitStoryWin = useCallback(
+    (finalTotal: number) => {
+      setScore(finalTotal);
+      markBabaDanaGuided();
+      const isTut = activeMission.id === 0;
+      const alreadyDone = completedIds.includes(activeMission.id);
+      if (isTut) {
+        try {
+          window.localStorage.setItem(TUTORIAL_STAGE_DONE_KEY, "1");
+        } catch {}
+      }
+      const bonusGems = isTut ? 20 : 35;
+      if (!isTut || !alreadyDone) {
+        setUtopiaGems((g) => {
+          const ng = g + bonusGems;
+          try {
+            window.localStorage.setItem("noora_utopia_gems", String(ng));
+          } catch {}
+          return ng;
+        });
+      }
+      setCompletedIds((prev) => {
+        const updated = prev.includes(activeMission.id) ? prev : [...prev, activeMission.id];
+        try {
+          window.localStorage.setItem("noora_safiran_completed", JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+      if (!isTut && registeredPlayer?.id) {
+        void syncScoreToSupabase({
+          playerId: registeredPlayer.id,
+          waveReached: Math.max(bestWave, activeMission.id),
+          score: finalTotal,
+          utopiaLevel: totalCityLevel,
+          mode: "story",
+        });
+      }
+    },
+    [activeMission.id, completedIds, markBabaDanaGuided, registeredPlayer?.id, syncScoreToSupabase, bestWave, totalCityLevel]
+  );
+
+  const handleVictoryNavigate = (target: "next" | "dossier" | "hub", finalTotal: number) => {
+    setScore(finalTotal);
+    if (target === "dossier") {
+      setPhase("dossier");
+      return;
+    }
+    if (target === "hub") {
+      setActiveTab("story");
+      setPhase("hub");
+      return;
+    }
+    if (isDailyLimitReached) {
+      setQuotaEndedAlert(true);
+      setPhase("hub");
+      return;
+    }
+    const nextStage =
+      activeMission.id === 0
+        ? SAFIRAN_MISSIONS[0]
+        : SAFIRAN_MISSIONS.find((m) => m.id === activeMission.id + 1);
+    if (nextStage) {
+      safiranAudio.unlock();
+      safiranMusic.setMood("battle");
+      if (!muted) {
+        safiranMusic.setMuted(false);
+        safiranMusic.unlockAndStart();
+      }
+      setGameMode("story");
+      setActiveMission(nextStage);
+      setScore(0);
+      setSelectedOption(null);
+      setQuizAnswered(false);
+      setPhase("playing");
+      playTone("upgrade");
+    } else {
+      setActiveTab("story");
+      setPhase("hub");
+    }
+  };
+
+  const handleBattleDeckChange = useCallback((nextDeck: HeroKey[]) => {
+    if (!Array.isArray(nextDeck) || nextDeck.length === 0) return;
+    const clamped = nextDeck.slice(0, 4);
+    setSelectedDeck(clamped);
+    try {
+      window.localStorage.setItem("noora_safiran_deck", JSON.stringify(clamped));
+    } catch {}
+  }, []);
 
   const handleShareRecord = async () => {
     const pName = registeredPlayer?.fullName || "سفیر نور";
@@ -1876,6 +1959,29 @@ export default function SafiranPage() {
                   </p>
                 </div>
               )}
+
+              {/* دکمه مرحله صفر: آموزش تصویری کامل با بابا دانا و مهدیار */}
+              <button
+                type="button"
+                onClick={() => startStoryMission(TUTORIAL_MISSION)}
+                className={`flex w-full items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-right shadow-sm transition active:scale-[0.99] ${
+                  completedIds.includes(0)
+                    ? "border-emerald-200 bg-emerald-50/95 text-emerald-950"
+                    : "border-amber-300 bg-gradient-to-l from-amber-100 via-yellow-50 to-emerald-50 text-slate-900 ring-2 ring-amber-200/70"
+                }`}
+              >
+                <div className="min-w-0">
+                  <span className="block text-xs font-black">
+                    {completedIds.includes(0) ? "🎓 مرحله صفر: مرور آموزش تصویری" : "🎓 مرحله صفر: آموزش کامل با بابا دانا و مهدیار"}
+                  </span>
+                  <span className="block text-[10px] font-bold opacity-80">
+                    {"تمام نکته‌های بازی با تصویر + تمرین عملی آسان"}
+                  </span>
+                </div>
+                <span className="shrink-0 rounded-xl bg-amber-400 px-2.5 py-1 text-[10.5px] font-black text-slate-950 shadow-2xs">
+                  {completedIds.includes(0) ? "مرور" : "شروع ◄"}
+                </span>
+              </button>
 
               {/* کارت اصلی لابی بازی + تایمر سهمیه روزانه در صفحه اصلی بازی */}
               <div className="rounded-3xl border-2 border-white bg-white/95 p-4 shadow-xl space-y-3.5">
@@ -2826,6 +2932,7 @@ export default function SafiranPage() {
       {phase === "playing" && (
         <div className="fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-[#090215]">
           <SafiranBattleField
+            key={`${gameMode}_${activeMission.id}`}
             mission={activeMission}
             initialScore={score}
             isFirstTime={isNewUserSession}
@@ -2841,6 +2948,10 @@ export default function SafiranPage() {
             heroLevels={heroLevels}
             onEndlessEnd={handleEndlessEnd}
             testMode={testMode}
+            onCommitStoryWin={handleCommitStoryWin}
+            onVictoryNavigate={handleVictoryNavigate}
+            onDeckChange={handleBattleDeckChange}
+            tutorialDone={completedIds.includes(0)}
           />
           {inOvertimeGrace && (
             <div

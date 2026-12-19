@@ -410,3 +410,23 @@ export const SAFIRAN_MISSIONS: MissionConfig[] = [
     correctIndex: 0,
   },
 ];
+
+export const TUTORIAL_MISSION: MissionConfig = {
+  id: 0,
+  code: "OP-00",
+  season: "مرحله صفر: آموزش قرارگاه",
+  title: "تمرین تصویری با بابا دانا و مهدیار",
+  subtitle: "یادگیری نور انرژی، کاشتن نیرو، ارتقا، توسل، سنگ‌باران و شناخت دشمن‌ها",
+  unlock: { type: "free" },
+  wavesCount: 3,
+  enemyHpMultiplier: 0.45,
+  enemySpeedMultiplier: 0.65,
+  bossName: "دیو تمرینی",
+  dossierTag: "آموزش گام‌به‌گام",
+  dossierTitle: "آماده دفاع از خیمه عهد!",
+  dossierStory: "در این مرحله تمرینی با کمک بابا دانا و مهدیار تمام ابزارها و نیروهای بازی را با تصویر شناختی.",
+  actionTip: "در مرحله اول از یاد خدا کمک بگیر و نورهای زرد را سریع جمع کن!",
+  question: "برای تولید نور بیشتر و سرعت دادن به نیروهای کنار دست چه کاری می‌کنیم؟",
+  options: ["گل صلوات می‌کاریم", "نورها را نمی‌گیریم", "صبر می‌کنیم"],
+  correctIndex: 0,
+};

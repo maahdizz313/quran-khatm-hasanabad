@@ -32,18 +32,42 @@ export function DefenderSvg({
   }
 
   if (type === "salawat") {
+    const isHighTier = level >= 2;
     return (
       <svg viewBox="0 0 80 80" className="h-9 w-9 sm:h-10 sm:w-10 overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]">
-        <ellipse cx="40" cy="69" rx="24" ry="7" fill="rgba(0,0,0,0.4)" />
-        <ellipse cx="40" cy="61" rx="24" ry="9" fill="#0d9488" stroke="#134e4a" strokeWidth="2.6" />
-        <ellipse cx="40" cy="59" rx="19" ry="6" fill="#5eead4" />
-        <path d="M26 58 Q33 32 40 44 Q47 32 54 58" fill="none" stroke="#99f6e4" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="40" cy="24" r={9 + level} fill="#34d399" stroke="#064e3b" strokeWidth="2.4" />
-        <circle cx="37" cy="21" r="3" fill="#ffffff" />
+        {/* سایه نرم زیر گلدان */}
+        <ellipse cx="40" cy="70" rx="20" ry="6" fill="rgba(0,0,0,0.38)" />
+        {/* ساقه و دو برگ شاداب */}
+        <path d="M40 53 Q39 44 40 37" stroke="#15803d" strokeWidth="4.6" strokeLinecap="round" fill="none" />
+        <path d="M39 50 Q24 46 21 35 Q31 35 39 46 Z" fill="#22c55e" stroke="#14532d" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M41 50 Q56 46 59 35 Q49 35 41 46 Z" fill="#16a34a" stroke="#14532d" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* گلدان فیروزه‌ای ایرانی با لبه و کمربند طلایی */}
+        <path d="M25 53 L28 66 Q40 71 52 66 L55 53 Z" fill="#0891b2" stroke="#164e63" strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M27 60 Q40 64 53 60" stroke="#fbbf24" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <rect x="23" y="49.5" width="34" height="5.5" rx="2.7" fill="#fbbf24" stroke="#78350f" strokeWidth="1.6" />
+        <ellipse cx="40" cy="49.5" rx="14" ry="2.6" fill="#166534" />
+        {/* هاله نرم نور اطراف شکوفه */}
+        <circle cx="40" cy="27" r="20" fill="#fde047" fillOpacity="0.22" />
+        {/* لایه پشتی گلبرگ‌های نیلوفر */}
+        <path d="M40 35 C27 33 17 26 16 17 C24 18 32 23 40 35 Z" fill={isHighTier ? "#f59e0b" : "#fef3c7"} stroke="#92400e" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M40 35 C53 33 63 26 64 17 C56 18 48 23 40 35 Z" fill={isHighTier ? "#f59e0b" : "#fef3c7"} stroke="#92400e" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M40 34 C30 25 27 14 31 8 C35 12 38 20 40 34 Z" fill={isHighTier ? "#fbbf24" : "#fffbeb"} stroke="#92400e" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M40 34 C50 25 53 14 49 8 C45 12 42 20 40 34 Z" fill={isHighTier ? "#fbbf24" : "#fffbeb"} stroke="#92400e" strokeWidth="1.4" strokeLinejoin="round" />
+        {/* لایه جلویی گلبرگ‌های طلایی */}
+        <path d="M40 36 C30 33 23 26 24 18 C31 20 37 26 40 36 Z" fill="#fde047" stroke="#92400e" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M40 36 C50 33 57 26 56 18 C49 20 43 26 40 36 Z" fill="#fde047" stroke="#92400e" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M40 35 C33 26 33 14 40 7 C47 14 47 26 40 35 Z" fill={isHighTier ? "#fffbeb" : "#fef08a"} stroke="#92400e" strokeWidth="1.6" strokeLinejoin="round" />
+        {/* نگین زمردی درخشان در قلب گل */}
+        <circle cx="40" cy="27" r="6.4" fill="#f59e0b" stroke="#78350f" strokeWidth="1.3" />
+        <polygon points="40,21.5 44.5,27 40,32.5 35.5,27" fill={level >= 3 ? "#fef08a" : "#34d399"} stroke="#065f46" strokeWidth="1.2" />
+        <circle cx="38.8" cy="25.4" r="1.4" fill="#ffffff" />
+        {/* جرقه‌های ریز نورانی اطراف گل */}
+        <circle cx="20" cy="11" r="2.1" fill="#fef08a" />
+        <circle cx="60" cy="12" r="2.3" fill="#fde047" />
+        <circle cx="52" cy="5.5" r="1.5" fill="#ffffff" />
       </svg>
     );
   }
-
   if (type === "shield") {
     return (
       <svg viewBox="0 0 80 80" className="h-9 w-9 sm:h-10 sm:w-10 overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]">

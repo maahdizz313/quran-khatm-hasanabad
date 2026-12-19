@@ -28,17 +28,9 @@ import {
   type Defender3DType,
   type Enemy3DType,
 } from "./Safiran3DModels";
-import {
-  BATTLE_COACH_DIALOGUES,
-  BATTLE_COACH_STEPS,
-  BATTLE_HELP_DIALOGUES,
-  BATTLE_HELP_TOPICS,
-  BATTLE_COACH_DONE_KEY,
-  DEFENDER_DIALOGUES,
-  ENEMY_DIALOGUES,
-  KID_DEFENDER_GUIDES,
-  KID_ENEMY_GUIDES,
-} from "@/lib/safiran/babaDanaGuide";
+import { BATTLE_COACH_DIALOGUES, BATTLE_COACH_STEPS, BATTLE_HELP_DIALOGUES, BATTLE_HELP_TOPICS, BATTLE_COACH_DONE_KEY, DEFENDER_DIALOGUES, ENEMY_DIALOGUES, KID_DEFENDER_GUIDES, KID_ENEMY_GUIDES, TUTORIAL_STAGE_DONE_KEY } from "@/lib/safiran/babaDanaGuide";
+import { SageAvatarSvg, MahdyarAvatarSvg } from "./SageGuideOverlay";
+import TutorialSpotlight, { type TutorialStepId } from "./TutorialSpotlight";
 
 export type DefenderType = Defender3DType;
 
@@ -70,6 +62,9 @@ type EnemyUnit = {
   maxHp: number;
   speed: number;
   slowTimer: number;
+  shockTimer?: number;
+  shockResistTimer?: number;
+  shockSparkTimer?: number;
   hitFlash: number;
   hitColor: number;
   knockback: number;
@@ -97,6 +92,8 @@ type Projectile3D = {
   damage: number;
   color: "amber" | "cyan" | "super" | "ilm";
   slows: boolean;
+  shocks?: boolean;
+  shockDur?: number;
   mesh: THREE.Group;
 };
 
@@ -143,6 +140,7 @@ type NoorOrb3D = {
   maxTtl?: number;
   baseScale?: number;
   fromSalawat?: boolean;
+  collectStartY?: number;
 };
 
 const PERSIAN_DIGITS = (value: number | string) =>
@@ -198,9 +196,9 @@ const DEFENDER_CATALOG: Record<
     name: "برق امید",
     cost: 60,
     unlockMission: 4,
-    shortTip: "پرتو سنگین + کاهش ۵۰٪ سرعت دشمن",
+    shortTip: "برق‌گرفتگی محدوده‌ای (۲ تا ۳ ثانیه)",
     detailedGuide:
-      "علاوه بر آسیب بالا، سرعت حرکت دشمنان سریع و غول‌ها را نصف می‌کند.",
+      "با شلیک آرام‌تر، یک محدوده را برق می‌گیرد؛ دشمنان نزدیک هم هم‌زمان متوقف و سپس کُند می‌شوند.",
     maxHp: 145,
     accentColor: "#c084fc",
   },
@@ -256,6 +254,10 @@ type Props = {
   isFirstTime: boolean;
   playTone: (type: "place" | "upgrade" | "zap" | "boom" | "noorWave" | "win" | "lose") => void;
   onWin: (finalScore: number) => void;
+  onCommitStoryWin?: (finalScore: number) => void;
+  onVictoryNavigate?: (target: "next" | "dossier" | "hub", finalScore: number) => void;
+  onDeckChange?: (deck: DefenderType[]) => void;
+  tutorialDone?: boolean;
   onLose: (finalScore: number) => void;
   onExit: () => void;
   gameMode?: "story" | "endless" | "daily";
@@ -282,14 +284,23 @@ export default function SafiranBattleField({
   heroLevels,
   onEndlessEnd,
   testMode = false,
+  onCommitStoryWin,
+  onVictoryNavigate,
+  onDeckChange,
+  tutorialDone = false,
 }: Props) {
   const heroLevelsRef = useRef<Partial<Record<DefenderType, number>>>(heroLevels || {});
   const onWinRef = useRef(onWin);
   const onLoseRef = useRef(onLose);
+  const onCommitStoryWinRef = useRef(onCommitStoryWin);
+  const onVictoryNavigateRef = useRef(onVictoryNavigate);
+  const victoryCommittedRef = useRef(false);
   useEffect(() => {
     onWinRef.current = onWin;
     onLoseRef.current = onLose;
-  }, [onWin, onLose]);
+    onCommitStoryWinRef.current = onCommitStoryWin;
+    onVictoryNavigateRef.current = onVictoryNavigate;
+  }, [onWin, onLose, onCommitStoryWin, onVictoryNavigate]);
   useEffect(() => {
     heroLevelsRef.current = heroLevels || {};
   }, [heroLevels]);
@@ -316,15 +327,24 @@ export default function SafiranBattleField({
     );
   }, [mission.id, isEndless]);
 
-  const unlockedTypes = useMemo(() => {
+  const isTutorialStage = !isEndless && mission.id === 0;
+  const stageAllowedTypes = useMemo(() => {
+    if (isTutorialStage) {
+      return ["torch", "salawat", "shield"] as DefenderType[];
+    }
     const allKeys = Object.keys(DEFENDER_CATALOG) as DefenderType[];
-    const stageAllowed = allKeys.filter(
+    const allowed = allKeys.filter(
       (k) => DEFENDER_CATALOG[k].unlockMission <= effectiveUnlockStage
     );
-    const safeAllowed: DefenderType[] = stageAllowed.length > 0 ? stageAllowed : ["torch"];
+    return allowed.length > 0 ? allowed : (["torch"] as DefenderType[]);
+  }, [isTutorialStage, effectiveUnlockStage]);
 
+  const defaultDeck = useMemo(() => {
+    if (isTutorialStage) {
+      return ["torch", "salawat", "shield"] as DefenderType[];
+    }
     if (selectedDeck && selectedDeck.length > 0) {
-      const validFromDeck = selectedDeck.filter((k) => safeAllowed.includes(k));
+      const validFromDeck = selectedDeck.filter((k) => stageAllowedTypes.includes(k));
       if (!isEndless && newlyUnlockedType && !validFromDeck.includes(newlyUnlockedType)) {
         const merged = [...validFromDeck, newlyUnlockedType];
         return merged.slice(-4);
@@ -333,15 +353,51 @@ export default function SafiranBattleField({
         return validFromDeck.slice(0, 4);
       }
     }
+    return stageAllowedTypes.slice(-4);
+  }, [isTutorialStage, stageAllowedTypes, isEndless, selectedDeck, newlyUnlockedType]);
 
-    return safeAllowed.slice(-4);
-  }, [effectiveUnlockStage, isEndless, selectedDeck, newlyUnlockedType]);
+  const [localDeck, setLocalDeck] = useState<DefenderType[] | null>(null);
+  const unlockedTypes = useMemo(() => {
+    if (isTutorialStage) {
+      return ["torch", "salawat", "shield"] as DefenderType[];
+    }
+    if (localDeck && localDeck.length > 0) {
+      return localDeck.slice(0, 4);
+    }
+    return defaultDeck;
+  }, [isTutorialStage, localDeck, defaultDeck]);
+
+  const [showPreBattleDeck, setShowPreBattleDeck] = useState<boolean>(!isTutorialStage);
+  const [deckPreviewHero, setDeckPreviewHero] = useState<DefenderType | null>(newlyUnlockedType);
+  const [showTutorialStage0, setShowTutorialStage0] = useState<boolean>(false);
+  const [tutStep, setTutStep] = useState<TutorialStepId>(isTutorialStage ? "intro" : "finish_fight");
+  const tutStepRef = useRef<TutorialStepId>(isTutorialStage ? "intro" : "finish_fight");
+  const tawassulBtnRef = useRef<HTMLButtonElement | null>(null);
+  const ultimateBtnRef = useRef<HTMLButtonElement | null>(null);
+  const advanceTutStep = useCallback((next: TutorialStepId) => {
+    tutStepRef.current = next;
+    setTutStep(next);
+  }, []);
+  const [tutSlideIdx, setTutSlideIdx] = useState<number>(0);
+  const [victoryReport, setVictoryReport] = useState<{
+    tentHp: number;
+    defeated: number;
+    energyLeft: number;
+    baseScore: number;
+    bonusScore: number;
+    totalScore: number;
+    gemsBonus: number;
+    stars: 1 | 2 | 3;
+    nextMissionId: number | null;
+    nextDefenderKey: DefenderType | null;
+    isTutorialReplay: boolean;
+  } | null>(null);
 
 
-  const startingSun = 0;
+  const startingSun = isTutorialStage ? 15 : 0;
 
   const [showStoryIntro, setShowStoryIntro] = useState<boolean>(false);
-  const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
+  const [coachStep, setCoachStep] = useState<number>(!isTutorialStage && isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
   const [sageAlert, setSageAlert] = useState<SageAlertItem | null>(null);
   const [battleHelpOpen, setBattleHelpOpen] = useState<boolean>(false);
@@ -350,7 +406,10 @@ export default function SafiranBattleField({
   useEffect(() => {
     if (isEndless || mission.id !== 1) return;
     try {
-      if (window.localStorage.getItem(BATTLE_COACH_DONE_KEY) !== "1") {
+      if (
+        window.localStorage.getItem(BATTLE_COACH_DONE_KEY) !== "1" &&
+        window.localStorage.getItem(TUTORIAL_STAGE_DONE_KEY) !== "1"
+      ) {
         setCoachStep((prev) => (prev > 0 ? prev : 1));
       }
     } catch {}
@@ -427,11 +486,28 @@ export default function SafiranBattleField({
   const meleeLungeRef = useRef({} as Record<number, number | undefined>);
   const hasActiveModalRef = useRef<boolean>(false);
   useEffect(() => {
-    hasActiveModalRef.current = Boolean(isSageBlocking || showStoryIntro || pauseModalMode !== null);
+    hasActiveModalRef.current = Boolean(
+      isSageBlocking ||
+        showStoryIntro ||
+        pauseModalMode !== null ||
+        showPreBattleDeck ||
+        showTutorialStage0 ||
+        (isTutorialStage && tutStep === "intro") ||
+        victoryReport !== null
+    );
     simRef.current.paused = hasActiveModalRef.current;
-  }, [isSageBlocking, showStoryIntro, pauseModalMode]);
+  }, [
+    isSageBlocking,
+    showStoryIntro,
+    pauseModalMode,
+    showPreBattleDeck,
+    showTutorialStage0,
+    isTutorialStage,
+    tutStep,
+    victoryReport,
+  ]);
   useBackHandler(
-    pauseModalMode === null,
+    pauseModalMode === null && !victoryReport,
     () => {
       hasActiveModalRef.current = true;
       simRef.current.paused = true;
@@ -470,6 +546,7 @@ export default function SafiranBattleField({
 
   // معرفی نیروی دفاعی جدید و اولین نیروی هجومی توسط بابا دانا (بدون تداخل با آموزش مرحله ۱)
   useEffect(() => {
+    if (isTutorialStage || showPreBattleDeck || showTutorialStage0) return;
     if (!isEndless && newlyUnlockedType) {
       const skipStage1TorchBecauseCoach = newlyUnlockedType === "torch" && (coachStep > 0 || stage1CoachCompletedRef.current);
       if (!skipStage1TorchBecauseCoach) {
@@ -493,7 +570,7 @@ export default function SafiranBattleField({
         { kind: "enemy", id: "ghofl" }
       );
     }
-  }, [isEndless, newlyUnlockedType, coachStep, enqueueOneTimeSageAlert]);
+  }, [isEndless, isTutorialStage, showPreBattleDeck, showTutorialStage0, newlyUnlockedType, coachStep, enqueueOneTimeSageAlert]);
   const [draggingCard, setDraggingCard] = useState<DefenderType | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const draggingCardRef = useRef<DefenderType | null>(null);
@@ -663,6 +740,77 @@ export default function SafiranBattleField({
   const colToWorldX = (col: number) => col - colsCount * 0.5 + 0.5;
   const pctToWorldX = (pct: number) => (pct / 100) * colsCount - colsCount * 0.5;
 
+  const getTutTargetRect = useCallback(
+    (step: TutorialStepId): { left: number; top: number; width: number; height: number; label?: string; shape?: "circle" | "rect" } | null => {
+      const mapEl = (el: HTMLElement | null | undefined, label: string) => {
+        if (!el) return null;
+        const rc = el.getBoundingClientRect();
+        if (rc.width <= 0 || rc.height <= 0) return null;
+        const p1 = mapClientToStage(rc.left, rc.top);
+        const p2 = mapClientToStage(rc.right, rc.bottom);
+        const left = Math.min(p1.x, p2.x);
+        const top = Math.min(p1.y, p2.y);
+        return {
+          left,
+          top,
+          width: Math.abs(p2.x - p1.x),
+          height: Math.abs(p2.y - p1.y),
+          label,
+          shape: "rect" as const,
+        };
+      };
+      const mapTile = (lane: number, col: number, label: string) => {
+        const cx = colToWorldX(col);
+        const cz = laneToWorldZ(lane);
+        const c1 = projectWorldToStage(cx - 0.48, 0.08, cz - 0.48);
+        const c2 = projectWorldToStage(cx + 0.48, 0.08, cz - 0.48);
+        const c3 = projectWorldToStage(cx - 0.48, 0.08, cz + 0.48);
+        const c4 = projectWorldToStage(cx + 0.48, 0.08, cz + 0.48);
+        const pts = [c1, c2, c3, c4].filter((p): p is { x: number; y: number } => Boolean(p));
+        if (pts.length < 2) return null;
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const left = Math.min(...xs);
+        const top = Math.min(...ys);
+        return {
+          left,
+          top,
+          width: Math.max(56, Math.max(...xs) - left),
+          height: Math.max(46, Math.max(...ys) - top),
+          label,
+          shape: "rect" as const,
+        };
+      };
+
+      if (step === "collect_orb") {
+        const orb = simRef.current.orbs.find((o) => !o.collected);
+        if (!orb) return null;
+        const pt = projectWorldToStage(orb.mesh.position.x, orb.mesh.position.y, orb.mesh.position.z);
+        if (!pt) return null;
+        const sz = 92;
+        return { left: pt.x - sz / 2, top: pt.y - sz / 2, width: sz, height: sz, label: "بزن روی نور زرد ✨", shape: "circle" };
+      }
+      if (step === "pick_torch") return mapEl(defenderCardRefs.current.torch, "کارت یاد خدا");
+      if (step === "place_torch") return mapTile(0, 4, "بکارش اینجا");
+      if (step === "pick_salawat") return mapEl(defenderCardRefs.current.salawat, "کارت گل صلوات");
+      if (step === "place_salawat") return mapTile(0, 5, "پشت یاد خدا");
+      if (step === "pick_shield") return mapEl(defenderCardRefs.current.shield, "کارت سپر صبر");
+      if (step === "place_shield") return mapTile(0, 3, "جلوی یاد خدا");
+      if (step === "upgrade_torch") {
+        const def = simRef.current.defenders.find((d) => d.type === "torch");
+        if (!def) return null;
+        const pt = projectWorldToStage(colToWorldX(def.col), 0.42, laneToWorldZ(def.lane));
+        if (!pt) return null;
+        return { left: pt.x - 42, top: pt.y - 50, width: 84, height: 96, label: "ارتقا به ★۲", shape: "circle" };
+      }
+      if (step === "tawassul") return mapEl(tawassulBtnRef.current, "🕌 توسل!");
+      if (step === "earthquake") return mapEl(ultimateBtnRef.current, "☄️ لرزه و سنگ!");
+      return null;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   // محاسبه نقطه ورود دشمن دقیقاً بیرون از لبه چپ دید دوربین (سازگار با دسکتاپ و موبایل عریض)
   const getLeftOffscreenSpawnPct = (
     cam: THREE.PerspectiveCamera,
@@ -753,6 +901,10 @@ export default function SafiranBattleField({
   const damageSpriteMatCacheRef = useRef<{ [key: string]: THREE.SpriteMaterial }>({});
   const damageTexKeysRef = useRef<string[]>([]);
   const damagePopupsRef = useRef<{ sprite: THREE.Sprite; vy: number; life: number; maxLife: number }[]>([]);
+  const shockBoltTexRef = useRef<THREE.CanvasTexture | null>(null);
+  const shockAuraTexRef = useRef<THREE.CanvasTexture | null>(null);
+  const shockSpriteCyanMatRef = useRef<THREE.SpriteMaterial | null>(null);
+  const shockAuraSoftMatRef = useRef<THREE.SpriteMaterial | null>(null);
   const skyMeteorsRef = useRef<
     Array<{
       mesh: THREE.Mesh;
@@ -769,6 +921,293 @@ export default function SafiranBattleField({
   const skyMeteorGeoRef = useRef<THREE.DodecahedronGeometry | null>(null);
   const skyMeteorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const skyMeteorSoundAtRef = useRef<number>(0);
+
+  const lightDisperseRef = useRef<
+    Array<{
+      sprite: THREE.Sprite;
+      kind: "glow" | "rays" | "ring" | "mote";
+      vx: number;
+      vy: number;
+      vz: number;
+      life: number;
+      maxLife: number;
+      startScale: number;
+      endScale: number;
+      baseOpacity: number;
+      rotSpeed: number;
+      twinklePhase: number;
+    }>
+  >([]);
+  const lightDisperseTexRef = useRef<{
+    glow: THREE.CanvasTexture;
+    rays: THREE.CanvasTexture;
+    ring: THREE.CanvasTexture;
+  } | null>(null);
+
+  const getLightDisperseTextures = () => {
+    if (lightDisperseTexRef.current) return lightDisperseTexRef.current;
+
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = 128;
+    glowCanvas.height = 128;
+    const gCtx = glowCanvas.getContext("2d");
+    if (!gCtx) return null;
+    const gGrad = gCtx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gGrad.addColorStop(0, "rgba(255, 255, 245, 1)");
+    gGrad.addColorStop(0.22, "rgba(254, 240, 138, 0.85)");
+    gGrad.addColorStop(0.55, "rgba(251, 191, 36, 0.28)");
+    gGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+    gCtx.fillStyle = gGrad;
+    gCtx.fillRect(0, 0, 128, 128);
+
+    const rayCanvas = document.createElement("canvas");
+    rayCanvas.width = 256;
+    rayCanvas.height = 256;
+    const rCtx = rayCanvas.getContext("2d");
+    if (!rCtx) return null;
+    const cx = 128;
+    const cy = 128;
+    const rCenter = rCtx.createRadialGradient(cx, cy, 2, cx, cy, 56);
+    rCenter.addColorStop(0, "rgba(255, 255, 245, 0.95)");
+    rCenter.addColorStop(0.5, "rgba(254, 240, 138, 0.42)");
+    rCenter.addColorStop(1, "rgba(251, 191, 36, 0)");
+    rCtx.fillStyle = rCenter;
+    rCtx.beginPath();
+    rCtx.arc(cx, cy, 56, 0, Math.PI * 2);
+    rCtx.fill();
+
+    const rayCount = 8;
+    for (let i = 0; i < rayCount; i++) {
+      const angle = (Math.PI * 2 * i) / rayCount;
+      const isLong = i % 2 === 0;
+      const len = isLong ? 124 : 92;
+      const halfW = isLong ? 13 : 9;
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(angle);
+      const rayGrad = rCtx.createLinearGradient(0, 0, len, 0);
+      rayGrad.addColorStop(0, "rgba(255, 255, 240, 0.92)");
+      rayGrad.addColorStop(0.32, "rgba(254, 240, 138, 0.55)");
+      rayGrad.addColorStop(0.76, "rgba(251, 191, 36, 0.16)");
+      rayGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+      rCtx.fillStyle = rayGrad;
+      rCtx.beginPath();
+      rCtx.moveTo(0, -halfW * 0.35);
+      rCtx.lineTo(len, -halfW * 0.08);
+      rCtx.lineTo(len, halfW * 0.08);
+      rCtx.lineTo(0, halfW * 0.35);
+      rCtx.closePath();
+      rCtx.fill();
+      rCtx.globalAlpha = 0.42;
+      rCtx.beginPath();
+      rCtx.moveTo(0, -halfW * 0.85);
+      rCtx.lineTo(len * 0.9, 0);
+      rCtx.lineTo(0, halfW * 0.85);
+      rCtx.closePath();
+      rCtx.fill();
+      rCtx.restore();
+    }
+
+    const ringCanvas = document.createElement("canvas");
+    ringCanvas.width = 256;
+    ringCanvas.height = 256;
+    const ringCtx = ringCanvas.getContext("2d");
+    if (!ringCtx) return null;
+    const ringGrad = ringCtx.createRadialGradient(128, 128, 0, 128, 128, 126);
+    ringGrad.addColorStop(0, "rgba(255, 251, 235, 0)");
+    ringGrad.addColorStop(0.54, "rgba(254, 240, 138, 0)");
+    ringGrad.addColorStop(0.7, "rgba(255, 248, 215, 0.52)");
+    ringGrad.addColorStop(0.8, "rgba(253, 224, 71, 0.88)");
+    ringGrad.addColorStop(0.88, "rgba(251, 191, 36, 0.2)");
+    ringGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+    ringCtx.fillStyle = ringGrad;
+    ringCtx.fillRect(0, 0, 256, 256);
+
+    const makeTex = (canvas: HTMLCanvasElement) => {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      return tex;
+    };
+
+    const pack = {
+      glow: makeTex(glowCanvas),
+      rays: makeTex(rayCanvas),
+      ring: makeTex(ringCanvas),
+    };
+    lightDisperseTexRef.current = pack;
+    return pack;
+  };
+
+  const prepareOrbFadeMaterials = (rootObj: THREE.Object3D) => {
+    rootObj.traverse((child) => {
+      const anyObj = child as THREE.Object3D & {
+        isMesh?: boolean;
+        isSprite?: boolean;
+        material?: THREE.Material | THREE.Material[];
+      };
+      if ((anyObj.isMesh || anyObj.isSprite) && anyObj.material && !Array.isArray(anyObj.material)) {
+        if (anyObj.material.userData?._orbFadeClone) return;
+        const origOpacity = anyObj.material.opacity;
+        const cloned = anyObj.material.clone();
+        cloned.transparent = true;
+        cloned.depthWrite = false;
+        cloned.userData = {
+          ...cloned.userData,
+          _orbFadeClone: true,
+          _baseOpacity: typeof origOpacity === "number" ? origOpacity : 1,
+        };
+        anyObj.material = cloned;
+      }
+    });
+  };
+
+  const spawnLightDisperseFX = (wx: number, wy: number, wz: number) => {
+    const ctx3d = threeContextRef.current;
+    if (!ctx3d || lightDisperseRef.current.length > 90) return;
+    const tex = getLightDisperseTextures();
+    if (!tex) return;
+
+    const pushSprite = (
+      kind: "glow" | "rays" | "ring" | "mote",
+      map: THREE.CanvasTexture,
+      color: number,
+      startScale: number,
+      endScale: number,
+      maxLife: number,
+      baseOpacity: number,
+      vx = 0,
+      vy = 0,
+      vz = 0,
+      rotSpeed = 0
+    ) => {
+      const mat = new THREE.SpriteMaterial({
+        map,
+        color,
+        transparent: true,
+        opacity: baseOpacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      mat.rotation = Math.random() * Math.PI * 2;
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(wx, wy, wz);
+      sprite.scale.set(startScale, startScale, 1);
+      sprite.renderOrder = 18;
+      ctx3d.scene.add(sprite);
+      lightDisperseRef.current.push({
+        sprite,
+        kind,
+        vx,
+        vy,
+        vz,
+        life: 0,
+        maxLife,
+        startScale,
+        endScale,
+        baseOpacity,
+        rotSpeed,
+        twinklePhase: Math.random() * Math.PI * 2,
+      });
+    };
+
+    pushSprite("glow", tex.glow, 0xffffff, 0.32, 1.05, 0.32, 0.9);
+    pushSprite("rays", tex.rays, 0xffffff, 0.28, 1.3, 0.44, 0.82, 0, 0, 0, 0.65);
+    pushSprite("ring", tex.ring, 0xffffff, 0.26, 1.35, 0.46, 0.68);
+
+    const moteColors = [0xfffbeb, 0xfef08a, 0xfde047, 0xfbbf24, 0xd9f99d];
+    const moteCount = 12;
+    for (let i = 0; i < moteCount; i++) {
+      const theta = (Math.PI * 2 * i) / moteCount + (Math.random() - 0.5) * 0.35;
+      const phi = (Math.random() - 0.35) * Math.PI * 0.72;
+      const spd = 0.65 + Math.random() * 0.85;
+      const vx = Math.cos(theta) * Math.cos(phi) * spd;
+      const vy = Math.sin(phi) * spd + 0.24;
+      const vz = Math.sin(theta) * Math.cos(phi) * spd * 0.45 + 0.16;
+      const sStart = 0.1 + Math.random() * 0.07;
+      const color = moteColors[Math.floor(Math.random() * moteColors.length)];
+      pushSprite(
+        "mote",
+        tex.glow,
+        color,
+        sStart,
+        sStart * 0.22,
+        0.42 + Math.random() * 0.3,
+        0.92,
+        vx,
+        vy,
+        vz
+      );
+    }
+  };
+
+  const spawnSoftElectricSplashFX = (wx: number, wy: number, wz: number) => {
+    const ctx3d = threeContextRef.current;
+    if (!ctx3d || lightDisperseRef.current.length > 95) return;
+    const tex = getLightDisperseTextures();
+    if (!tex) return;
+
+    const pushFx = (
+      kind: "glow" | "ring" | "mote",
+      map: THREE.CanvasTexture,
+      color: number,
+      startScale: number,
+      endScale: number,
+      maxLife: number,
+      baseOpacity: number,
+      vx = 0,
+      vy = 0,
+      vz = 0
+    ) => {
+      const mat = new THREE.SpriteMaterial({
+        map,
+        color,
+        transparent: true,
+        opacity: baseOpacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(wx, wy, wz);
+      sprite.scale.set(startScale, startScale, 1);
+      sprite.renderOrder = 16;
+      ctx3d.scene.add(sprite);
+      lightDisperseRef.current.push({
+        sprite,
+        kind,
+        vx,
+        vy,
+        vz,
+        life: 0,
+        maxLife,
+        startScale,
+        endScale,
+        baseOpacity,
+        rotSpeed: 0,
+        twinklePhase: Math.random() * Math.PI * 2,
+      });
+    };
+
+    pushFx("glow", tex.glow, 0x7dd3fc, 0.38, 1.65, 0.32, 0.4);
+    pushFx("ring", tex.ring, 0xbae6fd, 0.4, 2.05, 0.42, 0.42);
+
+    for (let k = 0; k < 6; k++) {
+      const ang = (Math.PI * 2 * k) / 6 + (Math.random() - 0.5) * 0.4;
+      const spd = 0.55 + Math.random() * 0.45;
+      pushFx(
+        "mote",
+        tex.glow,
+        k % 2 === 0 ? 0xe0f2fe : 0x7dd3fc,
+        0.13,
+        0.04,
+        0.34 + Math.random() * 0.22,
+        0.58,
+        Math.cos(ang) * spd,
+        0.16 + Math.random() * 0.25,
+        Math.sin(ang) * spd * 0.45
+      );
+    }
+  };
 
   const spawnShockwaveRing = (wx: number, wy: number, wz: number, colorHex: number, maxScale = 2.4, faceCamera = false) => {
     const ctx3d = threeContextRef.current;
@@ -1388,8 +1827,56 @@ export default function SafiranBattleField({
 
         // فرود آرام هاله نور توپی کوچک از بالای صفحه (شبیه خورشید PvZ)
         s.orbTimer -= dt;
+        // کارگردانی زنده مرحله صفر: کنترل نور تمرینی، موج دشمن، جان خیمه و شارژ
+        if (isTutorialStage && tutStepRef.current !== "finish_fight") {
+          s.orbTimer = 99;
+          if (s.tentHp < 60) s.tentHp = 60;
+          if (tutStepRef.current === "collect_orb") {
+            const hasActiveOrb = s.orbs.some((o) => !o.collected);
+            if (!hasActiveOrb && s.energy < 40) {
+              const tOrb = buildNoorSkyBeam3DMesh();
+              tOrb.position.set(pctToWorldX(46), 2.15, laneToWorldZ(0));
+              scene.add(tOrb);
+              s.orbs.push({
+                id: nextEntityId.current++,
+                lane: 0,
+                x: 46,
+                value: 25,
+                ttl: 99,
+                bobPhase: 0,
+                fallY: 2.15,
+                mesh: tOrb,
+              });
+            }
+            for (const o of s.orbs) {
+              if (!o.collected && o.ttl < 10) o.ttl = 99;
+            }
+          }
+          if (tutStepRef.current === "tawassul") {
+            s.prepTimer = 0;
+            if (s.spawnedCount >= 1) s.spawnTimer = 99;
+            else if (s.spawnTimer > 0.25) s.spawnTimer = 0.2;
+            if (s.ultimateCharge < 55) s.ultimateCharge = 55;
+            for (const en of s.enemies) {
+              const minHp = Math.round(en.maxHp * 0.35);
+              if (en.hp < minHp) en.hp = minHp;
+            }
+          } else if (tutStepRef.current === "earthquake") {
+            s.prepTimer = 0;
+            if (s.spawnedCount < mission.wavesCount && s.spawnTimer > 0.5) s.spawnTimer = 0.4;
+            s.ultimateCharge = 100;
+            for (const en of s.enemies) {
+              const minHp = Math.round(en.maxHp * 0.45);
+              if (en.hp < minHp) en.hp = minHp;
+            }
+          } else {
+            s.prepTimer = 99;
+            s.spawnTimer = 99;
+          }
+        }
+
         if (s.orbTimer <= 0) {
-          s.orbTimer = s.prepTimer > 0 ? 2.5 : 8.0;
+          s.orbTimer = s.prepTimer > 0 ? 2.5 : mission.id === 0 ? 4.5 : 8.0;
           if (s.orbs.length < 2) {
             const lane = Math.floor(Math.random() * lanesCount);
             const x = 16 + Math.floor(Math.random() * 68);
@@ -1414,15 +1901,53 @@ export default function SafiranBattleField({
 
           if (orb.collected) {
             orb.mesh.visible = true;
-            orb.hitTimer = (orb.hitTimer ?? 0.15) - dt;
-            const progress = 1 - Math.max(0, orb.hitTimer) / 0.15;
+            const totalDur = 0.32;
+            if (orb.collectStartY === undefined) {
+              orb.collectStartY = orb.mesh.position.y;
+            }
+            orb.hitTimer = (orb.hitTimer ?? totalDur) - dt;
+            const progress = Math.min(1, Math.max(0, 1 - Math.max(0, orb.hitTimer) / totalDur));
+            const easeOut = 1 - Math.pow(1 - progress, 3);
+            const fade = Math.pow(Math.max(0, 1 - progress), 1.65);
             const baseS = orb.baseScale ?? 1;
-            const popScale =
-              (progress < 0.35
-                ? 1 + (progress / 0.35) * 0.38
-                : Math.max(0.01, 1.38 * (1 - (progress - 0.35) / 0.65))) * baseS;
-            orb.mesh.scale.setScalar(popScale);
+            orb.mesh.scale.setScalar(baseS * (1 + easeOut * 0.42));
+            orb.mesh.position.y = orb.collectStartY + easeOut * 0.18;
+            orb.mesh.traverse((child) => {
+              const anyObj = child as THREE.Object3D & {
+                isMesh?: boolean;
+                isSprite?: boolean;
+                isPointLight?: boolean;
+                material?: THREE.Material | THREE.Material[];
+                intensity?: number;
+              };
+              if ((anyObj.isMesh || anyObj.isSprite) && anyObj.material && !Array.isArray(anyObj.material)) {
+                if (anyObj.material.userData?._orbFadeClone) {
+                  const baseOp =
+                    typeof anyObj.material.userData._baseOpacity === "number"
+                      ? anyObj.material.userData._baseOpacity
+                      : 1;
+                  anyObj.material.opacity = baseOp * fade;
+                }
+              } else if (anyObj.isPointLight && typeof anyObj.intensity === "number") {
+                if (typeof anyObj.userData._baseIntensity !== "number") {
+                  anyObj.userData._baseIntensity = anyObj.intensity;
+                }
+                anyObj.intensity = (anyObj.userData._baseIntensity as number) * fade;
+              }
+            });
             if (orb.hitTimer <= 0) {
+              orb.mesh.traverse((child) => {
+                const anyObj = child as THREE.Object3D & {
+                  isMesh?: boolean;
+                  isSprite?: boolean;
+                  material?: THREE.Material | THREE.Material[];
+                };
+                if ((anyObj.isMesh || anyObj.isSprite) && anyObj.material && !Array.isArray(anyObj.material)) {
+                  if (anyObj.material.userData?._orbFadeClone) {
+                    anyObj.material.dispose();
+                  }
+                }
+              });
               scene.remove(orb.mesh);
               s.orbs.splice(i, 1);
             }
@@ -1432,7 +1957,7 @@ export default function SafiranBattleField({
           orb.ttl -= dt;
           orb.bobPhase += dt * 3.5;
 
-          // پایین آمدن آرام و معلق از بالا تا ارتفاع 0.42 روی زمین
+          // پایین آمدن آرام و معلق از بالا تا ارتفاع 1.85-2.15 (با فاصله مناسب از زمین و دشمن‌ها)
           const baseS = orb.baseScale ?? 1;
           if (orb.fromSalawat && orb.hoverY !== undefined) {
             // Smoothly rise above the Salawat flower and hover in place
@@ -1460,8 +1985,11 @@ export default function SafiranBattleField({
               orb.mesh.visible = true;
             }
           } else {
-            if (orb.fallY > 0.42) {
-              orb.fallY = Math.max(0.42, orb.fallY - dt * 0.85);
+            const skyStopY = Math.max(1.85, Math.min(2.15, 2.0 + laneToWorldZ(orb.lane) * 0.1));
+            if (orb.fallY > skyStopY) {
+              const distLeft = orb.fallY - skyStopY;
+              const fallSpeed = Math.min(0.95, Math.max(0.28, distLeft * 1.1));
+              orb.fallY = Math.max(skyStopY, orb.fallY - dt * fallSpeed);
             }
             orb.mesh.position.y = orb.fallY + Math.sin(orb.bobPhase) * 0.06;
           }
@@ -1695,9 +2223,9 @@ export default function SafiranBattleField({
                 const flowerWZ = laneToWorldZ(def.lane);
                 const orbGroup = buildNoorSkyBeam3DMesh();
                 
-                const targetHoverY = 1.24 + (def.level - 1) * 0.09;
+                const targetHoverY = 1.78 + (def.level - 1) * 0.08;
                 const orbBaseScale = orbGroup.scale.x || 1;
-                orbGroup.position.set(flowerWX, 0.72, flowerWZ);
+                orbGroup.position.set(flowerWX, 0.85, flowerWZ);
                 scene.add(orbGroup);
                 s.orbs.push({
 
@@ -1707,7 +2235,7 @@ export default function SafiranBattleField({
               value: orbVal,
               bobPhase: 0,
               mesh: orbGroup,
-                  fallY: 0.72,
+                  fallY: 0.85,
                   ttl: 5.5,
                   hoverY: targetHoverY,
                   maxTtl: 5.5,
@@ -1746,7 +2274,7 @@ export default function SafiranBattleField({
                 ? Math.max(0.85, 1.4 - def.level * 0.15)
                 : def.type === "ilm"
                 ? Math.max(0.95, 1.45 - def.level * 0.14)
-                : 1.75;
+                : 3.2;
             def.cooldown = (hasSalawatNeighbor ? baseCd * 0.75 : baseCd) / modifiersRef.current.fireRateMult;
             def.recoil = 1;
 
@@ -1806,6 +2334,8 @@ export default function SafiranBattleField({
                 damage: hasShieldFront ? baseDmg * 1.9 : baseDmg,
                 color: projColor,
                 slows: def.type === "lightning",
+                shocks: def.type === "lightning",
+                shockDur: def.type === "lightning" ? (def.level >= 3 ? 3.0 : def.level === 2 ? 2.6 : 2.2) : 0,
                 mesh: pMesh,
               });
             }
@@ -1823,6 +2353,12 @@ export default function SafiranBattleField({
 
           const target = s.enemies.find((e) => e.lane === proj.lane && Math.abs(e.x - proj.x) < 5);
           if (target) {
+            const isShockProj = Boolean(proj.shocks);
+            const shockProjDur = proj.shockDur ?? 2.2;
+            const shockProjDmg = proj.damage;
+            const impactX = target.x;
+            const impactLane = target.lane;
+            const primaryId = target.id;
             const isMoralCounter =
               ((proj.color === "amber" || proj.color === "super") && target.kind === "ghofl") ||
               (proj.color === "ilm" && target.kind === "tardid") ||
@@ -1851,10 +2387,25 @@ export default function SafiranBattleField({
               proj.color === "super" || proj.color === "ilm"
                 ? 0x38bdf8
                 : proj.color === "cyan"
-                ? 0xe879f9
+                ? 0x7dd3fc
                 : 0xfacc15;
             target.knockback = 0;
-            if (proj.slows) target.slowTimer = 3.4;
+            if (proj.slows) target.slowTimer = Math.max(target.slowTimer, 3.4);
+            if (
+              proj.shocks &&
+              (target.shockTimer || 0) <= 0 &&
+              (target.shockResistTimer || 0) <= 0 &&
+              target.x > -4
+            ) {
+              const rawDur = proj.shockDur ?? 2.2;
+              const sDur =
+                target.kind === "boss" ? Math.max(0.95, +(rawDur * 0.45).toFixed(2)) : rawDur;
+              target.shockTimer = sDur;
+              target.shockSparkTimer = 0.36;
+              target.hitFlash = 0.16;
+              target.hitColor = 0x7dd3fc;
+              safiranAudio.play("zap");
+            }
 
             if (proj.color === "super") safiranAudio.play("hit_super");
             else if (proj.color === "ilm") safiranAudio.play("hit_ilm");
@@ -1870,11 +2421,90 @@ export default function SafiranBattleField({
                 : proj.color === "cyan"
                 ? 0xe879f9
                 : 0xfacc15;
-            spawn3DBurst(pctToWorldX(target.x), 0.48, laneToWorldZ(target.lane), burstColor, proj.color === "super" ? 16 : 10);
-            spawnShockwaveRing(pctToWorldX(target.x), 0.52, laneToWorldZ(target.lane), burstColor, proj.color === "super" ? 3.2 : 2.1);
+            if (isShockProj) {
+              spawnSoftElectricSplashFX(
+                pctToWorldX(impactX),
+                0.45,
+                laneToWorldZ(impactLane)
+              );
+            } else {
+              spawn3DBurst(pctToWorldX(target.x), 0.48, laneToWorldZ(target.lane), burstColor, proj.color === "super" ? 16 : 10);
+              spawnShockwaveRing(pctToWorldX(target.x), 0.52, laneToWorldZ(target.lane), burstColor, proj.color === "super" ? 3.2 : 2.1);
+            }
 
             scene.remove(proj.mesh);
             s.projectiles.splice(i, 1);
+
+            if (isShockProj) {
+              let splashBoomed = false;
+              for (let ei = s.enemies.length - 1; ei >= 0; ei--) {
+                const splashEn = s.enemies[ei];
+                if (splashEn.id === primaryId || splashEn.hp <= 0) continue;
+                const sameLaneHit =
+                  splashEn.lane === impactLane && Math.abs(splashEn.x - impactX) <= 12;
+                const adjLaneHit =
+                  Math.abs(splashEn.lane - impactLane) === 1 &&
+                  Math.abs(splashEn.x - impactX) <= 8;
+                if (!sameLaneHit && !adjLaneHit) continue;
+
+                const isSplashCounter = splashEn.kind === "naomidi";
+                const splashMult = isSplashCounter ? modifiersRef.current.counterBonusMult : 1;
+                let splashDmg = Math.round(shockProjDmg * 0.85 * splashMult);
+                if (splashEn.kind === "naomidi") {
+                  if (splashEn.stoneShield === undefined) splashEn.stoneShield = 3;
+                  if (splashEn.stoneShield > 0) {
+                    splashEn.stoneShield -= 1;
+                    splashDmg = Math.max(4, Math.round(splashDmg * 0.25));
+                    spawn3DBurst(pctToWorldX(splashEn.x), 0.55, laneToWorldZ(splashEn.lane), 0x94a3b8, 6);
+                  }
+                }
+                splashEn.hp -= splashDmg;
+                splashEn.hitFlash = 0.14;
+                splashEn.hitColor = 0x7dd3fc;
+                splashEn.slowTimer = Math.max(splashEn.slowTimer, 3.4);
+                if (
+                  (splashEn.shockTimer || 0) <= 0 &&
+                  (splashEn.shockResistTimer || 0) <= 0 &&
+                  splashEn.x > -4
+                ) {
+                  splashEn.shockTimer =
+                    splashEn.kind === "boss"
+                      ? Math.max(0.95, +(shockProjDur * 0.45).toFixed(2))
+                      : shockProjDur;
+                  splashEn.shockSparkTimer = 0.36;
+                }
+                spawnDamagePopup(
+                  pctToWorldX(splashEn.x),
+                  splashEn.kind === "boss" ? 1.35 : 0.95,
+                  laneToWorldZ(splashEn.lane),
+                  splashDmg,
+                  isSplashCounter
+                );
+                detachEnemyArm(splashEn);
+                if (splashEn.hp <= 0) {
+                  if (splashEn.mesh) scene.remove(splashEn.mesh);
+                  s.enemies.splice(ei, 1);
+                  s.defeatedCount += 1;
+                  s.score += splashEn.kind === "boss" ? 400 : 50;
+                  s.energy = Math.min(
+                    650,
+                    s.energy +
+                      roundToFive(
+                        (splashEn.kind === "boss" ? 60 : 12) * modifiersRef.current.sunGainMult
+                      )
+                  );
+                  s.ultimateCharge = Math.min(
+                    100,
+                    s.ultimateCharge + (splashEn.kind === "boss" ? 32 : 11)
+                  );
+                  spawn3DBurst(pctToWorldX(splashEn.x), 0.5, laneToWorldZ(splashEn.lane), 0xfb7185, 10);
+                  if (!splashBoomed) {
+                    splashBoomed = true;
+                    safiranAudio.play("boom");
+                  }
+                }
+              }
+            }
 
             if (target.hp <= 0) {
               if (target.mesh) scene.remove(target.mesh);
@@ -1948,10 +2578,35 @@ export default function SafiranBattleField({
           const en = s.enemies[i];
           const prevX = en.x;
           if (en.slowTimer > 0) en.slowTimer = Math.max(0, en.slowTimer - dt);
+          if ((en.shockResistTimer || 0) > 0) {
+            en.shockResistTimer = Math.max(0, (en.shockResistTimer || 0) - dt);
+          }
+          if ((en.shockTimer || 0) > 0) {
+            en.shockTimer = Math.max(0, (en.shockTimer || 0) - dt);
+            en.shockSparkTimer = (en.shockSparkTimer || 0) - dt;
+            const softPulse = 0.5 + 0.5 * Math.sin(s.time * 16 + en.id * 1.7);
+            en.hitFlash = Math.max(en.hitFlash, 0.02 + softPulse * 0.06);
+            en.hitColor = 0x7dd3fc;
+            if ((en.shockSparkTimer || 0) <= 0 && s.particles.length < 36) {
+              en.shockSparkTimer = 0.42;
+              spawn3DBurst(
+                pctToWorldX(en.x),
+                0.52 + Math.random() * 0.2,
+                laneToWorldZ(en.lane),
+                Math.random() < 0.5 ? 0xe0f2fe : 0x7dd3fc,
+                2
+              );
+            }
+            if ((en.shockTimer || 0) <= 0) {
+              en.shockResistTimer = en.kind === "boss" ? 5.5 : 4.5;
+              spawn3DBurst(pctToWorldX(en.x), 0.52, laneToWorldZ(en.lane), 0xbae6fd, 4);
+            }
+          }
           if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
           en.knockback = 0;
 
-          if (en.kind === "tardid" && lanesCount > 1 && en.x > 16 && en.x < 78) {
+          const isShockedNow = (en.shockTimer || 0) > 0;
+          if (!isShockedNow && en.kind === "tardid" && lanesCount > 1 && en.x > 16 && en.x < 78) {
             en.laneShiftCooldown -= dt;
             if (en.laneShiftCooldown <= 0) {
               en.laneShiftCooldown = 4.8;
@@ -1961,7 +2616,7 @@ export default function SafiranBattleField({
           }
 
           const slowFactor = Math.max(0.22, 0.48 - modifiersRef.current.slowPowerBonus);
-          const effSpeed = en.slowTimer > 0 ? en.speed * slowFactor : en.speed;
+          const effSpeed = isShockedNow ? 0 : en.slowTimer > 0 ? en.speed * slowFactor : en.speed;
           const standOffset = Math.max(5.4, colStepPct * 0.56);
           const blockingDef = s.defenders
             .filter(
@@ -1978,82 +2633,89 @@ export default function SafiranBattleField({
           if (blockingDef) {
             const defCenterX = (blockingDef.col + 0.5) * colStepPct;
             const meleeStandX = defCenterX - standOffset;
-            if (en.x > meleeStandX) {
+            if (!isShockedNow && en.x > meleeStandX) {
               en.x = THREE.MathUtils.lerp(en.x, meleeStandX, Math.min(1, dt * 14));
             }
 
-            const baseInterval =
-              en.kind === "boss" ? 0.95 : en.kind === "naomidi" ? 0.95 : en.kind === "tardid" ? 0.78 : 0.85;
-            const strikeInterval = en.slowTimer > 0 ? baseInterval * 1.45 : baseInterval;
-            const strikeDamage =
-              en.kind === "boss" ? 40 : en.kind === "naomidi" ? 30 : en.kind === "tardid" ? 20 : 22;
+            if (!isShockedNow) {
+              const baseInterval =
+                en.kind === "boss" ? 0.95 : en.kind === "naomidi" ? 0.95 : en.kind === "tardid" ? 0.78 : 0.85;
+              const strikeInterval = en.slowTimer > 0 ? baseInterval * 1.45 : baseInterval;
+              const strikeDamage =
+                en.kind === "boss" ? 40 : en.kind === "naomidi" ? 30 : en.kind === "tardid" ? 20 : 22;
 
-            let nextStrikeIn = meleeTimersRef.current[en.id];
-            if (nextStrikeIn === undefined) {
-              nextStrikeIn = 0.2;
-            }
-            nextStrikeIn -= dt;
+              let nextStrikeIn = meleeTimersRef.current[en.id];
+              if (nextStrikeIn === undefined) {
+                nextStrikeIn = 0.2;
+              }
+              nextStrikeIn -= dt;
 
-            const prevLunge = meleeLungeRef.current[en.id] || 0;
-            meleeLunge = Math.max(0, prevLunge - dt * 5.2);
+              const prevLunge = meleeLungeRef.current[en.id] || 0;
+              meleeLunge = Math.max(0, prevLunge - dt * 5.2);
 
-            if (nextStrikeIn <= 0) {
-              nextStrikeIn = strikeInterval;
-              meleeLunge = 1;
-              blockingDef.hp = Math.max(0, blockingDef.hp - strikeDamage);
-              blockingDef.hitFlash = 0.3;
+              if (nextStrikeIn <= 0) {
+                nextStrikeIn = strikeInterval;
+                meleeLunge = 1;
+                blockingDef.hp = Math.max(0, blockingDef.hp - strikeDamage);
+                blockingDef.hitFlash = 0.3;
 
-              const defWX = colToWorldX(blockingDef.col);
-              const defWZ = laneToWorldZ(blockingDef.lane);
-              spawnDamagePopup(
-                defWX,
-                0.88,
-                defWZ,
-                strikeDamage,
-                en.kind === "boss" || en.kind === "naomidi"
-              );
-              spawn3DBurst(defWX - 0.14, 0.45, defWZ, 0xfb7185, 8);
-              spawnShockwaveRing(defWX, 0.16, defWZ, 0xf43f5e, 1.0);
-
-              if (blockingDef.hudSprite) {
-                updateUnitHudSprite(
-                  blockingDef.hudSprite,
-                  `${DEFENDER_CATALOG[blockingDef.type].name}${
-                    blockingDef.level > 1 ? " \u2605" + PERSIAN_DIGITS(blockingDef.level) : ""
-                  }`,
-                  blockingDef.hp,
-                  blockingDef.maxHp,
-                  true
+                const defWX = colToWorldX(blockingDef.col);
+                const defWZ = laneToWorldZ(blockingDef.lane);
+                spawnDamagePopup(
+                  defWX,
+                  0.88,
+                  defWZ,
+                  strikeDamage,
+                  en.kind === "boss" || en.kind === "naomidi"
                 );
-              }
-            }
+                spawn3DBurst(defWX - 0.14, 0.45, defWZ, 0xfb7185, 8);
+                spawnShockwaveRing(defWX, 0.16, defWZ, 0xf43f5e, 1.0);
 
-            meleeTimersRef.current[en.id] = nextStrikeIn;
-            meleeLungeRef.current[en.id] = meleeLunge;
-
-            if (blockingDef.hp <= 0) {
-              if (blockingDef.hudSprite && blockingDef.hudSprite.parent) {
-                blockingDef.hudSprite.parent.remove(blockingDef.hudSprite);
+                if (blockingDef.hudSprite) {
+                  updateUnitHudSprite(
+                    blockingDef.hudSprite,
+                    `${DEFENDER_CATALOG[blockingDef.type].name}${
+                      blockingDef.level > 1 ? " \u2605" + PERSIAN_DIGITS(blockingDef.level) : ""
+                    }`,
+                    blockingDef.hp,
+                    blockingDef.maxHp,
+                    true
+                  );
+                }
               }
-              if (blockingDef.mesh) scene.remove(blockingDef.mesh);
-              const dIdx = s.defenders.indexOf(blockingDef);
-              if (dIdx !== -1) s.defenders.splice(dIdx, 1);
-              delete meleeTimersRef.current[en.id];
-              delete meleeLungeRef.current[en.id];
-              spawn3DBurst(colToWorldX(blockingDef.col), 0.45, laneToWorldZ(blockingDef.lane), 0xf43f5e, 18);
-              spawnShockwaveRing(colToWorldX(blockingDef.col), 0.18, laneToWorldZ(blockingDef.lane), 0xf43f5e, 1.8);
-              safiranAudio.play("boom");
+
+              meleeTimersRef.current[en.id] = nextStrikeIn;
+              meleeLungeRef.current[en.id] = meleeLunge;
+
+              if (blockingDef.hp <= 0) {
+                if (blockingDef.hudSprite && blockingDef.hudSprite.parent) {
+                  blockingDef.hudSprite.parent.remove(blockingDef.hudSprite);
+                }
+                if (blockingDef.mesh) scene.remove(blockingDef.mesh);
+                const dIdx = s.defenders.indexOf(blockingDef);
+                if (dIdx !== -1) s.defenders.splice(dIdx, 1);
+                delete meleeTimersRef.current[en.id];
+                delete meleeLungeRef.current[en.id];
+                spawn3DBurst(colToWorldX(blockingDef.col), 0.45, laneToWorldZ(blockingDef.lane), 0xf43f5e, 18);
+                spawnShockwaveRing(colToWorldX(blockingDef.col), 0.18, laneToWorldZ(blockingDef.lane), 0xf43f5e, 1.8);
+                safiranAudio.play("boom");
+              }
+            } else {
+              meleeLunge = 0;
+              meleeLungeRef.current[en.id] = 0;
             }
           } else {
             delete meleeTimersRef.current[en.id];
             delete meleeLungeRef.current[en.id];
-            const moveSpeed =
-              en.x < -12
-                ? Math.max(effSpeed * 4.5, 11.5)
-                : en.x < 0
-                ? Math.max(effSpeed * 2.6, 6.2)
-                : effSpeed;
-            en.x += moveSpeed * dt;
+            if (!isShockedNow) {
+              const moveSpeed =
+                en.x < -12
+                  ? Math.max(effSpeed * 4.5, 11.5)
+                  : en.x < 0
+                  ? Math.max(effSpeed * 2.6, 6.2)
+                  : effSpeed;
+              en.x += moveSpeed * dt;
+            }
           }
 
           if (en.x >= -14 && pendingEnemyKindsRef.current.includes(en.kind)) {
@@ -2078,9 +2740,10 @@ export default function SafiranBattleField({
             en.walkPhase += (dxWorld / fullStrideCycle) * Math.PI * 2;
           }
 
-          if (en.hudSprite) updateUnitHudSprite(en.hudSprite, en.name, en.hp, en.maxHp);
+          if (en.hudSprite) updateUnitHudSprite(en.hudSprite, isShockedNow ? `⚡ ${en.name}` : en.name, en.hp, en.maxHp);
           if (en.mesh) {
-            en.mesh.position.x = pctToWorldX(en.x) + meleeLunge * 0.28;
+            const shockJitterX = isShockedNow ? Math.sin(s.time * 42 + en.id * 1.9) * 0.018 : 0;
+            en.mesh.position.x = pctToWorldX(en.x) + meleeLunge * 0.28 + shockJitterX;
             let crowdZOffset = 0;
             for (const other of s.enemies) {
               if (
@@ -2095,15 +2758,188 @@ export default function SafiranBattleField({
             }
             const targetZ = laneToWorldZ(en.lane) + crowdZOffset;
             en.mesh.position.z = THREE.MathUtils.lerp(en.mesh.position.z, targetZ, Math.min(1, dt * 8));
-            updateEnemyGait3D(
-              en.mesh,
-              en.kind,
-              en.walkPhase,
-              Boolean(blockingDef),
-              s.time,
-              en.hitFlash
-            );
+            if (!isShockedNow) {
+              updateEnemyGait3D(
+                en.mesh,
+                en.kind,
+                en.walkPhase,
+                Boolean(blockingDef),
+                s.time,
+                en.hitFlash
+              );
+            }
             if (en.mesh && en.mesh.position.y < 0.135) en.mesh.position.y = 0.135;
+
+            const shockArcObj = en.mesh.getObjectByName("shockArcBlock");
+            if (isShockedNow) {
+              if (!shockArcObj) {
+                if (!shockAuraTexRef.current) {
+                  const auraCanvas = document.createElement("canvas");
+                  auraCanvas.width = 128;
+                  auraCanvas.height = 128;
+                  const aCtx = auraCanvas.getContext("2d");
+                  if (aCtx) {
+                    const aGrad = aCtx.createRadialGradient(64, 64, 4, 64, 64, 60);
+                    aGrad.addColorStop(0, "rgba(224, 242, 254, 0.42)");
+                    aGrad.addColorStop(0.42, "rgba(125, 211, 252, 0.24)");
+                    aGrad.addColorStop(0.76, "rgba(56, 189, 248, 0.08)");
+                    aGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+                    aCtx.fillStyle = aGrad;
+                    aCtx.fillRect(0, 0, 128, 128);
+                    const aTex = new THREE.CanvasTexture(auraCanvas);
+                    aTex.colorSpace = THREE.SRGBColorSpace;
+                    aTex.minFilter = THREE.LinearFilter;
+                    shockAuraTexRef.current = aTex;
+                  }
+                }
+                if (!shockBoltTexRef.current) {
+                  const boltCanvas = document.createElement("canvas");
+                  boltCanvas.width = 160;
+                  boltCanvas.height = 192;
+                  const bCtx = boltCanvas.getContext("2d");
+                  if (bCtx) {
+                    const haze = bCtx.createRadialGradient(80, 96, 6, 80, 96, 70);
+                    haze.addColorStop(0, "rgba(186, 230, 253, 0.18)");
+                    haze.addColorStop(0.6, "rgba(56, 189, 248, 0.07)");
+                    haze.addColorStop(1, "rgba(56, 189, 248, 0)");
+                    bCtx.fillStyle = haze;
+                    bCtx.fillRect(0, 0, 160, 192);
+
+                    const drawWisp = (pts: Array<[number, number]>, mainW: number, coreW: number) => {
+                      bCtx.beginPath();
+                      bCtx.moveTo(pts[0][0], pts[0][1]);
+                      for (let pi = 1; pi < pts.length; pi++) {
+                        const prev = pts[pi - 1];
+                        const cur = pts[pi];
+                        const midX = (prev[0] + cur[0]) * 0.5;
+                        const midY = (prev[1] + cur[1]) * 0.5;
+                        bCtx.quadraticCurveTo(prev[0], prev[1], midX, midY);
+                      }
+                      const last = pts[pts.length - 1];
+                      bCtx.lineTo(last[0], last[1]);
+                      bCtx.lineCap = "round";
+                      bCtx.lineJoin = "round";
+                      bCtx.shadowColor = "rgba(56, 189, 248, 0.72)";
+                      bCtx.shadowBlur = 12;
+                      bCtx.lineWidth = mainW;
+                      bCtx.strokeStyle = "rgba(125, 211, 252, 0.46)";
+                      bCtx.stroke();
+                      bCtx.shadowBlur = 4;
+                      bCtx.lineWidth = coreW;
+                      bCtx.strokeStyle = "rgba(240, 249, 255, 0.74)";
+                      bCtx.stroke();
+                    };
+
+                    drawWisp([[82, 24], [66, 58], [94, 92], [68, 128], [84, 166]], 2.2, 1.0);
+                    drawWisp([[94, 92], [116, 108], [112, 130]], 1.4, 0.75);
+                    drawWisp([[68, 128], [46, 142], [44, 160]], 1.2, 0.7);
+
+                    const tex = new THREE.CanvasTexture(boltCanvas);
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.minFilter = THREE.LinearFilter;
+                    shockBoltTexRef.current = tex;
+                  }
+                }
+
+                const arcGroup = new THREE.Group();
+                arcGroup.name = "shockArcBlock";
+                arcGroup.userData.isShockArc = true;
+                const sxz = en.kind === "boss" ? 1.42 : en.kind === "naomidi" ? 1.2 : 0.98;
+                const midY = en.kind === "boss" ? 0.68 : en.kind === "naomidi" ? 0.54 : 0.43;
+
+                if (shockAuraTexRef.current) {
+                  if (!shockAuraSoftMatRef.current) {
+                    shockAuraSoftMatRef.current = new THREE.SpriteMaterial({
+                      map: shockAuraTexRef.current,
+                      color: 0xbae6fd,
+                      transparent: true,
+                      opacity: 0.28,
+                      blending: THREE.AdditiveBlending,
+                      depthWrite: false,
+                    });
+                  }
+                  const auraSp = new THREE.Sprite(shockAuraSoftMatRef.current);
+                  auraSp.position.set(0, midY, 0.14 * sxz);
+                  auraSp.scale.set(0.92 * sxz, 0.96 * sxz, 1);
+                  auraSp.renderOrder = 10;
+                  auraSp.userData = {
+                    isShockArc: true,
+                    isSoftAura: true,
+                    baseX: 0,
+                    baseY: midY,
+                    baseZ: 0.14 * sxz,
+                    baseScale: 0.92 * sxz,
+                    phase: 0,
+                  };
+                  arcGroup.add(auraSp);
+                }
+
+                if (shockBoltTexRef.current) {
+                  if (!shockSpriteCyanMatRef.current) {
+                    shockSpriteCyanMatRef.current = new THREE.SpriteMaterial({
+                      map: shockBoltTexRef.current,
+                      color: 0xe0f2fe,
+                      transparent: true,
+                      opacity: 0.48,
+                      blending: THREE.AdditiveBlending,
+                      depthWrite: false,
+                    });
+                  }
+                  const wispSpecs = [
+                    { x: -0.18 * sxz, y: midY + 0.04, z: 0.2 * sxz, sc: 0.62 * sxz, phase: 1 },
+                    { x: 0.2 * sxz, y: midY + 0.02, z: 0.18 * sxz, sc: 0.56 * sxz, phase: 2.7 },
+                  ];
+                  for (const sp of wispSpecs) {
+                    const sprite = new THREE.Sprite(shockSpriteCyanMatRef.current);
+                    sprite.position.set(sp.x, sp.y, sp.z);
+                    sprite.scale.set(sp.sc * 0.82, sp.sc, 1);
+                    sprite.renderOrder = 12;
+                    sprite.userData = {
+                      isShockArc: true,
+                      isBoltSprite: true,
+                      baseX: sp.x,
+                      baseY: sp.y,
+                      baseZ: sp.z,
+                      baseScale: sp.sc,
+                      phase: sp.phase,
+                    };
+                    arcGroup.add(sprite);
+                  }
+                }
+
+                en.mesh.add(arcGroup);
+              } else {
+                shockArcObj.visible = true;
+                if (shockAuraSoftMatRef.current) {
+                  shockAuraSoftMatRef.current.opacity = 0.22 + 0.1 * (0.5 + 0.5 * Math.sin(s.time * 9));
+                }
+                if (shockSpriteCyanMatRef.current) {
+                  shockSpriteCyanMatRef.current.opacity = 0.34 + 0.24 * (0.5 + 0.5 * Math.sin(s.time * 16));
+                }
+                for (let cIdx = 0; cIdx < shockArcObj.children.length; cIdx++) {
+                  const ch = shockArcObj.children[cIdx];
+                  const ph = (ch.userData.phase as number) || cIdx;
+                  ch.visible = true;
+                  const bx = (ch.userData.baseX as number) || 0;
+                  const by = (ch.userData.baseY as number) || 0.43;
+                  const bz = (ch.userData.baseZ as number) || 0;
+                  if (ch.userData.isSoftAura) {
+                    const bs = (ch.userData.baseScale as number) || 0.9;
+                    const breathe = 0.95 + 0.08 * Math.sin(s.time * 8 + en.id);
+                    ch.scale.set(bs * breathe, bs * 1.04 * breathe, 1);
+                  } else {
+                    const driftX = Math.sin(s.time * 18 + ph * 2.1 + en.id) * 0.04;
+                    const driftY = Math.cos(s.time * 14 + ph * 1.7 + en.id) * 0.03;
+                    ch.position.set(bx + driftX, by + driftY, bz);
+                    const bs = (ch.userData.baseScale as number) || 0.58;
+                    const pulse = 0.92 + 0.14 * Math.sin(s.time * 22 + ph * 3.1);
+                    ch.scale.set(bs * 0.82 * pulse, bs * pulse, 1);
+                  }
+                }
+              }
+            } else if (shockArcObj) {
+              shockArcObj.visible = false;
+            }
 
             // به‌روزرسانی رنگ برخورد یا کندشدگی فقط هنگام تغییر وضعیت (جلوگیری از پیمایش تکراری در هر فریم)
             const visualKey = en.hitFlash > 0
@@ -2201,9 +3037,49 @@ export default function SafiranBattleField({
           }
         } else if (s.running && !anyArrowFiring && s.spawnedCount >= mission.wavesCount && s.enemies.length === 0) {
           s.running = false;
-          const bonus = Math.round(s.tentHp * 3 + s.energy);
+          s.paused = true;
+          hasActiveModalRef.current = true;
+          const tentPct = Math.ceil(Math.max(0, Math.min(100, s.tentHp)));
+          const energyLeft = Math.floor(Math.max(0, s.energy));
+          const baseScore = Math.floor(s.score);
+          const bonusScore = Math.round(tentPct * 3 + energyLeft);
+          const totalScore = baseScore + bonusScore;
+          const stars: 1 | 2 | 3 = tentPct >= 80 ? 3 : tentPct >= 45 ? 2 : 1;
+          const nextMissionId = mission.id === 0 ? 1 : mission.id < 16 ? mission.id + 1 : null;
+          const nextDefenderKey =
+            nextMissionId !== null
+              ? (Object.keys(DEFENDER_CATALOG) as DefenderType[]).find(
+                  (k) => DEFENDER_CATALOG[k].unlockMission === nextMissionId
+                ) || null
+              : null;
+          const isTut = mission.id === 0;
+          const isTutorialReplay = isTut && tutorialDone;
+          const gemsBonus = isTut ? (isTutorialReplay ? 0 : 20) : 35;
           safiranAudio.play("win");
-          onWinRef.current(Math.floor(s.score + bonus));
+          spawn3DBurst(pctToWorldX(50), 0.9, laneToWorldZ(0), 0xfde047, 16);
+          spawn3DBurst(pctToWorldX(72), 1.05, laneToWorldZ(Math.max(0, lanesCount - 1)), 0x34d399, 14);
+          spawnShockwaveRing(pctToWorldX(55), 0.25, laneToWorldZ(0), 0xfde047, 4.5);
+          if (!victoryCommittedRef.current) {
+            victoryCommittedRef.current = true;
+            if (onCommitStoryWinRef.current) {
+              onCommitStoryWinRef.current(totalScore);
+            } else {
+              onWinRef.current(totalScore);
+            }
+          }
+          setVictoryReport({
+            tentHp: tentPct,
+            defeated: s.defeatedCount,
+            energyLeft,
+            baseScore,
+            bonusScore,
+            totalScore,
+            gemsBonus,
+            stars,
+            nextMissionId,
+            nextDefenderKey,
+            isTutorialReplay,
+          });
         }
       }
 
@@ -2268,6 +3144,55 @@ export default function SafiranBattleField({
       }
 
       // ذرات انفجار سه‌بعدی
+      // انیمیشن پخش طبیعی نور هنگام جمع کردن گوی‌های انرژی
+      const activeDisperse = lightDisperseRef.current;
+      for (let dIdx = activeDisperse.length - 1; dIdx >= 0; dIdx--) {
+        const fx = activeDisperse[dIdx];
+        fx.life += dt;
+        if (fx.life >= fx.maxLife) {
+          scene.remove(fx.sprite);
+          fx.sprite.material.dispose();
+          activeDisperse.splice(dIdx, 1);
+          continue;
+        }
+        const t = fx.life / fx.maxLife;
+        const easeOut = 1 - Math.pow(1 - t, 3);
+        if (fx.kind === "glow") {
+          const sc = fx.startScale + (fx.endScale - fx.startScale) * easeOut;
+          fx.sprite.scale.set(sc, sc, 1);
+          const fade =
+            t < 0.14
+              ? 0.72 + (t / 0.14) * 0.28
+              : Math.pow(Math.max(0, 1 - (t - 0.14) / 0.86), 1.85);
+          fx.sprite.material.opacity = fx.baseOpacity * fade;
+        } else if (fx.kind === "rays") {
+          const sc = fx.startScale + (fx.endScale - fx.startScale) * easeOut;
+          fx.sprite.scale.set(sc, sc, 1);
+          fx.sprite.material.rotation += fx.rotSpeed * dt;
+          fx.sprite.material.opacity = fx.baseOpacity * Math.pow(Math.max(0, 1 - t), 1.7);
+        } else if (fx.kind === "ring") {
+          const sc = fx.startScale + (fx.endScale - fx.startScale) * easeOut;
+          fx.sprite.scale.set(sc, sc, 1);
+          fx.sprite.material.opacity = fx.baseOpacity * Math.pow(Math.max(0, 1 - t), 1.9);
+        } else {
+          const damp = Math.exp(-3.2 * dt);
+          fx.vx *= damp;
+          fx.vy = fx.vy * damp + 0.42 * dt;
+          fx.vz *= damp;
+          fx.sprite.position.x += fx.vx * dt;
+          fx.sprite.position.y += fx.vy * dt;
+          fx.sprite.position.z += fx.vz * dt;
+          const twinkle = 0.8 + 0.25 * Math.sin(t * 20 + fx.twinklePhase);
+          const sc = Math.max(
+            0.01,
+            (fx.startScale + (fx.endScale - fx.startScale) * easeOut) * twinkle
+          );
+          fx.sprite.scale.set(sc, sc, 1);
+          fx.sprite.material.opacity =
+            fx.baseOpacity * Math.pow(Math.max(0, 1 - t), 1.55) * (0.78 + 0.22 * twinkle);
+        }
+      }
+
       for (let i = s.particles.length - 1; i >= 0; i--) {
         const p = s.particles[i];
         p.life += dt;
@@ -2296,6 +3221,33 @@ export default function SafiranBattleField({
         setTentHp((prev) => (prev === nextTent ? prev : nextTent));
         setScore((prev) => (prev === nextScore ? prev : nextScore));
         setDefeatedCount((prev) => (prev === s.defeatedCount ? prev : s.defeatedCount));
+        if (isTutorialStage) {
+          const ts = tutStepRef.current;
+          if (ts === "collect_orb" && s.energy >= 40) {
+            advanceTutStep("pick_torch");
+          } else if (ts === "place_torch" && s.defenders.some((d) => d.type === "torch")) {
+            s.energy = Math.max(s.energy, 30);
+            setEnergy(Math.floor(s.energy));
+            advanceTutStep("pick_salawat");
+          } else if (ts === "place_salawat" && s.defenders.some((d) => d.type === "salawat")) {
+            s.energy = Math.max(s.energy, 35);
+            setEnergy(Math.floor(s.energy));
+            advanceTutStep("pick_shield");
+          } else if (ts === "place_shield" && s.defenders.some((d) => d.type === "shield")) {
+            const upCost = getDefenderUpgradeCost(DEFENDER_CATALOG.torch.cost, 1);
+            s.energy = Math.max(s.energy, upCost);
+            setEnergy(Math.floor(s.energy));
+            setRecycleMode(false);
+            setSelectedCard("torch");
+            advanceTutStep("upgrade_torch");
+          } else if (ts === "upgrade_torch" && s.defenders.some((d) => d.type === "torch" && d.level >= 2)) {
+            s.prepTimer = 0;
+            s.spawnTimer = 0;
+            s.ultimateCharge = Math.max(s.ultimateCharge, 55);
+            setUltimateCharge(Math.floor(s.ultimateCharge));
+            advanceTutStep("tawassul");
+          }
+        }
         setCoachStep((prev) => {
           if (prev === 1 && s.energy > startingSun) return 2;
           if (prev === 2 && s.defenders.length >= 1) return 3;
@@ -2438,6 +3390,33 @@ export default function SafiranBattleField({
         scene.remove(met.mesh);
       }
       skyMeteorsRef.current = [];
+      for (const fx of lightDisperseRef.current) {
+        scene.remove(fx.sprite);
+        fx.sprite.material.dispose();
+      }
+      lightDisperseRef.current = [];
+      if (lightDisperseTexRef.current) {
+        lightDisperseTexRef.current.glow.dispose();
+        lightDisperseTexRef.current.rays.dispose();
+        lightDisperseTexRef.current.ring.dispose();
+        lightDisperseTexRef.current = null;
+      }
+      if (shockBoltTexRef.current) {
+        shockBoltTexRef.current.dispose();
+        shockBoltTexRef.current = null;
+      }
+      if (shockAuraTexRef.current) {
+        shockAuraTexRef.current.dispose();
+        shockAuraTexRef.current = null;
+      }
+      if (shockSpriteCyanMatRef.current) {
+        shockSpriteCyanMatRef.current.dispose();
+        shockSpriteCyanMatRef.current = null;
+      }
+      if (shockAuraSoftMatRef.current) {
+        shockAuraSoftMatRef.current.dispose();
+        shockAuraSoftMatRef.current = null;
+      }
       cancelAnimationFrame(animId);
       renderer.dispose();
     };
@@ -2618,13 +3597,18 @@ export default function SafiranBattleField({
         const orb = activeOrbs.find((o) => o.mesh === hitObj);
         if (orb) {
           orb.collected = true;
-          orb.hitTimer = 0.15;
+          orb.hitTimer = 0.32;
+          orb.collectStartY = orb.mesh.position.y;
+          prepareOrbFadeMaterials(orb.mesh);
           const pos = orb.mesh.position;
           s.energy = Math.min(650, s.energy + orb.value);
-          spawn3DBurst(pos.x, pos.y, pos.z, 0xfef08a, 8);
-          spawnShockwaveRing(pos.x, pos.y, pos.z, 0xfde047, 1.45, true);
-          spawnEnergyGainPopup(pos.x, pos.y + 0.18, pos.z, orb.value);
+          spawnLightDisperseFX(pos.x, pos.y, pos.z);
+          spawnEnergyGainPopup(pos.x, pos.y + 0.24, pos.z, orb.value);
           safiranAudio.play("place");
+          if (isTutorialStage && tutStepRef.current === "collect_orb") {
+            s.energy = Math.max(s.energy, 40);
+            advanceTutStep("pick_torch");
+          }
           setEnergy(Math.floor(s.energy));
           return;
         }
@@ -2716,6 +3700,12 @@ export default function SafiranBattleField({
     s.ultimateCharge = Math.max(0, s.ultimateCharge - 50);
     s.screenShake = 0.16;
     s.tentHp = Math.min(100, s.tentHp + 20);
+    if (isTutorialStage && tutStepRef.current === "tawassul") {
+      s.ultimateCharge = 100;
+      s.prepTimer = 0;
+      s.spawnTimer = 0;
+      advanceTutStep("earthquake");
+    }
     setUltimateCharge(Math.floor(s.ultimateCharge));
     safiranAudio.play("upgrade");
 
@@ -2742,6 +3732,9 @@ export default function SafiranBattleField({
     s.screenShake = 0.72;
     setUltimateCharge(0);
     safiranAudio.play("boom");
+    if (isTutorialStage && tutStepRef.current === "earthquake") {
+      advanceTutStep("finish_fight");
+    }
 
     setWaveBanner({
       title: "☄️ زمین‌لرزه و بارش سنگ!",
@@ -3388,6 +4381,7 @@ export default function SafiranBattleField({
           <div className="flex items-center gap-1 sm:gap-1.5">
             <button
               type="button"
+              ref={tawassulBtnRef}
               disabled={ultimateCharge < 50}
               onClick={triggerShieldRepair}
               title="احیای جان مدافعان و خیمه (۵۰٪ شارژ)"
@@ -3407,6 +4401,7 @@ export default function SafiranBattleField({
 
             <button
               type="button"
+              ref={ultimateBtnRef}
               disabled={ultimateCharge < 100}
               onClick={triggerNoorUltimate}
               title="زمین‌لرزه و بارش سنگ روی همه‌ی دشمنان (۱۰۰٪ شارژ)"
@@ -3462,6 +4457,11 @@ export default function SafiranBattleField({
                   e.preventDefault();
                   setRecycleMode(false);
                   setSelectedCard(key);
+                  if (isTutorialStage) {
+                    if (tutStepRef.current === "pick_torch" && key === "torch") advanceTutStep("place_torch");
+                    else if (tutStepRef.current === "pick_salawat" && key === "salawat") advanceTutStep("place_salawat");
+                    else if (tutStepRef.current === "pick_shield" && key === "shield") advanceTutStep("place_shield");
+                  }
                   draggingCardRef.current = key;
                   setDraggingCard(key);
                   setDragPos(mapClientToStage(e.clientX, e.clientY));
@@ -3569,6 +4569,411 @@ export default function SafiranBattleField({
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ۱. صفحه چیدن ترکیب نیروها داخل خود میدان نبرد قبل از شروع موج */}
+        {showPreBattleDeck && !victoryReport && (
+          <div
+            dir="rtl"
+            className="fixed inset-0 z-[72] flex items-center justify-center bg-slate-950/72 p-2 sm:p-4 backdrop-blur-xs"
+          >
+            {(() => {
+              const allKeys = Object.keys(DEFENDER_CATALOG) as DefenderType[];
+              const currentLineup = localDeck && localDeck.length > 0 ? localDeck : defaultDeck;
+              const previewKey = deckPreviewHero || currentLineup[0] || "torch";
+              const previewDef = DEFENDER_CATALOG[previewKey];
+              const previewUnlocked = stageAllowedTypes.includes(previewKey);
+
+              const handleTogglePick = (key: DefenderType) => {
+                setDeckPreviewHero(key);
+                if (!stageAllowedTypes.includes(key)) return;
+                safiranAudio.play("place");
+                setLocalDeck((prev) => {
+                  const base = prev && prev.length > 0 ? [...prev] : [...defaultDeck];
+                  if (base.includes(key)) {
+                    if (base.length <= 1) return base;
+                    return base.filter((k) => k !== key);
+                  }
+                  if (base.length < 4) return [...base, key];
+                  return [...base.slice(1), key];
+                });
+              };
+
+              const handleStartBattle = () => {
+                const chosen = currentLineup.slice(0, 4);
+                onDeckChange?.(chosen);
+                setLocalDeck(chosen);
+                setShowPreBattleDeck(false);
+                safiranAudio.play("upgrade");
+              };
+
+              return (
+                <div className="w-full max-w-[660px] max-h-[94dvh] overflow-y-auto rounded-3xl border-2 border-amber-300/85 bg-[#0b1326]/96 p-3 sm:p-4 text-white shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-2.5 sm:space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <div className="min-w-0">
+                      <span className="inline-block rounded-full bg-amber-400/20 border border-amber-300/60 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
+                        {isEndless
+                          ? gameMode === "daily"
+                            ? "⚡ چالش امروز"
+                            : "♾️ نبرد بی‌پایان"
+                          : `⚔️ مرحله ${PERSIAN_DIGITS(mission.id)} • چیدمان نیروها`}
+                      </span>
+                      <h2 className="mt-1 text-sm sm:text-base font-black text-white truncate">
+                        {isEndless ? "ترکیب خودت را قبل از شروع موج بچین" : mission.title}
+                      </h2>
+                    </div>
+                    {!isEndless && newlyUnlockedType && (
+                      <span className="rounded-xl border border-emerald-300/70 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-black text-emerald-200">
+                        {`✨ نیروی جدید: ${DEFENDER_CATALOG[newlyUnlockedType].name}`}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* نوار ترکیب فعلی (تا ۴ کارت) */}
+                  <div className="rounded-2xl border border-white/12 bg-white/5 p-2 space-y-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[10.5px] font-black text-amber-200">
+                        {`ترکیب انتخاب‌شده (${PERSIAN_DIGITS(currentLineup.length)} از ${PERSIAN_DIGITS(Math.min(4, stageAllowedTypes.length))})`}
+                      </span>
+                      <span className="text-[9.5px] font-bold text-slate-300">
+                        {"روی هر کارت بزن تا اضافه یا برداشته شود"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[0, 1, 2, 3].map((slotIdx) => {
+                        const slotKey = currentLineup[slotIdx];
+                        if (!slotKey) {
+                          return (
+                            <div
+                              key={slotIdx}
+                              className="flex h-[64px] sm:h-[72px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-slate-900/50 text-[9.5px] font-bold text-slate-500"
+                            >
+                              {"جای خالی"}
+                            </div>
+                          );
+                        }
+                        const info = DEFENDER_CATALOG[slotKey];
+                        return (
+                          <button
+                            key={slotKey}
+                            type="button"
+                            onClick={() => handleTogglePick(slotKey)}
+                            className="relative flex flex-col items-center justify-center rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-1 py-1 text-center transition hover:bg-emerald-500/25 active:scale-95"
+                          >
+                            {currentLineup.length > 1 && (
+                              <span className="absolute top-0.5 left-1 text-[10px] font-black text-rose-300">{"×"}</span>
+                            )}
+                            <div className="scale-[0.76] -my-1.5">
+                              <DefenderSvg type={slotKey} level={Math.min(3, heroLevelsRef.current[slotKey] || 1)} />
+                            </div>
+                            <span className="text-[9.5px] sm:text-[10.5px] font-black text-white truncate max-w-full">
+                              {info.name}
+                            </span>
+                            <span className="text-[8.5px] sm:text-[9.5px] font-bold text-amber-200 tabular-nums">
+                              {`✨${PERSIAN_DIGITS(info.cost)}`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* فهرست کل ۷ نیروی بازی */}
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                    {allKeys.map((key) => {
+                      const def = DEFENDER_CATALOG[key];
+                      const isAllowed = stageAllowedTypes.includes(key);
+                      const isPicked = currentLineup.includes(key);
+                      const isNewHere = !isEndless && newlyUnlockedType === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => handleTogglePick(key)}
+                          className={`relative flex flex-col items-center justify-center rounded-xl border-2 px-1 py-1.5 text-center transition ${
+                            !isAllowed
+                              ? "border-white/10 bg-slate-900/70 opacity-50"
+                              : isPicked
+                              ? "border-amber-300 bg-amber-400/20 shadow-[0_0_12px_rgba(251,191,36,0.3)]"
+                              : "border-white/20 bg-white/5 hover:bg-white/10"
+                          }`}
+                        >
+                          {isNewHere && (
+                            <span className="absolute -top-1.5 -right-1 rounded-full bg-emerald-500 px-1.5 text-[7.5px] font-black text-white shadow">
+                              {"جدید!"}
+                            </span>
+                          )}
+                          {!isAllowed && (
+                            <span className="absolute top-0.5 right-1 text-[9px]">{"🔒"}</span>
+                          )}
+                          <div className="scale-[0.72] -my-2">
+                            <DefenderSvg type={key} level={Math.min(3, heroLevelsRef.current[key] || 1)} />
+                          </div>
+                          <span className="mt-0.5 text-[9px] sm:text-[9.5px] font-black text-white truncate max-w-full">
+                            {def.name}
+                          </span>
+                          <span className="text-[8px] sm:text-[8.5px] font-bold text-amber-200 tabular-nums">
+                            {isAllowed ? `✨${PERSIAN_DIGITS(def.cost)}` : `مرحله ${PERSIAN_DIGITS(def.unlockMission)}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* توضیح کوتاه کارت انتخاب‌شده */}
+                  <div className="flex items-center gap-2 rounded-xl border border-sky-300/30 bg-sky-500/10 px-3 py-1.5 text-[10px] sm:text-[11px] font-bold text-sky-100">
+                    <div className="shrink-0 scale-[0.68] -my-2">
+                      <DefenderSvg type={previewKey} level={1} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-black text-amber-200">{previewDef.name}</span>
+                      <span className="mx-1 opacity-60">{"•"}</span>
+                      <span>{previewUnlocked ? previewDef.shortTip : `در مرحله ${PERSIAN_DIGITS(previewDef.unlockMission)} باز می‌شود — ${previewDef.shortTip}`}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        simRef.current.running = false;
+                        onExit();
+                      }}
+                      className="rounded-2xl border border-white/20 bg-white/10 py-2.5 text-xs font-black text-slate-200 transition active:scale-95"
+                    >
+                      {"↩ برگشت"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={currentLineup.length === 0}
+                      onClick={handleStartBattle}
+                      className="col-span-2 rounded-2xl bg-gradient-to-l from-emerald-500 via-emerald-400 to-amber-400 py-2.5 text-sm font-black text-slate-950 shadow-[0_6px_22px_rgba(16,185,129,0.45)] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    >
+                      {"⚔️ شروع نبرد!"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* ۲. آموزش تعاملی واقعی مرحله صفر (دیالوگ تایپ+صوت بابا دانا و مهدیار + قفل کلیک روی هدف) */}
+        {isTutorialStage && !victoryReport && !pauseModalMode && (
+          <TutorialSpotlight
+            step={tutStep}
+            getTargetRect={getTutTargetRect}
+            stageRef={mountRef}
+            onStartFromIntro={() => {
+              simRef.current.paused = false;
+              hasActiveModalRef.current = false;
+              advanceTutStep("collect_orb");
+            }}
+            onSkipAll={() => {
+              try {
+                window.localStorage.setItem(TUTORIAL_STAGE_DONE_KEY, "1");
+              } catch {}
+              if (!victoryCommittedRef.current) {
+                victoryCommittedRef.current = true;
+                onCommitStoryWinRef.current?.(100);
+              }
+              if (onVictoryNavigateRef.current) {
+                onVictoryNavigateRef.current("next", 100);
+              } else {
+                advanceTutStep("finish_fight");
+              }
+            }}
+          />
+        )}
+
+        {/* ۳. گزارش برد داخل همان میدان نبرد + معرفی تصویری نیروی دفاعی جدید مرحله بعد */}
+        {victoryReport && (
+          <div
+            data-safiran-victory-report="1"
+            dir="rtl"
+            className="fixed inset-0 z-[76] flex items-center justify-center bg-slate-950/76 p-2 sm:p-4 backdrop-blur-xs"
+          >
+            {(() => {
+              const r = victoryReport;
+              const nextHeroInfo = r.nextDefenderKey ? DEFENDER_CATALOG[r.nextDefenderKey] : null;
+              const nextHeroLines = r.nextDefenderKey ? DEFENDER_DIALOGUES[r.nextDefenderKey] : null;
+              const hpTone =
+                r.tentHp >= 75
+                  ? "from-emerald-400 to-teal-400 text-emerald-200"
+                  : r.tentHp >= 40
+                  ? "from-amber-400 to-orange-400 text-amber-200"
+                  : "from-rose-400 to-orange-500 text-rose-200";
+
+              return (
+                <div className="w-full max-w-[620px] max-h-[94dvh] overflow-y-auto rounded-3xl border-2 border-amber-300 bg-[#0b1326]/96 p-3.5 sm:p-5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.78)] space-y-3">
+                  {/* هدر و ستاره‌های پیروزی */}
+                  <div className="text-center space-y-1">
+                    <div className="flex items-center justify-center gap-1.5 text-2xl sm:text-3xl">
+                      {[1, 2, 3].map((st) => (
+                        <span
+                          key={st}
+                          className={
+                            st <= r.stars
+                              ? "drop-shadow-[0_0_12px_rgba(251,191,36,0.9)] scale-110"
+                              : "opacity-25 grayscale"
+                          }
+                        >
+                          {"⭐"}
+                        </span>
+                      ))}
+                    </div>
+                    <h2 className="text-base sm:text-xl font-black text-amber-200">
+                      {mission.id === 0
+                        ? "🎓 آفرین! آموزش مرحله صفر کامل شد!"
+                        : `🎉 آفرین قهرمان! مرحله ${PERSIAN_DIGITS(mission.id)} را بردی!`}
+                    </h2>
+                    <p className="text-[10.5px] sm:text-xs font-bold text-emerald-200">
+                      {r.gemsBonus > 0
+                        ? `+${PERSIAN_DIGITS(r.gemsBonus)} ✨ گوهر قرارگاه به حساب تو اضافه شد!`
+                        : "تمرین دوباره با موفقیت انجام شد!"}
+                    </p>
+                  </div>
+
+                  {/* کارت‌های آمار نبرد و جان خیمه عهد */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="col-span-2 sm:col-span-1 rounded-2xl border border-white/15 bg-white/6 p-2 text-center">
+                      <span className="block text-[9.5px] font-bold text-slate-300">{"⛺ جان خیمه عهد"}</span>
+                      <span className={`mt-0.5 block text-lg font-black tabular-nums bg-gradient-to-l ${hpTone} bg-clip-text text-transparent`}>
+                        {`${PERSIAN_DIGITS(r.tentHp)}٪`}
+                      </span>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div
+                          className={`h-full rounded-full bg-gradient-to-l ${hpTone}`}
+                          style={{ width: `${r.tentHp}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-white/15 bg-white/6 p-2 text-center">
+                      <span className="block text-[9.5px] font-bold text-slate-300">{"⚔️ دشمن شکست‌خورده"}</span>
+                      <span className="mt-0.5 block text-lg font-black text-sky-200 tabular-nums">
+                        {PERSIAN_DIGITS(r.defeated)}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-white/15 bg-white/6 p-2 text-center">
+                      <span className="block text-[9.5px] font-bold text-slate-300">{"✨ نور باقی‌مانده"}</span>
+                      <span className="mt-0.5 block text-lg font-black text-amber-200 tabular-nums">
+                        {PERSIAN_DIGITS(r.energyLeft)}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-amber-300/40 bg-amber-500/12 p-2 text-center">
+                      <span className="block text-[9.5px] font-bold text-amber-200">{"⭐ امتیاز کل"}</span>
+                      <span className="mt-0.5 block text-lg font-black text-white tabular-nums">
+                        {PERSIAN_DIGITS(r.totalScore)}
+                      </span>
+                      <span className="block text-[8.5px] font-bold text-emerald-300 tabular-nums">
+                        {`(${PERSIAN_DIGITS(r.bonusScore)}+ پاداش)`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* معرفی تصویری نیروی دفاعی جدید مرحله بعد با بابا دانا و مهدیار */}
+                  {r.nextDefenderKey && nextHeroInfo && (
+                    <div className="rounded-2xl border-2 border-emerald-300/80 bg-gradient-to-l from-emerald-900/55 via-teal-900/45 to-slate-900/75 p-2.5 sm:p-3 space-y-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300/80 bg-slate-950/75 shadow-inner">
+                          <div className="scale-[1.12]">
+                            <DefenderSvg type={r.nextDefenderKey} level={1} />
+                          </div>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <span className="inline-block rounded-full bg-amber-400 px-2 py-0.5 text-[9.5px] font-black text-slate-950">
+                            {mission.id === 0
+                              ? "🛡️ اولین نیروی تو در مرحله ۱"
+                              : `🔓 نیروی جدید برای مرحله ${PERSIAN_DIGITS(r.nextMissionId || 0)} باز شد!`}
+                          </span>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-black text-white">{nextHeroInfo.name}</span>
+                            <span className="text-[10px] font-bold text-amber-200 tabular-nums">
+                              {`هزینه: ✨${PERSIAN_DIGITS(nextHeroInfo.cost)}`}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[10.5px] font-bold leading-5 text-emerald-100">
+                            {nextHeroInfo.detailedGuide}
+                          </p>
+                        </div>
+                      </div>
+
+                      {nextHeroLines && nextHeroLines.length >= 2 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                          <div className="flex items-center gap-2 rounded-xl bg-sky-500/15 border border-sky-300/30 px-2 py-1">
+                            <div className="shrink-0">
+                              <MahdyarAvatarSvg size={34} mood="excited" />
+                            </div>
+                            <p className="text-[10px] font-bold leading-4 text-sky-100">
+                              <span className="font-black text-sky-300">{"مهدیار: "}</span>
+                              {nextHeroLines[0].text}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 rounded-xl bg-amber-500/15 border border-amber-300/30 px-2 py-1">
+                            <div className="shrink-0">
+                              <SageAvatarSvg size={34} mood="tip" />
+                            </div>
+                            <p className="text-[10px] font-bold leading-4 text-amber-100">
+                              <span className="font-black text-amber-300">{"بابا دانا: "}</span>
+                              {nextHeroLines[1].text}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* دکمه‌های پایان مرحله */}
+                  {mission.id === 0 ? (
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onVictoryNavigateRef.current?.("hub", r.totalScore)}
+                        className="rounded-2xl border border-white/20 bg-white/10 py-2.5 text-xs font-black text-slate-100 active:scale-95"
+                      >
+                        {"بازگشت به قرارگاه"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onVictoryNavigateRef.current?.("next", r.totalScore)}
+                        className="rounded-2xl bg-gradient-to-l from-emerald-500 to-amber-400 py-2.5 text-sm font-black text-slate-950 shadow-lg active:scale-95"
+                      >
+                        {"شروع مرحله ۱ ◄"}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onVictoryNavigateRef.current?.("hub", r.totalScore)}
+                        className="rounded-2xl border border-white/20 bg-white/10 py-2.5 text-xs font-black text-slate-100 active:scale-95"
+                      >
+                        {"قرارگاه"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onVictoryNavigateRef.current?.("dossier", r.totalScore)}
+                        className="rounded-2xl border border-sky-300/60 bg-sky-500/25 py-2.5 text-xs font-black text-sky-100 active:scale-95"
+                      >
+                        {"📖 پرونده و سؤال (+۲۰✨)"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onVictoryNavigateRef.current?.(r.nextMissionId ? "next" : "hub", r.totalScore)
+                        }
+                        className="rounded-2xl bg-gradient-to-l from-emerald-500 to-amber-400 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-lg active:scale-95"
+                      >
+                        {r.nextMissionId
+                          ? `مرحله بعد (${PERSIAN_DIGITS(r.nextMissionId)}) ◄`
+                          : "🎉 پایان تمام مراحل"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

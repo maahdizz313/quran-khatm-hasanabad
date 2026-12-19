@@ -449,43 +449,271 @@ export function buildDefender3DMesh(type: Defender3DType, level = 1): THREE.Grou
     flameGroup.add(outerFlame, innerFlame);
     rig.add(flameGroup);
   } else if (type === "salawat") {
-    const bowlGeo = new THREE.CylinderGeometry(0.32, 0.2, 0.24, 10);
-    const bowl = new THREE.Mesh(bowlGeo, jewelMat(0x0ea5e9, 0x38bdf8, 0.32));
-    bowl.position.y = 0.16;
-    bowl.add(goldenEdge(bowlGeo, 0xfde047));
-    rig.add(bowl);
-
-    const face = createExpressiveFace({
-      irisColor: 0x059669,
-      eyeScale: 0.92,
-      spacing: 0.095,
-      browStyle: "cheerful",
-      browColor: 0xfef08a,
+    // 1. گلدان فیروزه‌ای تراش‌خورده ایرانی با نوارهای طلایی
+    const potPoints = [
+      new THREE.Vector2(0.01, 0.045),
+      new THREE.Vector2(0.145, 0.045),
+      new THREE.Vector2(0.138, 0.068),
+      new THREE.Vector2(0.215, 0.125),
+      new THREE.Vector2(0.242, 0.185),
+      new THREE.Vector2(0.21, 0.232),
+      new THREE.Vector2(0.238, 0.258),
+      new THREE.Vector2(0.205, 0.268),
+      new THREE.Vector2(0.182, 0.245),
+      new THREE.Vector2(0.01, 0.245),
+    ];
+    const potGeo = new THREE.LatheGeometry(potPoints, 20);
+    const potColor = tierKey === 3 ? 0x0f766e : tierKey === 2 ? 0x0e7490 : 0x0891b2;
+    const potEmissive = tierKey === 3 ? 0xd97706 : tierKey === 2 ? 0x0d9488 : 0x06b6d4;
+    const potMat = new THREE.MeshStandardMaterial({
+      color: potColor,
+      emissive: potEmissive,
+      emissiveIntensity: 0.22,
+      roughness: 0.26,
+      metalness: 0.22,
     });
-    face.rotation.y = Math.PI;
-    face.position.set(-0.27, 0.18, 0);
-    rig.add(face);
+    const pot = new THREE.Mesh(potGeo, potMat);
+    pot.castShadow = true;
+    pot.receiveShadow = true;
+    rig.add(pot);
 
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.35,
+      roughness: 0.28,
+      metalness: 0.72,
+    });
+    const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.218, 0.016, 10, 24), goldTrimMat);
+    rimRing.rotation.x = Math.PI / 2;
+    rimRing.position.y = 0.258;
+    rig.add(rimRing);
+
+    const waistBand = new THREE.Mesh(new THREE.TorusGeometry(0.242, 0.011, 8, 24), goldTrimMat);
+    waistBand.rotation.x = Math.PI / 2;
+    waistBand.position.y = 0.178;
+    rig.add(waistBand);
+
+    if (tierKey >= 2) {
+      const lowerBand = new THREE.Mesh(new THREE.TorusGeometry(0.214, 0.009, 8, 24), goldTrimMat);
+      lowerBand.rotation.x = Math.PI / 2;
+      lowerBand.position.y = 0.125;
+      rig.add(lowerBand);
+    }
+
+    // خاک و خزه سبز نرم داخل گلدان
+    const moss = new THREE.Mesh(
+      new THREE.SphereGeometry(0.188, 14, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0x166534,
+        emissive: 0x14532d,
+        emissiveIntensity: 0.15,
+        roughness: 0.92,
+      })
+    );
+    moss.scale.set(1, 0.3, 1);
+    moss.position.y = 0.245;
+    rig.add(moss);
+
+    // 2. ساقه منحنی و ۳ برگ شاداب برجسته
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.23, 0),
+      new THREE.Vector3(0.018, 0.33, 0.012),
+      new THREE.Vector3(-0.012, 0.425, 0.004),
+      new THREE.Vector3(0, 0.505, 0),
+    ]);
+    const stemMat = new THREE.MeshStandardMaterial({
+      color: 0x15803d,
+      emissive: 0x16a34a,
+      emissiveIntensity: 0.18,
+      roughness: 0.55,
+    });
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 12, 0.029, 8, false), stemMat);
+    stem.castShadow = true;
+    rig.add(stem);
+
+    const leafShape = new THREE.Shape();
+    leafShape.moveTo(0, 0);
+    leafShape.bezierCurveTo(0.068, 0.045, 0.088, 0.14, 0, 0.245);
+    leafShape.bezierCurveTo(-0.088, 0.14, -0.068, 0.045, 0, 0);
+    const leafGeo = new THREE.ExtrudeGeometry(leafShape, {
+      depth: 0.014,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.006,
+      bevelThickness: 0.006,
+    });
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      emissive: 0x15803d,
+      emissiveIntensity: 0.2,
+      roughness: 0.42,
+    });
+    const leafSpecs = [
+      { angle: 0.35, y: 0.285, tilt: 1.08, sc: 1.0 },
+      { angle: 2.55, y: 0.3, tilt: 1.04, sc: 0.96 },
+      { angle: 4.55, y: 0.325, tilt: 0.98, sc: 0.82 },
+    ];
+    for (const ls of leafSpecs) {
+      const lPivot = new THREE.Group();
+      lPivot.position.y = ls.y;
+      lPivot.rotation.y = ls.angle;
+      const leaf = new THREE.Mesh(leafGeo, leafMat);
+      leaf.scale.setScalar(ls.sc);
+      leaf.position.set(0, 0, 0.025);
+      leaf.rotation.x = ls.tilt;
+      lPivot.add(leaf);
+      rig.add(lPivot);
+    }
+
+    // 3. شکوفه نیلوفر چندلایه صلوات (حفظ نام lotusFlower و coreCrystal برای انیمیشن)
     const lotusGroup = new THREE.Group();
-    lotusGroup.position.y = 0.3;
+    lotusGroup.position.y = 0.505;
     lotusGroup.name = "lotusFlower";
-    const petalMat = jewelMat(0xfbbf24, 0xfde047, 0.45);
+
+    const calyx = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.042, 0.075, 10),
+      stemMat
+    );
+    calyx.position.y = -0.025;
+    lotusGroup.add(calyx);
+
+    const makePetalGeo = (len: number, halfW: number) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.bezierCurveTo(halfW * 0.95, len * 0.2, halfW * 1.12, len * 0.68, 0, len);
+      sh.bezierCurveTo(-halfW * 1.12, len * 0.68, -halfW * 0.95, len * 0.2, 0, 0);
+      return new THREE.ExtrudeGeometry(sh, {
+        depth: 0.015,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.007,
+        bevelThickness: 0.006,
+      });
+    };
+
+    const outerPetalGeo = makePetalGeo(0.285, 0.094);
+    const midPetalGeo = makePetalGeo(0.235, 0.078);
+    const innerPetalGeo = makePetalGeo(0.17, 0.056);
+
+    const outerColor = tierKey === 3 ? 0xfb923c : tierKey === 2 ? 0xfbbf24 : 0xfffbeb;
+    const outerEmissive = tierKey === 3 ? 0xf59e0b : tierKey === 2 ? 0xf59e0b : 0xfde68a;
+    const midColor = tierKey === 3 ? 0xfde047 : tierKey === 2 ? 0xfef08a : 0xfbbf24;
+    const innerColor = tierKey === 3 ? 0xffffff : tierKey === 2 ? 0xfffbeb : 0xfef08a;
+
+    const outerPetalMat = new THREE.MeshStandardMaterial({
+      color: outerColor,
+      emissive: outerEmissive,
+      emissiveIntensity: 0.28,
+      roughness: 0.34,
+      metalness: 0.06,
+    });
+    const midPetalMat = new THREE.MeshStandardMaterial({
+      color: midColor,
+      emissive: 0xfbbf24,
+      emissiveIntensity: 0.36,
+      roughness: 0.3,
+      metalness: 0.08,
+    });
+    const innerPetalMat = new THREE.MeshStandardMaterial({
+      color: innerColor,
+      emissive: 0xfef08a,
+      emissiveIntensity: 0.42,
+      roughness: 0.25,
+      metalness: 0.05,
+    });
+
     for (let i = 0; i < 8; i++) {
       const pPivot = new THREE.Group();
       pPivot.rotation.y = (i * Math.PI * 2) / 8;
-      const petal = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 6), petalMat);
-      petal.position.set(0.11, 0.08, 0);
-      petal.rotation.z = -0.65;
+      const petal = new THREE.Mesh(outerPetalGeo, outerPetalMat);
+      petal.position.set(0, -0.01, 0.062);
+      petal.rotation.x = 1.06;
       pPivot.add(petal);
       lotusGroup.add(pPivot);
     }
-    const emeraldGem = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.1, 0),
-      new THREE.MeshBasicMaterial({ color: 0x6ee7b7 })
+    for (let i = 0; i < 8; i++) {
+      const pPivot = new THREE.Group();
+      pPivot.rotation.y = (i * Math.PI * 2) / 8 + Math.PI / 8;
+      const petal = new THREE.Mesh(midPetalGeo, midPetalMat);
+      petal.position.set(0, 0.018, 0.052);
+      petal.rotation.x = 0.65;
+      pPivot.add(petal);
+      lotusGroup.add(pPivot);
+    }
+    for (let i = 0; i < 6; i++) {
+      const pPivot = new THREE.Group();
+      pPivot.rotation.y = (i * Math.PI * 2) / 6 + Math.PI / 6;
+      const petal = new THREE.Mesh(innerPetalGeo, innerPetalMat);
+      petal.position.set(0, 0.036, 0.04);
+      petal.rotation.x = 0.28;
+      pPivot.add(petal);
+      lotusGroup.add(pPivot);
+    }
+
+    // پرچم طلایی لطیف و نگین زمردی نورانی در مرکز شکوفه
+    const centerCushion = new THREE.Mesh(
+      new THREE.SphereGeometry(0.088, 14, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 0.45,
+        roughness: 0.35,
+      })
     );
-    emeraldGem.position.y = 0.14;
+    centerCushion.scale.set(1, 0.56, 1);
+    centerCushion.position.y = 0.048;
+    lotusGroup.add(centerCushion);
+
+    const emeraldGem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.076, 1),
+      new THREE.MeshStandardMaterial({
+        color: tierKey === 3 ? 0xfef08a : 0x34d399,
+        emissive: tierKey === 3 ? 0xfbbf24 : 0x10b981,
+        emissiveIntensity: 0.78,
+        roughness: 0.14,
+        metalness: 0.18,
+      })
+    );
+    emeraldGem.position.y = 0.115;
     emeraldGem.name = "coreCrystal";
     lotusGroup.add(emeraldGem);
+
+    const salGlowTex = getRadialGlowTex();
+    if (salGlowTex) {
+      const heartGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: salGlowTex,
+          color: tierKey === 3 ? 0xfef08a : 0x6ee7b7,
+          transparent: true,
+          opacity: tierKey === 3 ? 0.68 : 0.48,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      heartGlow.position.y = 0.105;
+      const gScale = tierKey === 3 ? 0.72 : tierKey === 2 ? 0.62 : 0.54;
+      heartGlow.scale.set(gScale, gScale, 1);
+      lotusGroup.add(heartGlow);
+    }
+
+    // دانه‌های نور طلایی معلق دور شکوفه
+    const moteGeo = new THREE.SphereGeometry(0.022, 6, 6);
+    const moteMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const moteCount = tierKey >= 3 ? 6 : 4;
+    for (let i = 0; i < moteCount; i++) {
+      const ang = (i * Math.PI * 2) / moteCount;
+      const mote = new THREE.Mesh(moteGeo, moteMat);
+      mote.position.set(
+        Math.cos(ang) * 0.25,
+        0.16 + (i % 2) * 0.055,
+        Math.sin(ang) * 0.25
+      );
+      lotusGroup.add(mote);
+    }
+
     rig.add(lotusGroup);
   } else if (type === "shield") {
     const shieldGeo = new THREE.BoxGeometry(0.18, 0.74, 0.64);
