@@ -27,8 +27,8 @@ export default function NooraSplashIntro() {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    const leaveDelay = reduceMotion ? 450 : 2050;
-    const doneDelay = reduceMotion ? 750 : 2550;
+    const leaveDelay = reduceMotion ? 600 : 3300;
+    const doneDelay = reduceMotion ? 950 : 3950;
 
     const t1 = window.setTimeout(() => {
       setStage("leaving");
@@ -56,7 +56,7 @@ export default function NooraSplashIntro() {
       } catch {}
       document.documentElement.setAttribute("data-noora-intro-done", "1");
       setStage("done");
-    }, 480);
+    }, 650);
     return () => window.clearTimeout(t);
   }, [stage]);
 
@@ -66,7 +66,7 @@ export default function NooraSplashIntro() {
     <div
       dir="rtl"
       role="status"
-      aria-label="\u0648\u0631\u0648\u062F \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0646\u0648\u0631\u0627"
+      aria-label={"\u0648\u0631\u0648\u062F \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0646\u0648\u0631\u0627"}
       onClick={dismiss}
       className={`noora-splash-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#06131E] select-none ${
         stage === "leaving" ? "noora-splash-exit" : ""
@@ -74,8 +74,8 @@ export default function NooraSplashIntro() {
     >
       <div className="noora-logo-stage relative flex items-center justify-center">
         <svg
-          viewBox="0 0 512 512"
-          className="h-44 w-44 sm:h-52 sm:w-52"
+          viewBox="100 88 312 312"
+          style={{ width: "min(74vw, 74vh, 340px)", height: "min(74vw, 74vh, 340px)" }}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -99,7 +99,7 @@ export default function NooraSplashIntro() {
               <stop offset="100%" stopColor="#F59E0B" />
             </linearGradient>
             <radialGradient id="siStarAura" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FDE047" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#FDE047" stopOpacity="0.48" />
               <stop offset="100%" stopColor="#FDE047" stopOpacity="0" />
             </radialGradient>
           </defs>
@@ -142,7 +142,7 @@ export default function NooraSplashIntro() {
 
           {/* ستاره نورانی و جرقه‌های اطراف */}
           <g className="noora-star-ascend">
-            <circle cx="256" cy="148" r="40" fill="url(#siStarAura)" />
+            <circle className="noora-aura-breathe" cx="256" cy="148" r="40" fill="url(#siStarAura)" />
             <path d="M256 120L264 140L284 148L264 156L256 176L248 156L228 148L248 140Z" fill="url(#siStar)" />
             <path d="M256 138L261 148L256 158L251 148Z" fill="#FFFFFF" fillOpacity="0.95" />
           </g>

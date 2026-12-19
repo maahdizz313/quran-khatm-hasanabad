@@ -118,4 +118,18 @@ public class NooraNativeBridge {
     public void sendTestNotification() {
         DailyAlarmReceiver.showDailyReminderNotification(context);
     }
+
+    @JavascriptInterface
+    public int getSafeTopInsetDp() {
+        int dp = MainActivity.cachedSafeTopDp;
+        if (dp > 0) return dp;
+        int resId = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resId > 0) {
+            int topPx = context.getResources().getDimensionPixelSize(resId);
+            float density = context.getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            dp = (int) Math.ceil(topPx / density);
+        }
+        return Math.max(0, Math.min(dp, 80));
+    }
 }

@@ -48,6 +48,13 @@ export default function ThemeToggle() {
       const initial: NooraThemeMode = saved === "light" ? "light" : "dark";
       setMode(initial);
       applyNooraThemeDom(initial);
+      const nativeApi = (window as unknown as {
+        NooraNative?: { getSafeTopInsetDp?: () => number };
+      }).NooraNative;
+      const topDp = Number(nativeApi?.getSafeTopInsetDp?.() || 0);
+      if (topDp > 0) {
+        document.documentElement.style.setProperty("--noora-native-top", `${topDp}px`);
+      }
     } catch {}
 
     return () => {

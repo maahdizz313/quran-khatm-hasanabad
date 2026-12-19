@@ -108,7 +108,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}}catch(e){}",
+              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}var p=location.pathname||'';while(p.length>1&&p.charAt(p.length-1)==='/'){p=p.slice(0,-1);}if(p==='/safiran'||p.indexOf('/safiran/')===0){document.documentElement.setAttribute('data-route-safiran','true');}if(p==='/shohada'||p.indexOf('/shohada/')===0){document.documentElement.setAttribute('data-route-shohada','true');}if(window.NooraNative&&typeof window.NooraNative.getSafeTopInsetDp==='function'){var d=Number(window.NooraNative.getSafeTopInsetDp())||0;if(d>0){document.documentElement.style.setProperty('--noora-native-top',d+'px');}}}catch(e){}",
           }}
         />
       </head>

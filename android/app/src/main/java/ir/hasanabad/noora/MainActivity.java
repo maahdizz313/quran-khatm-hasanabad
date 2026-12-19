@@ -36,6 +36,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         applyNooraSystemUi();
+        cachedSafeTopDp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : null);
         extractNooraRoute(getIntent());
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -71,6 +72,7 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     super.onPageFinished(view, url);
+                    pushSafeTopInsetToWebView(view);
                     navigateToPendingRoute(view);
                 }
             });
@@ -175,6 +177,44 @@ public class MainActivity extends BridgeActivity {
         getWindow().getDecorView().post(this::ensureEdgeToEdgeWebView);
     }
 
+    public static volatile int cachedSafeTopDp = 0;
+
+    private int computeSafeTopInsetDp(View targetView) {
+        int topPx = 0;
+        if (targetView != null) {
+            WindowInsetsCompat rootInsets = ViewCompat.getRootWindowInsets(targetView);
+            if (rootInsets != null) {
+                topPx = Math.max(
+                    topPx,
+                    rootInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top
+                );
+                topPx = Math.max(
+                    topPx,
+                    rootInsets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+                );
+                if (rootInsets.getDisplayCutout() != null) {
+                    topPx = Math.max(topPx, rootInsets.getDisplayCutout().getSafeInsetTop());
+                }
+            }
+        }
+        int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resId > 0) {
+            topPx = Math.max(topPx, getResources().getDimensionPixelSize(resId));
+        }
+        float density = getResources().getDisplayMetrics().density;
+        if (density <= 0f) density = 1f;
+        int dp = (int) Math.ceil(topPx / density);
+        return Math.max(0, Math.min(dp, 80));
+    }
+
+    private void pushSafeTopInsetToWebView(WebView webView) {
+        if (webView == null) return;
+        int dp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : webView);
+        cachedSafeTopDp = dp;
+        final String js = "try{document.documentElement.style.setProperty('--noora-native-top','" + dp + "px');}catch(e){}";
+        webView.post(() -> webView.evaluateJavascript(js, null));
+    }
+
     // __NOORA_INSET_OVERRIDE__
     private void ensureEdgeToEdgeWebView() {
         if (this.bridge == null || this.bridge.getWebView() == null) return;
@@ -211,9 +251,14 @@ public class MainActivity extends BridgeActivity {
                 }
             }
             v.setPadding(0, 0, 0, 0);
+            int nextDp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : v);
+            if (nextDp != cachedSafeTopDp) {
+                pushSafeTopInsetToWebView(webView);
+            }
             return insets;
         });
         ViewCompat.requestApplyInsets(webView);
+        pushSafeTopInsetToWebView(webView);
     }
 
     @Override

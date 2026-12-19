@@ -351,6 +351,55 @@ html[data-native-app="true"] .noora-hide-in-app {
   display: none !important;
 }
 
+/* === NOORA SAFE TOP START === */
+:root {
+  --noora-native-top: 0px;
+  --noora-safe-top: 0px;
+}
+
+html:not([data-route-safiran="true"]) {
+  --noora-safe-top: max(env(safe-area-inset-top, 0px), var(--noora-native-top, 0px));
+}
+
+html[data-route-safiran="true"] {
+  --noora-safe-top: 0px;
+}
+
+html:not([data-route-safiran="true"]) body {
+  padding-top: var(--noora-safe-top) !important;
+}
+
+html:not([data-route-safiran="true"]) body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--noora-safe-top);
+  z-index: 45;
+  pointer-events: none;
+  background-color: #06131E;
+}
+
+html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) body::before {
+  background-color: #E6EEF6;
+}
+
+html[data-route-shohada="true"] body::before {
+  background-color: #61523b;
+}
+
+html:not([data-route-safiran="true"]) header.sticky.top-0,
+html:not([data-route-safiran="true"]) div.sticky.top-0,
+html:not([data-route-safiran="true"]) nav.sticky.top-0 {
+  top: var(--noora-safe-top) !important;
+}
+
+html:not([data-route-safiran="true"]) .sticky.top-16 {
+  top: calc(var(--noora-safe-top) + 4rem) !important;
+}
+/* === NOORA SAFE TOP END === */
+
 /* === NOORA REHAL INTRO START === */
 html[data-noora-intro-done="1"] .noora-splash-overlay {
   display: none !important;
@@ -359,7 +408,7 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
 .noora-splash-overlay {
   background-color: #06131E;
   opacity: 1;
-  transition: opacity 0.45s ease-out;
+  transition: opacity 0.6s ease-out;
 }
 
 .noora-splash-exit {
@@ -369,11 +418,11 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
 
 .noora-logo-stage {
   will-change: transform, opacity;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease-out;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease-out;
 }
 
 .noora-splash-exit .noora-logo-stage {
-  transform: scale(1.06);
+  transform: scale(1.05);
   opacity: 0;
 }
 
@@ -411,6 +460,11 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
 }
 
+@keyframes nooraAuraBreathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
 @keyframes nooraSparklePop {
   0% { opacity: 0; transform: scale(0.1) rotate(-35deg); }
   60% { opacity: 1; transform: scale(1.22) rotate(8deg); }
@@ -420,25 +474,25 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
 .noora-rehl-rise {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: nooraRehlRise 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  animation: nooraRehlRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
 }
 
 .noora-book-open-left {
   transform-box: fill-box;
   transform-origin: right center;
-  animation: nooraPageOpenLeft 0.68s cubic-bezier(0.22, 1.12, 0.36, 1) 0.56s both;
+  animation: nooraPageOpenLeft 0.94s cubic-bezier(0.22, 1.12, 0.36, 1) 0.78s both;
 }
 
 .noora-book-open-right {
   transform-box: fill-box;
   transform-origin: left center;
-  animation: nooraPageOpenRight 0.68s cubic-bezier(0.22, 1.12, 0.36, 1) 0.56s both;
+  animation: nooraPageOpenRight 0.94s cubic-bezier(0.22, 1.12, 0.36, 1) 0.78s both;
 }
 
 .noora-spine-fade {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: nooraSpineFade 0.42s ease-out 0.62s both;
+  animation: nooraSpineFade 0.56s ease-out 0.88s both;
 }
 
 .noora-verse-stroke {
@@ -447,33 +501,37 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
 }
 
 .noora-vs-1 {
-  animation: nooraVerseDraw 0.36s ease-out 1.00s both;
+  animation: nooraVerseDraw 0.52s ease-out 1.5s both;
 }
 
 .noora-vs-2 {
-  animation: nooraVerseDraw 0.36s ease-out 1.12s both;
+  animation: nooraVerseDraw 0.52s ease-out 1.68s both;
 }
 
 .noora-vs-3 {
-  animation: nooraVerseDraw 0.36s ease-out 1.24s both;
+  animation: nooraVerseDraw 0.52s ease-out 1.86s both;
 }
 
 .noora-star-ascend {
   transform-box: fill-box;
   transform-origin: center center;
-  animation: nooraStarAscend 0.64s cubic-bezier(0.22, 1.22, 0.36, 1) 0.94s both;
+  animation: nooraStarAscend 0.9s cubic-bezier(0.22, 1.22, 0.36, 1) 1.36s both;
+}
+
+.noora-aura-breathe {
+  animation: nooraAuraBreathe 1.4s ease-in-out 2.26s infinite;
 }
 
 .noora-sparkle-left {
   transform-box: fill-box;
   transform-origin: center center;
-  animation: nooraSparklePop 0.46s cubic-bezier(0.22, 1.2, 0.36, 1) 1.26s both;
+  animation: nooraSparklePop 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) 1.92s both;
 }
 
 .noora-sparkle-right {
   transform-box: fill-box;
   transform-origin: center center;
-  animation: nooraSparklePop 0.46s cubic-bezier(0.22, 1.2, 0.36, 1) 1.34s both;
+  animation: nooraSparklePop 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) 2.06s both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -483,6 +541,7 @@ html[data-noora-intro-done="1"] .noora-splash-overlay {
   .noora-spine-fade,
   .noora-verse-stroke,
   .noora-star-ascend,
+  .noora-aura-breathe,
   .noora-sparkle-left,
   .noora-sparkle-right {
     animation: none !important;
