@@ -28,6 +28,17 @@ import {
   type Defender3DType,
   type Enemy3DType,
 } from "./Safiran3DModels";
+import {
+  BATTLE_COACH_DIALOGUES,
+  BATTLE_COACH_STEPS,
+  BATTLE_HELP_DIALOGUES,
+  BATTLE_HELP_TOPICS,
+  BATTLE_COACH_DONE_KEY,
+  DEFENDER_DIALOGUES,
+  ENEMY_DIALOGUES,
+  KID_DEFENDER_GUIDES,
+  KID_ENEMY_GUIDES,
+} from "@/lib/safiran/babaDanaGuide";
 
 export type DefenderType = Defender3DType;
 
@@ -180,7 +191,7 @@ const DEFENDER_CATALOG: Record<
     shortTip: "سد مقاوم + تقویت مناره پشت سر",
     detailedGuide:
       "جان بسیار زیادی دارد و تیرهای مناره نور با عبور از آن تقویت می‌شوند.",
-    maxHp: 460,
+    maxHp: 540,
     accentColor: "#38bdf8",
   },
   lightning: {
@@ -226,33 +237,9 @@ const DEFENDER_CATALOG: Record<
 };
 
 
-const DEFENDER_UNLOCK_GUIDES: Record<DefenderType, string> = {
-  torch:
-    "✨ نیروی دفاعی جدید آزاد شد: «یاد خدا»! این مناره با تیرهای نورانی جلوی دیو غفلت رو می‌گیره. از پایین صفحه برش دار و توی خونه سبز بکار!",
-  salawat:
-    "🌸 نیروی دفاعی جدید آزاد شد: «گل صلوات»! انرژی توکل تولید می‌کنه و سرعت شلیک نیروهای چسبیده به خودش رو هم بیشتر می‌کنه!",
-  shield:
-    "🛡️ نیروی دفاعی جدید آزاد شد: «سپر صبر»! جان خیلی زیادی داره و جلوی دشمن‌ها می‌ایسته؛ اگر «یاد خدا» رو پشتش بکاری، تیرهاش دو برابر قوی‌تر می‌شن!",
-  lightning:
-    "⚡ نیروی دفاعی جدید آزاد شد: «برق امید»! پرتو سنگین می‌زنه و سرعت حرکت دشمن‌های سریع و غول‌ها رو نصف می‌کنه!",
-  ilm:
-    "📖 نیروی دفاعی جدید آزاد شد: «کتاب معرفت»! هم‌زمان به ۳ لاین (بالا، وسط و پایین) پرتو دانش شلیک می‌کنه و شبح تردید رو مهار می‌کنه!",
-  taqwa:
-    "💎 نیروی دفاعی جدید آزاد شد: «نگین تقوا»! با هاله سبز سوزان، به تمام دشمن‌هایی که بهش نزدیک بشن آسیب پیوسته می‌زنه!",
-  isar:
-    "🔥 نیروی دفاعی جدید آزاد شد: «بمب ایثار»! به محض کاشتن در زمین منفجر می‌شه و تمام دشمن‌های اطرافش رو درجا نابود می‌کنه!",
-};
+const DEFENDER_UNLOCK_GUIDES: Record<DefenderType, string> = KID_DEFENDER_GUIDES;
 
-const ENEMY_UNLOCK_GUIDES: Record<EnemyKind, string> = {
-  ghofl:
-    "👾 نیروی هجومی جدید وارد شد: «دیو غفلت»! آروم به سمت خیمه عهد میاد تا چراغ دل رو خاموش کنه؛ با کاشتن «یاد خدا» در مسیرش متوقفش کن!",
-  tardid:
-    "👻 نیروی هجومی جدید وارد شد: «شبح تردید»! سرعتش زیاده و وسط راه لاینش رو عوض می‌کنه؛ «کتاب معرفت» و «برق امید» بهترین راه مهارش هستن!",
-  naomidi:
-    "🗿 نیروی هجومی جدید وارد شد: «غول ناامیدی»! زره سنگی محکمی داره و ضربه‌های سنگین می‌زنه؛ با «برق امید» سرعتش رو کم کن و پشت «سپر صبر» مهارش کن!",
-  boss:
-    "👹 فرمانده هجومی جدید وارد شد: «هوای نفس»! بسیار قدرتمنده و به بقیه دشمن‌ها سرعت می‌ده؛ با «سپر صبر»، «نگین تقوا» و «بمب ایثار» شکستش بده!",
-};
+const ENEMY_UNLOCK_GUIDES: Record<EnemyKind, string> = KID_ENEMY_GUIDES;
 
 type SageAlertItem = {
   key: string;
@@ -263,6 +250,7 @@ type SageAlertItem = {
 };
 
 type Props = {
+  testMode?: boolean;
   mission: MissionConfig;
   initialScore: number;
   isFirstTime: boolean;
@@ -293,6 +281,7 @@ export default function SafiranBattleField({
   selectedDeck,
   heroLevels,
   onEndlessEnd,
+  testMode = false,
 }: Props) {
   const heroLevelsRef = useRef<Partial<Record<DefenderType, number>>>(heroLevels || {});
   const onWinRef = useRef(onWin);
@@ -316,7 +305,7 @@ export default function SafiranBattleField({
 
   const colsCount = 10;
 
-  const effectiveUnlockStage = isEndless ? Math.max(1, playerBestWave) : mission.id;
+  const effectiveUnlockStage = testMode ? 99 : isEndless ? Math.max(1, playerBestWave) : mission.id;
 
   const newlyUnlockedType = useMemo(() => {
     if (isEndless) return null;
@@ -355,6 +344,17 @@ export default function SafiranBattleField({
   const [coachStep, setCoachStep] = useState<number>(isFirstTime ? 1 : 0);
   const [sageMinimized, setSageMinimized] = useState<boolean>(false);
   const [sageAlert, setSageAlert] = useState<SageAlertItem | null>(null);
+  const [battleHelpOpen, setBattleHelpOpen] = useState<boolean>(false);
+  const [battleHelpTopicId, setBattleHelpTopicId] = useState<string | null>(null);
+  const stage1CoachCompletedRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (isEndless || mission.id !== 1) return;
+    try {
+      if (window.localStorage.getItem(BATTLE_COACH_DONE_KEY) !== "1") {
+        setCoachStep((prev) => (prev > 0 ? prev : 1));
+      }
+    } catch {}
+  }, [isEndless, mission.id]);
   const sageQueueRef = useRef<SageAlertItem[]>([]);
 
   const enqueueOneTimeSageAlert = useCallback(
@@ -415,7 +415,7 @@ export default function SafiranBattleField({
 
   const [gameSpeed, setGameSpeed] = useState<1 | 2>(1);
   const gameSpeedRef = useRef<1 | 2>(1);
-  const isSageBlocking = Boolean((coachStep > 0 || sageAlert) && !sageMinimized);
+  const isSageBlocking = Boolean((coachStep > 0 || sageAlert || battleHelpOpen) && !sageMinimized);
 
   const seenEnemyKindsRef = useRef<Record<string, boolean>>({});
   const pendingEnemyKindsRef = useRef<EnemyKind[]>([]);
@@ -468,10 +468,10 @@ export default function SafiranBattleField({
     }
   }, [newlyUnlockedType, unlockedTypes, selectedCard]);
 
-  // معرفی نیروی دفاعی جدید و اولین نیروی هجومی توسط بابا دانا هنگام ورود به مرحله
+  // معرفی نیروی دفاعی جدید و اولین نیروی هجومی توسط بابا دانا (بدون تداخل با آموزش مرحله ۱)
   useEffect(() => {
     if (!isEndless && newlyUnlockedType) {
-      const skipStage1TorchBecauseCoach = newlyUnlockedType === "torch" && coachStep > 0;
+      const skipStage1TorchBecauseCoach = newlyUnlockedType === "torch" && (coachStep > 0 || stage1CoachCompletedRef.current);
       if (!skipStage1TorchBecauseCoach) {
         enqueueOneTimeSageAlert(
           `def_${newlyUnlockedType}`,
@@ -483,12 +483,11 @@ export default function SafiranBattleField({
       }
     }
 
-    // معرفی اولین دشمن («دیو غفلت») هنگام شروع بازی
-    if (!seenEnemyKindsRef.current["ghofl"]) {
+    if (coachStep === 0 && !seenEnemyKindsRef.current["ghofl"]) {
       seenEnemyKindsRef.current["ghofl"] = true;
       enqueueOneTimeSageAlert(
         "enemy_ghofl",
-        "بابا دانا • نیروی هجومی جدید",
+        "بابا دانا • دشمن جدید!",
         ENEMY_UNLOCK_GUIDES.ghofl,
         false,
         { kind: "enemy", id: "ghofl" }
@@ -505,6 +504,12 @@ export default function SafiranBattleField({
   const [defeatedCount, setDefeatedCount] = useState(0);
   const [ultimateCharge, setUltimateCharge] = useState(20);
   const [dangerAlert, setDangerAlert] = useState(false);
+  const [waveBanner, setWaveBanner] = useState<{
+    title: string;
+    subtitle: string;
+    tone: "wave" | "boss";
+  } | null>(null);
+  const waveBannerTimerRef = useRef<number | null>(null);
   const [upgradeHint, setUpgradeHint] = useState<{
     text: string;
     tone: "lack" | "max" | "done";
@@ -715,7 +720,7 @@ export default function SafiranBattleField({
     severedArms: [] as SeveredArm3D[],
     shockwaves: [] as Shockwave3D[],
     orbs: [] as NoorOrb3D[],
-    prepTimer: 4.0,
+    prepTimer: 9.0,
     spawnedCount: 0,
     defeatedCount: 0,
     spawnTimer: 0,
@@ -748,6 +753,22 @@ export default function SafiranBattleField({
   const damageSpriteMatCacheRef = useRef<{ [key: string]: THREE.SpriteMaterial }>({});
   const damageTexKeysRef = useRef<string[]>([]);
   const damagePopupsRef = useRef<{ sprite: THREE.Sprite; vy: number; life: number; maxLife: number }[]>([]);
+  const skyMeteorsRef = useRef<
+    Array<{
+      mesh: THREE.Mesh;
+      targetEnemyId: number | null;
+      targetLane: number;
+      targetX: number;
+      y: number;
+      vy: number;
+      delay: number;
+      rotSpeedX: number;
+      rotSpeedZ: number;
+    }>
+  >([]);
+  const skyMeteorGeoRef = useRef<THREE.DodecahedronGeometry | null>(null);
+  const skyMeteorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const skyMeteorSoundAtRef = useRef<number>(0);
 
   const spawnShockwaveRing = (wx: number, wy: number, wz: number, colorHex: number, maxScale = 2.4, faceCamera = false) => {
     const ctx3d = threeContextRef.current;
@@ -1312,7 +1333,7 @@ export default function SafiranBattleField({
                     s.enemies.splice(ei, 1);
                     s.defeatedCount += 1;
                     s.score += en.kind === "boss" ? 400 : 50;
-                    s.ultimateCharge = Math.min(100, s.ultimateCharge + 14);
+                    s.ultimateCharge = Math.min(100, s.ultimateCharge + 13);
                   }
                 }
               }
@@ -1357,7 +1378,7 @@ export default function SafiranBattleField({
                   s.enemies.splice(ei, 1);
                   s.defeatedCount += 1;
                   s.score += en.kind === "boss" ? 400 : 50;
-                  s.ultimateCharge = Math.min(100, s.ultimateCharge + 12);
+                  s.ultimateCharge = Math.min(100, s.ultimateCharge + 11);
                   safiranAudio.play("boom");
                 }
               }
@@ -1368,7 +1389,7 @@ export default function SafiranBattleField({
         // فرود آرام هاله نور توپی کوچک از بالای صفحه (شبیه خورشید PvZ)
         s.orbTimer -= dt;
         if (s.orbTimer <= 0) {
-          s.orbTimer = 8.0;
+          s.orbTimer = s.prepTimer > 0 ? 2.5 : 8.0;
           if (s.orbs.length < 2) {
             const lane = Math.floor(Math.random() * lanesCount);
             const x = 16 + Math.floor(Math.random() * 68);
@@ -1466,6 +1487,11 @@ export default function SafiranBattleField({
         }
 
         // تولید موج دشمنان سه‌بعدی (داستانی یا رکوردی بی‌پایان)
+        // شارژ تدریجی آرام نوار توسل و سنگ‌باران حین نبرد فعال (۰٫۳۵٪ در هر ثانیه)
+        if (s.running && !s.paused && s.prepTimer <= 0 && s.ultimateCharge < 100) {
+          s.ultimateCharge = Math.min(100, s.ultimateCharge + dt * 0.35);
+        }
+
         const waveQuota = isEndless ? 9 : mission.wavesCount;
         const spawnedInCurrent = isEndless ? s.waveSpawned : s.spawnedCount;
         if (s.prepTimer <= 0 && spawnedInCurrent < waveQuota) {
@@ -1480,7 +1506,16 @@ export default function SafiranBattleField({
               ? s.currentWave >= 2 && s.waveSpawned === waveQuota - 1
               : s.spawnedCount === mission.wavesCount - 1;
             const isBoss = isFinalWave && allowBoss;
-            const batchSize = 1;
+            const waveProgress = waveQuota > 1 ? spawnedInCurrent / (waveQuota - 1) : 1;
+            const isFinalPush = waveProgress >= 0.72;
+            const remainingBeforeSpawn = waveQuota - spawnedInCurrent;
+            const maxBatchAllowed =
+              allowBoss && !isFinalWave
+                ? Math.max(1, remainingBeforeSpawn - 1)
+                : remainingBeforeSpawn;
+            const batchSize = isFinalPush
+              ? Math.min(maxBatchAllowed, isEndless && s.currentWave >= 3 ? 3 : 2)
+              : 1;
             for (let b = 0; b < batchSize && (isEndless ? s.waveSpawned : s.spawnedCount) < waveQuota; b++) {
               const lane = Math.floor(Math.random() * lanesCount);
               const offsetX = b * 7;
@@ -1566,10 +1601,45 @@ export default function SafiranBattleField({
                 armDetached: false,
                 mesh: eMesh,
               });
+              const isFirstOfMission = s.spawnedCount === 0;
+              const isFirstOfEndlessWave = isEndless && s.waveSpawned === 0;
+              if (isBoss || isFirstOfMission || isFirstOfEndlessWave) {
+                const nextBanner = isBoss
+                  ? {
+                      title: `👑 فرمانده ${enemyPersianName} وارد شد!`,
+                      subtitle: "با همه نیروها و توسل از خیمه عهد دفاع کن!",
+                      tone: "boss" as const,
+                    }
+                  : isFirstOfMission
+                  ? {
+                      title: "⚔️ شروع موج اول حمله!",
+                      subtitle: `هشدار! اولین نیروی هجومی (${enemyPersianName}) وارد شد!`,
+                      tone: "wave" as const,
+                    }
+                  : {
+                      title: `⚔️ شروع موج ${PERSIAN_DIGITS(s.currentWave)} حمله!`,
+                      subtitle: `نیروی هجومی (${enemyPersianName}) وارد میدان شد!`,
+                      tone: "wave" as const,
+                    };
+                setWaveBanner(nextBanner);
+                if (waveBannerTimerRef.current !== null) {
+                  window.clearTimeout(waveBannerTimerRef.current);
+                }
+                waveBannerTimerRef.current = window.setTimeout(() => {
+                  setWaveBanner(null);
+                  waveBannerTimerRef.current = null;
+                }, 3600);
+                safiranAudio.play(isBoss ? "boom" : "upgrade");
+              }
               s.spawnedCount += 1;
               if (isEndless) s.waveSpawned += 1;
             }
-            s.spawnTimer = isEndless ? 8.5 : 9.5;
+            const spawnedAfter = isEndless ? s.waveSpawned : s.spawnedCount;
+            const afterRatio = waveQuota > 2 ? Math.min(1, Math.max(0, spawnedAfter - 1) / (waveQuota - 2)) : 1;
+            const waveSpeedup = isEndless ? Math.min(2.5, (s.currentWave - 1) * 0.5) : 0;
+            const startGap = isEndless ? Math.max(9.0, 14.0 - waveSpeedup) : 15.0;
+            const endGap = isEndless ? Math.max(4.0, 5.8 - waveSpeedup * 0.6) : 5.5;
+            s.spawnTimer = startGap - (startGap - endGap) * afterRatio;
           }
         }
 
@@ -1701,7 +1771,7 @@ export default function SafiranBattleField({
             else safiranAudio.play("shoot_torch");
 
             const baseDmg =
-              (def.type === "torch" ? 22 : def.type === "ilm" ? 20 : 34) *
+              (def.type === "torch" ? 25 : def.type === "ilm" ? 23 : 34) *
               (1 + (def.level - 1) * 0.42) * (1 + ((heroLevelsRef.current[def.type] || 1) - 1) * 0.15);
 
             const hexColor =
@@ -1814,7 +1884,7 @@ export default function SafiranBattleField({
               const pts = target.kind === "boss" ? 400 : 50;
               s.score += pts;
               s.energy = Math.min(650, s.energy + roundToFive((target.kind === "boss" ? 60 : 12) * modifiersRef.current.sunGainMult));
-              s.ultimateCharge = Math.min(100, s.ultimateCharge + (target.kind === "boss" ? 35 : 12));
+              s.ultimateCharge = Math.min(100, s.ultimateCharge + (target.kind === "boss" ? 32 : 11));
               spawn3DBurst(pctToWorldX(target.x), 0.5, laneToWorldZ(target.lane), 0xfb7185, 16);
               safiranAudio.play("boom");
             }
@@ -2268,6 +2338,87 @@ export default function SafiranBattleField({
         }
       }
 
+      // انیمیشن فرود سنگ‌های آسمانی و ضربه سنگین به دشمنان
+      const activeMeteors = skyMeteorsRef.current;
+      if (!s.paused && activeMeteors.length > 0) {
+        for (let mIdx = activeMeteors.length - 1; mIdx >= 0; mIdx--) {
+          const met = activeMeteors[mIdx];
+          if (met.delay > 0) {
+            met.delay -= dt;
+            met.mesh.visible = met.delay <= 0;
+            continue;
+          }
+          met.mesh.visible = true;
+          const trackedEnemy =
+            met.targetEnemyId !== null
+              ? s.enemies.find((e) => e.id === met.targetEnemyId && e.hp > 0) || null
+              : null;
+          if (trackedEnemy) {
+            met.targetLane = trackedEnemy.lane;
+            met.targetX = trackedEnemy.x;
+            met.mesh.position.x = pctToWorldX(met.targetX);
+            met.mesh.position.z = laneToWorldZ(met.targetLane);
+          }
+
+          met.vy -= 26 * dt;
+          met.y += met.vy * dt;
+          met.mesh.position.y = Math.max(0.16, met.y);
+          met.mesh.rotation.x += met.rotSpeedX * dt;
+          met.mesh.rotation.z += met.rotSpeedZ * dt;
+
+          if (met.y <= 0.18) {
+            const wx = met.mesh.position.x;
+            const wz = met.mesh.position.z;
+            spawn3DBurst(wx, 0.35, wz, 0xf97316, 14);
+            spawn3DBurst(wx, 0.55, wz, 0xfde047, 8);
+            spawnShockwaveRing(wx, 0.16, wz, 0xf97316, 2.8);
+            s.screenShake = Math.max(s.screenShake, 0.42);
+
+            const nowMs = performance.now();
+            if (nowMs - skyMeteorSoundAtRef.current > 180) {
+              skyMeteorSoundAtRef.current = nowMs;
+              safiranAudio.play("boom");
+            }
+
+            for (let ei = s.enemies.length - 1; ei >= 0; ei--) {
+              const en = s.enemies[ei];
+              if (en.hp <= 0) continue;
+              const sameTarget = met.targetEnemyId !== null && en.id === met.targetEnemyId;
+              const nearImpact = en.lane === met.targetLane && Math.abs(en.x - met.targetX) < 12;
+              if (!sameTarget && !nearImpact) continue;
+
+              const rockDmg =
+                en.kind === "boss"
+                  ? Math.max(900, Math.round(en.maxHp * 0.18))
+                  : Math.max(450, Math.round(en.maxHp * 0.45));
+              const actualDmg = sameTarget ? rockDmg : Math.round(rockDmg * 0.4);
+              en.hp -= actualDmg;
+              en.hitFlash = 0.35;
+              en.hitColor = 0xf97316;
+              en.slowTimer = Math.max(en.slowTimer, 4.0);
+              spawnDamagePopup(
+                pctToWorldX(en.x),
+                en.kind === "boss" ? 1.45 : 1.05,
+                laneToWorldZ(en.lane),
+                actualDmg,
+                true
+              );
+              detachEnemyArm(en);
+
+              if (en.hp <= 0) {
+                if (en.mesh) scene.remove(en.mesh);
+                s.enemies.splice(ei, 1);
+                s.defeatedCount += 1;
+                s.score += en.kind === "boss" ? 400 : 50;
+              }
+            }
+
+            scene.remove(met.mesh);
+            activeMeteors.splice(mIdx, 1);
+          }
+        }
+      }
+
       camera.position.x = baseCameraX + (s.screenShake > 0 ? (Math.random() - 0.5) * s.screenShake : 0);
       updateTentCitadel3D(citadel, s.time, dt);
       updateSanctuaryEnv3D(sacredEnv, s.time, dt);
@@ -2279,6 +2430,14 @@ export default function SafiranBattleField({
     animId = requestAnimationFrame(animate);
     return () => {
       resizeObserver?.disconnect();
+      if (waveBannerTimerRef.current !== null) {
+        window.clearTimeout(waveBannerTimerRef.current);
+        waveBannerTimerRef.current = null;
+      }
+      for (const met of skyMeteorsRef.current) {
+        scene.remove(met.mesh);
+      }
+      skyMeteorsRef.current = [];
       cancelAnimationFrame(animId);
       renderer.dispose();
     };
@@ -2574,30 +2733,120 @@ export default function SafiranBattleField({
     const ctx3d = threeContextRef.current;
     if (!s.running || s.paused || !ctx3d || s.ultimateCharge < 100) return;
 
-    s.ultimateCharge = 0;
-    s.screenShake = 0.35;
-    setUltimateCharge(0);
-    safiranAudio.play("noorWave");
+    if (s.enemies.length === 0) {
+      showUpgradeHint("الان دشمنی توی زمین نیست!", "lack", 1300);
+      return;
+    }
 
+    s.ultimateCharge = 0;
+    s.screenShake = 0.72;
+    setUltimateCharge(0);
+    safiranAudio.play("boom");
+
+    setWaveBanner({
+      title: "☄️ زمین‌لرزه و بارش سنگ!",
+      subtitle: "همه‌ی دشمنان ضربه سنگین خوردند و عقب پرت شدند!",
+      tone: "wave",
+    });
+    if (waveBannerTimerRef.current !== null) {
+      window.clearTimeout(waveBannerTimerRef.current);
+    }
+    waveBannerTimerRef.current = window.setTimeout(() => {
+      setWaveBanner(null);
+      waveBannerTimerRef.current = null;
+    }, 2600);
+
+    // موج لرزه در کف همه‌ی ردیف‌ها
+    for (let l = 0; l < lanesCount; l++) {
+      spawnShockwaveRing(pctToWorldX(50), 0.14, laneToWorldZ(l), 0xfde047, 5.2);
+      spawnShockwaveRing(pctToWorldX(25), 0.14, laneToWorldZ(l), 0xf97316, 4.2);
+    }
+
+    const targetSnapshots: Array<{ id: number; lane: number; x: number }> = [];
     for (let i = s.enemies.length - 1; i >= 0; i--) {
       const en = s.enemies[i];
-      en.hp -= 190;
-      en.slowTimer = 4.5;
-      spawn3DBurst(pctToWorldX(en.x), 0.5, laneToWorldZ(en.lane), 0xfde047, 12);
+      if (en.kind === "naomidi" && (en.stoneShield || 0) > 0) {
+        en.stoneShield = 0;
+      }
+      const quakeDmg =
+        en.kind === "boss"
+          ? Math.max(600, Math.round(en.maxHp * 0.15))
+          : Math.max(300, Math.round(en.maxHp * 0.30));
+      en.hp -= quakeDmg;
+      en.slowTimer = Math.max(en.slowTimer, 5.0);
+      en.hitFlash = 0.4;
+      en.hitColor = 0xf97316;
+      if (en.x > 4) {
+        en.x = Math.max(4, en.x - (en.kind === "boss" ? 9 : 18));
+      }
+      spawnDamagePopup(
+        pctToWorldX(en.x),
+        en.kind === "boss" ? 1.4 : 0.95,
+        laneToWorldZ(en.lane),
+        quakeDmg,
+        true
+      );
+      spawn3DBurst(pctToWorldX(en.x), 0.45, laneToWorldZ(en.lane), 0xfde047, 10);
       if (en.hp <= 0) {
         if (en.mesh) ctx3d.scene.remove(en.mesh);
         s.enemies.splice(i, 1);
         s.defeatedCount += 1;
         s.score += en.kind === "boss" ? 400 : 50;
+      } else {
+        targetSnapshots.push({ id: en.id, lane: en.lane, x: en.x });
       }
     }
+
+    if (!skyMeteorGeoRef.current) {
+      skyMeteorGeoRef.current = new THREE.DodecahedronGeometry(0.28, 0);
+    }
+    if (!skyMeteorMatRef.current) {
+      skyMeteorMatRef.current = new THREE.MeshStandardMaterial({
+        color: 0xb45309,
+        emissive: 0xf97316,
+        emissiveIntensity: 0.75,
+        roughness: 0.55,
+        metalness: 0.25,
+      });
+    }
+
+    const spawnStone = (targetEnemyId: number | null, lane: number, xPct: number, delay: number) => {
+      const mesh = new THREE.Mesh(skyMeteorGeoRef.current!, skyMeteorMatRef.current!);
+      mesh.scale.setScalar(0.85 + Math.random() * 0.55);
+      const startY = 6.2 + Math.random() * 2.2;
+      mesh.position.set(pctToWorldX(xPct), startY, laneToWorldZ(lane));
+      mesh.visible = delay <= 0;
+      ctx3d.scene.add(mesh);
+      skyMeteorsRef.current.push({
+        mesh,
+        targetEnemyId,
+        targetLane: lane,
+        targetX: xPct,
+        y: startY,
+        vy: -(2.5 + Math.random() * 1.5),
+        delay,
+        rotSpeedX: 3 + Math.random() * 4,
+        rotSpeedZ: 2.5 + Math.random() * 3.5,
+      });
+    };
+
+    targetSnapshots.forEach((snap, idx) => {
+      spawnStone(snap.id, snap.lane, snap.x, Math.min(0.75, idx * 0.1));
+    });
+    const totalExtras = Math.max(4, Math.min(10, 12 - targetSnapshots.length));
+    for (let k = 0; k < totalExtras; k++) {
+      const rLane = Math.floor(Math.random() * lanesCount);
+      const rX = 14 + Math.random() * 68;
+      spawnStone(null, rLane, rX, 0.08 + k * 0.11);
+    }
+
     setDefeatedCount(s.defeatedCount);
-        setCoachStep((prev) => {
-          if (prev === 1 && s.energy > startingSun) return 2;
-          if (prev === 2 && s.defenders.length >= 1) return 3;
-          if (prev === 3 && (s.defenders.some((d) => d.level >= 2) || s.defeatedCount >= 1)) return 4;
-          return prev;
-        });
+    setCoachStep((prev) => {
+      if (prev === 1 && s.energy > startingSun) return 2;
+      if (prev === 2 && s.defenders.length >= 1) return 3;
+      if (prev === 3 && (s.defenders.some((d) => d.level >= 2) || s.defeatedCount >= 1)) return 4;
+      return prev;
+    });
     setScore(Math.floor(s.score));
   };
 
@@ -2663,14 +2912,14 @@ export default function SafiranBattleField({
 
               <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-right space-y-1.5 text-slate-800">
                 <div className="text-xs font-black text-sky-800">
-                  {"📖 سناریو و راهنمای سریع سفیران:"}
+                  {"👴 بابا دانا • چطوری بازی کنیم؟"}
                 </div>
                 <p className="text-[11px] leading-5 text-slate-700">
-                  {"تاریکی‌ها (سایه غفلت، شبح تردید و غول ناامیدی) می‌خواهند چراغ «آرمان‌شهر نور» را خاموش کنند. تو به عنوان سفیر نور باید جلوی آن‌ها را بگیری:"}
+                  {"دشمن‌ها از سمت چپ میان تا به خیمه عهد (سمت راست) برسن! تو باید با نیروهات توی مسیرشون جلوشون رو بگیری:"}
                 </p>
                 <ul className="space-y-1 text-[11px] font-bold text-slate-700 pr-3 list-disc">
                   <li>{"گوی‌های نور طلایی (✨) را که از آسمان می‌بارند لمس کن تا انرژی بگیری."}</li>
-                  <li>{"از ستون سمت چپ، کارت «یاد خدا» یا «گل صلوات» را بردار و در خانه‌های سبز بکار."}</li>
+                  <li>{"از نوار پایین صفحه، کارت «یاد خدا» یا «گل صلوات» را بردار و در خانه‌های سبز بکار."}</li>
                   <li>{"با زدن دوباره روی هر برج، سطح و قدرت شلیکش را ارتقا بده!"}</li>
                 </ul>
               </div>
@@ -2686,73 +2935,170 @@ export default function SafiranBattleField({
           </div>
         )}
 
-                {(coachStep > 0 || sageAlert) && (
-          <SageGuideOverlay
-            compact
-            backdrop
-            centered
-            targetPoint={sageTargetPoint}
-            minimized={sageMinimized}
-            onRestore={() => setSageMinimized(false)}
-            onDismiss={() => {
-              if (sageAlert) {
-                dismissCurrentSageAlert();
-              } else {
-                setSageMinimized(true);
-                simRef.current.paused = false;
-              }
-            }}
-            badge={
-              sageAlert
-                ? sageAlert.badge
-                : coachStep === 1
-                ? "بابا دانا • قدم ۱ از ۳"
-                : coachStep === 2
-                ? "بابا دانا • قدم ۲ از ۳"
-                : coachStep === 3
-                ? "بابا دانا • قدم ۳ از ۳"
-                : "بابا دانا"
+        {!showStoryIntro && (coachStep > 0 || sageAlert || battleHelpOpen) && (() => {
+          const activeHelpTopic = battleHelpTopicId
+            ? BATTLE_HELP_DIALOGUES.find((t) => t.id === battleHelpTopicId) || null
+            : null;
+          const activeCoach =
+            coachStep > 0
+              ? BATTLE_COACH_DIALOGUES[Math.min(BATTLE_COACH_DIALOGUES.length - 1, Math.max(0, coachStep - 1))]
+              : null;
+
+          const finishCoach = () => {
+            stage1CoachCompletedRef.current = true;
+            setCoachStep(0);
+            try {
+              window.localStorage.setItem(BATTLE_COACH_DONE_KEY, "1");
+              window.localStorage.setItem("noora_safiran_sage_guided_v4", "1");
+            } catch {}
+            if (!seenEnemyKindsRef.current["ghofl"]) {
+              seenEnemyKindsRef.current["ghofl"] = true;
+              enqueueOneTimeSageAlert(
+                "enemy_ghofl",
+                "بابا دانا و مهدیار • دشمن جدید!",
+                ENEMY_UNLOCK_GUIDES.ghofl,
+                false,
+                { kind: "enemy", id: "ghofl" }
+              );
             }
-            message={
-              sageAlert
-                ? sageAlert.message
-                : coachStep === 1
-                ? "سلام سفیر کوچولو! روی نور زردی که از آسمون میاد بزن تا انرژی بگیری ✨"
-                : coachStep === 2
-                ? "آفرین! حالا کارت «یاد خدا» رو بردار و توی خونه سبز بکار 🌱"
-                : coachStep === 3
-                ? "دوباره روی همون برجی که کاشتی بزن تا سطح ۲ بشه و قوی‌تر شلیک کنه ⭐"
-                : "ایول! جلوی بقیه دشمن‌ها رو بگیر تا به خیمه نرسن 🛡️"
+          };
+
+          const closeHelp = () => {
+            setBattleHelpOpen(false);
+            setBattleHelpTopicId(null);
+            if (!sageAlert && coachStep === 0) {
+              simRef.current.paused = false;
             }
-            actionLabel={
-              sageAlert
-                ? "فهمیدم ◄"
-                : coachStep < 4
-                ? "قدم بعدی ◄"
-                : "شروع دفاع ◄"
-            }
-            onAction={() => {
-              if (sageAlert) {
-                dismissCurrentSageAlert();
-              } else if (coachStep >= 4) {
-                setCoachStep(0);
-                try { window.localStorage.setItem("noora_safiran_sage_guided_v2", "1"); } catch {}
-                if (!seenEnemyKindsRef.current["ghofl"]) {
-                  seenEnemyKindsRef.current["ghofl"] = true;
-                  enqueueOneTimeSageAlert(
-                    "enemy_ghofl",
-                    "بابا دانا • نیروی هجومی جدید",
-                    ENEMY_UNLOCK_GUIDES.ghofl,
-                    false,
-                    { kind: "enemy", id: "ghofl" }
-                  );
+          };
+
+          if (battleHelpOpen && !sageAlert) {
+            return (
+              <SageGuideOverlay
+                compact
+                backdrop
+                centered
+                minimized={false}
+                onDismiss={closeHelp}
+                sceneKey={activeHelpTopic ? `help_${activeHelpTopic.id}` : "help_menu"}
+                dialogueLines={activeHelpTopic ? activeHelpTopic.lines : undefined}
+                badge={activeHelpTopic ? `${activeHelpTopic.icon} کمک سریع` : "کمک سریع وسط نبرد"}
+                title={activeHelpTopic ? activeHelpTopic.title : "کجاش یادت رفت؟ روی همون بزن!"}
+                message={
+                  activeHelpTopic
+                    ? activeHelpTopic.text
+                    : "بازی رو برات نگه داشتیم! هر سؤالی داری بزن تا مهدیار و من جواب بدیم."
                 }
-              } else {
-                setCoachStep((c) => c + 1);
+                tip={activeHelpTopic ? activeHelpTopic.tip : undefined}
+                actionLabel={activeHelpTopic ? "فهمیدم! ادامه بازی ◄" : "ادامه بازی ◄"}
+                onAction={closeHelp}
+                secondaryLabel={activeHelpTopic ? "► بقیه سؤال‌ها" : undefined}
+                onSecondary={activeHelpTopic ? () => setBattleHelpTopicId(null) : undefined}
+                extraContent={
+                  !activeHelpTopic ? (
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-1 gap-1">
+                        {BATTLE_HELP_DIALOGUES.map((tp) => (
+                          <button
+                            key={tp.id}
+                            type="button"
+                            onClick={() => setBattleHelpTopicId(tp.id)}
+                            className="rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-right text-[10.5px] font-black text-slate-800 transition hover:bg-amber-100 active:scale-[0.99]"
+                          >
+                            {tp.icon} {tp.label}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBattleHelpOpen(false);
+                          setBattleHelpTopicId(null);
+                          setSageMinimized(false);
+                          setCoachStep(1);
+                        }}
+                        className="w-full rounded-xl bg-amber-400 py-1.5 text-[10.5px] font-black text-slate-950 shadow-2xs active:scale-95"
+                      >
+                        {"🎭 آموزش ۶ قدمی مهدیار و بابا دانا از اول"}
+                      </button>
+                    </div>
+                  ) : null
+                }
+              />
+            );
+          }
+
+          const alertLines =
+            sageAlert?.targetKind === "defender" &&
+            sageAlert.targetId &&
+            sageAlert.targetId in DEFENDER_DIALOGUES
+              ? DEFENDER_DIALOGUES[sageAlert.targetId as DefenderType]
+              : sageAlert?.targetKind === "enemy" &&
+                sageAlert.targetId &&
+                sageAlert.targetId in ENEMY_DIALOGUES
+              ? ENEMY_DIALOGUES[sageAlert.targetId as EnemyKind]
+              : undefined;
+
+          return (
+            <SageGuideOverlay
+              compact
+              backdrop
+              centered
+              targetPoint={sageAlert ? sageTargetPoint : coachStep <= 3 ? sageTargetPoint : null}
+              minimized={sageMinimized}
+              minimizedLabel="بابا دانا"
+              minimizedClassName="fixed bottom-[68px] sm:bottom-[80px] left-2 z-[65] flex items-center gap-1.5 rounded-2xl border-2 border-amber-400 bg-[#fffdf8]/98 px-2 py-1 shadow-xl ring-2 ring-amber-300/60 transition hover:scale-105 active:scale-95"
+              onRestore={() => setSageMinimized(false)}
+              onDismiss={() => {
+                if (sageAlert) {
+                  dismissCurrentSageAlert();
+                } else {
+                  setSageMinimized(true);
+                  simRef.current.paused = false;
+                }
+              }}
+              sceneKey={sageAlert ? `alert_${sageAlert.key}` : `coach_${coachStep}`}
+              dialogueLines={sageAlert ? alertLines : activeCoach?.lines}
+              badge={sageAlert ? sageAlert.badge : activeCoach ? activeCoach.badge : "بابا دانا و مهدیار"}
+              stepLabel={!sageAlert && activeCoach ? `${PERSIAN_DIGITS(coachStep)} از ${PERSIAN_DIGITS(BATTLE_COACH_DIALOGUES.length)}` : undefined}
+              title={!sageAlert && activeCoach ? `${activeCoach.icon} ${activeCoach.title}` : undefined}
+              message={sageAlert ? sageAlert.message : activeCoach ? activeCoach.text : ""}
+              tip={!sageAlert && activeCoach ? activeCoach.tip : undefined}
+              actionLabel={
+                sageAlert
+                  ? "فهمیدم! ◄"
+                  : coachStep < BATTLE_COACH_DIALOGUES.length
+                  ? "قدم بعدی ◄"
+                  : "بزن بریم بازی! ◄"
               }
-            }}
-          />
-        )}
+              onAction={() => {
+                if (sageAlert) {
+                  dismissCurrentSageAlert();
+                } else if (coachStep >= BATTLE_COACH_DIALOGUES.length) {
+                  finishCoach();
+                } else {
+                  setCoachStep((c) => c + 1);
+                }
+              }}
+              secondaryLabel={
+                !sageAlert && coachStep > 1
+                  ? "► قدم قبل"
+                  : !sageAlert && coachStep === 1
+                  ? "الان بازی کنم"
+                  : undefined
+              }
+              onSecondary={
+                !sageAlert && coachStep > 1
+                  ? () => setCoachStep((c) => Math.max(1, c - 1))
+                  : !sageAlert && coachStep === 1
+                  ? () => {
+                      setSageMinimized(true);
+                      simRef.current.paused = false;
+                    }
+                  : undefined
+              }
+            />
+          );
+        })()}
 
         {/* بوم سه‌بعدی تمام‌صفحه WebGL / Three.js */}
         <div
@@ -2761,27 +3107,32 @@ export default function SafiranBattleField({
           className="absolute inset-0 z-0 h-full w-full overflow-hidden cursor-pointer touch-none"
         />
 
-        {/* نوار وضعیت شناور و سبک در بالای صفحه */}
-        <div className="pointer-events-none absolute top-1.5 sm:top-2.5 inset-x-2 sm:inset-x-3 z-20 flex items-center justify-between gap-1">
-          <div className="pointer-events-auto flex items-center gap-1 min-w-0">
-            <span className="rounded-xl border border-amber-300/70 bg-slate-950/55 px-2 py-0.5 text-[10.5px] sm:text-xs font-black text-amber-200 shadow-md tabular-nums shrink-0">
+        {/* نوار وضعیت شناور و خوانا در بالای صفحه (انرژی، خیمه، موج، امتیاز و کنترل‌ها) */}
+        <div className="pointer-events-none absolute top-1.5 sm:top-2.5 inset-x-2 sm:inset-x-3 z-20 flex items-center justify-between gap-1.5">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 min-w-0">
+            <span className="rounded-xl border-2 border-amber-300/80 bg-slate-950/70 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-sm font-black text-amber-200 shadow-md tabular-nums shrink-0">
               {"✨"}{PERSIAN_DIGITS(energy)}
             </span>
             <span
-              className={`rounded-xl border px-2 py-0.5 text-[10.5px] sm:text-xs font-black shadow-md tabular-nums shrink-0 ${
+              className={`rounded-xl border-2 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-sm font-black shadow-md tabular-nums shrink-0 ${
                 tentHp <= 35
-                  ? "border-rose-300 bg-rose-600/80 text-white animate-pulse"
-                  : "border-emerald-300/70 bg-slate-950/55 text-emerald-200"
+                  ? "border-rose-300 bg-rose-600/90 text-white animate-pulse"
+                  : "border-emerald-300/80 bg-slate-950/70 text-emerald-200"
               }`}
             >
               {"⛺"}{PERSIAN_DIGITS(tentHp)}{"٪"}
             </span>
-            <span className="rounded-xl border border-sky-300/60 bg-slate-950/55 px-2 py-0.5 text-[10px] sm:text-xs font-black text-sky-100 shadow-md tabular-nums truncate">
+            <span className="rounded-xl border border-sky-300/70 bg-slate-950/65 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black text-sky-100 shadow-md tabular-nums shrink-0">
               {isEndless ? `موج ${PERSIAN_DIGITS(currentWave)}` : `${PERSIAN_DIGITS(defeatedCount)}/${PERSIAN_DIGITS(mission.wavesCount)}`}
+            </span>
+            <span className="rounded-xl border-2 border-amber-300/95 bg-gradient-to-l from-amber-500/35 via-amber-900/55 to-slate-950/80 px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[11.5px] sm:text-sm font-black text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.35)] tabular-nums whitespace-nowrap">
+              <span className="hidden sm:inline">{"⭐ امتیاز "}</span>
+              <span className="sm:hidden">{"⭐"}</span>
+              {PERSIAN_DIGITS(score)}
             </span>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -2789,101 +3140,89 @@ export default function SafiranBattleField({
                 setGameSpeed(next);
                 gameSpeedRef.current = next;
               }}
-              className={`rounded-xl border px-2 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
+              className={`rounded-xl border px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black shadow-md transition ${
                 gameSpeed === 2
                   ? "border-amber-200 bg-amber-400 text-slate-950"
-                  : "border-white/30 bg-slate-950/55 text-white"
+                  : "border-white/30 bg-slate-950/65 text-white"
               }`}
             >
               {gameSpeed === 2 ? "⏩ ۲×" : "▶ ۱×"}
-            </button>
-            <button
-              type="button"
-              disabled={ultimateCharge < 100}
-              onClick={triggerNoorUltimate}
-              className={`rounded-xl border px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
-                ultimateCharge >= 100
-                  ? "border-amber-300 bg-gradient-to-r from-amber-500 to-emerald-600 text-white animate-pulse"
-                  : "border-white/25 bg-slate-950/55 text-slate-100"
-              }`}
-            >
-              {ultimateCharge >= 100 ? "🤲 یا صاحب‌الزمان!" : `🤲${PERSIAN_DIGITS(ultimateCharge)}٪`}
-            </button>
-
-            <button
-              type="button"
-              disabled={ultimateCharge < 50}
-              onClick={triggerShieldRepair}
-              title="احیای جان مدافعان و خیمه (۵۰٪ انرژی)"
-              className={`rounded-xl border px-2 py-0.5 text-[10px] sm:text-[11px] font-black shadow-md transition ${
-                ultimateCharge >= 50
-                  ? "border-sky-300 bg-gradient-to-r from-sky-500 to-teal-600 text-white active:scale-95"
-                  : "border-white/20 bg-slate-950/45 text-slate-300 opacity-60"
-              }`}
-            >
-              {"🕌 توسل"}
             </button>
 
             <button
               type="button"
               onClick={() => {
-                if (newlyUnlockedType) {
-                  enqueueOneTimeSageAlert(
-                    `help_${newlyUnlockedType}`,
-                    "بابا دانا • راهنمای نیروی جدید",
-                    DEFENDER_UNLOCK_GUIDES[newlyUnlockedType],
-                    true,
-                    { kind: "defender", id: newlyUnlockedType }
-                  );
-                } else {
-                  simRef.current.paused = true;
-                  setSageMinimized(false);
-                  setCoachStep(1);
-                }
+                hasActiveModalRef.current = true;
+                simRef.current.paused = true;
+                setSageMinimized(false);
+                setBattleHelpTopicId(null);
+                setBattleHelpOpen(true);
               }}
-              className="rounded-xl border border-amber-200 bg-amber-400/95 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-slate-950 shadow-md"
+              className="rounded-xl border border-amber-200 bg-amber-400/95 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black text-slate-950 shadow-md whitespace-nowrap active:scale-95"
             >
-              {"📖"}<span className="hidden sm:inline">{" راهنما"}</span>
+              {"👴 راهنما"}
             </button>
 
             <button
               type="button"
-              aria-label="\u062A\u0648\u0642\u0641 \u0628\u0627\u0632\u06CC"
+              aria-label="توقف بازی"
               onClick={() => {
                 hasActiveModalRef.current = true;
                 simRef.current.paused = true;
                 setPauseModalMode("pause");
               }}
-              className="rounded-xl border border-amber-300/60 bg-slate-950/60 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-200 shadow-md transition active:scale-95"
+              className="rounded-xl border border-amber-300/60 bg-slate-950/65 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black text-amber-200 shadow-md transition active:scale-95"
             >
-              {"\u23F8"}
+              {"⏸"}
             </button>
 
             <button
               type="button"
-              aria-label="\u062E\u0631\u0648\u062C \u0627\u0632 \u0628\u0627\u0632\u06CC"
+              aria-label="خروج از بازی"
               onClick={() => {
                 hasActiveModalRef.current = true;
                 simRef.current.paused = true;
                 setPauseModalMode("exit");
               }}
-              className="rounded-xl border border-white/30 bg-slate-950/55 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-white shadow-md transition active:scale-95"
+              className="rounded-xl border border-white/30 bg-slate-950/65 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-xs font-black text-white shadow-md transition active:scale-95"
             >
-              {"\u2715"}
+              {"✕"}
             </button>
           </div>
         </div>
 
-        {dangerAlert && (
-          <div className="pointer-events-none absolute top-10 sm:top-11 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-rose-300/80 bg-rose-600/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
-            {"\u26A0\uFE0F \u062E\u0637\u0631 \u0646\u0632\u062F\u06CC\u06A9 \u0634\u062F\u0646 \u062F\u0634\u0645\u0646 \u0628\u0647 \u062E\u06CC\u0645\u0647 \u0639\u0647\u062F!"}
+        {waveBanner && (
+          <div
+            dir="rtl"
+            className="pointer-events-none absolute top-11 sm:top-14 left-1/2 z-30 w-[92%] max-w-[360px] sm:max-w-[440px] -translate-x-1/2"
+          >
+            <div
+              className={`flex flex-col items-center justify-center rounded-2xl border-2 px-4 py-2 text-center shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xs animate-pulse ${
+                waveBanner.tone === "boss"
+                  ? "border-amber-300 bg-gradient-to-l from-purple-900/95 via-rose-800/95 to-purple-900/95 text-amber-100"
+                  : "border-amber-300/95 bg-gradient-to-l from-rose-700/92 via-orange-600/92 to-rose-700/92 text-white"
+              }`}
+            >
+              <span className="text-xs sm:text-base font-black tracking-tight drop-shadow">
+                {waveBanner.title}
+              </span>
+              <span className="mt-0.5 text-[10.5px] sm:text-xs font-bold text-amber-100">
+                {waveBanner.subtitle}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {dangerAlert && !waveBanner && (
+          <div className="pointer-events-none absolute top-11 sm:top-14 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-rose-300/80 bg-rose-600/90 px-3 py-0.5 text-[10px] sm:text-xs font-black text-white shadow-lg animate-pulse">
+            {"⚠️ خطر نزدیک شدن دشمن به خیمه عهد!"}
           </div>
         )}
 
         {/* Compact battle progress bar tucked in bottom-right corner */}
         <div
           dir="rtl"
-          className="pointer-events-none absolute bottom-[62px] sm:bottom-[72px] right-2 z-20 flex w-[132px] sm:w-[152px] flex-col items-end"
+          className="pointer-events-none absolute bottom-[78px] sm:bottom-[94px] right-2 sm:right-3 z-20 flex w-[156px] sm:w-[205px] flex-col items-end"
         >
           {(() => {
             const isPrep = battleProgress.prepLeft > 0;
@@ -3019,6 +3358,74 @@ export default function SafiranBattleField({
             );
           })()}
         </div>
+        {/* پنل بزرگ و خوانای شارژ نور، توسل و یا صاحب‌الزمان (پایین-راست) */}
+        <div
+          dir="rtl"
+          className="pointer-events-auto absolute bottom-1.5 sm:bottom-2.5 right-1.5 sm:right-3 z-20 flex flex-col gap-1 rounded-2xl border-2 border-amber-300/75 bg-slate-950/82 p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.6)] backdrop-blur-xs"
+        >
+          <div className="flex items-center gap-1.5 px-0.5">
+            <span className="text-[9.5px] sm:text-[11px] font-black text-amber-200 whitespace-nowrap">
+              {"شارژ نور"}
+            </span>
+            <div className="relative h-2.5 sm:h-3 flex-1 min-w-[62px] sm:min-w-[90px] overflow-hidden rounded-full border border-white/25 bg-slate-800/90">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  ultimateCharge >= 100
+                    ? "bg-gradient-to-l from-amber-300 via-yellow-200 to-emerald-400 animate-pulse"
+                    : ultimateCharge >= 50
+                    ? "bg-gradient-to-l from-sky-400 to-emerald-400"
+                    : "bg-gradient-to-l from-amber-500 to-amber-300"
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, ultimateCharge))}%` }}
+              />
+              <span className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-white/80" />
+            </div>
+            <span className="text-[10.5px] sm:text-xs font-black text-white tabular-nums">
+              {PERSIAN_DIGITS(ultimateCharge)}{"٪"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <button
+              type="button"
+              disabled={ultimateCharge < 50}
+              onClick={triggerShieldRepair}
+              title="احیای جان مدافعان و خیمه (۵۰٪ شارژ)"
+              className={`flex min-w-[68px] sm:min-w-[90px] flex-col items-center justify-center rounded-xl border-2 px-2 sm:px-3 py-1 sm:py-1.5 text-center shadow-md transition ${
+                ultimateCharge >= 50
+                  ? "border-sky-200 bg-gradient-to-b from-sky-400 to-teal-600 text-white shadow-[0_0_16px_rgba(56,189,248,0.65)] active:scale-95"
+                  : "border-white/20 bg-slate-900/75 text-slate-300 opacity-75"
+              }`}
+            >
+              <span className="text-[11px] sm:text-sm font-black leading-tight whitespace-nowrap">
+                {"🕌 توسل"}
+              </span>
+              <span className="text-[9px] sm:text-[10px] font-bold opacity-90 tabular-nums">
+                {ultimateCharge >= 50 ? "آماده!" : "۵۰٪"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={ultimateCharge < 100}
+              onClick={triggerNoorUltimate}
+              title="زمین‌لرزه و بارش سنگ روی همه‌ی دشمنان (۱۰۰٪ شارژ)"
+              className={`flex min-w-[82px] sm:min-w-[112px] flex-col items-center justify-center rounded-xl border-2 px-2 sm:px-3 py-1 sm:py-1.5 text-center shadow-md transition ${
+                ultimateCharge >= 100
+                  ? "border-amber-200 bg-gradient-to-b from-amber-300 via-amber-400 to-emerald-600 text-slate-950 shadow-[0_0_20px_rgba(251,191,36,0.85)] animate-pulse active:scale-95"
+                  : "border-white/20 bg-slate-900/75 text-slate-200 opacity-80"
+              }`}
+            >
+              <span className="text-[11px] sm:text-sm font-black leading-tight whitespace-nowrap">
+                {ultimateCharge >= 100 ? "☄️ لرزه و سنگ!" : "☄️ سنگ‌باران"}
+              </span>
+              <span className="text-[9px] sm:text-[10px] font-bold opacity-90 tabular-nums">
+                {ultimateCharge >= 100 ? "بزن روش!" : "۱۰۰٪"}
+              </span>
+            </button>
+          </div>
+        </div>
+
         {upgradeHint && (
           <div
             dir="rtl"

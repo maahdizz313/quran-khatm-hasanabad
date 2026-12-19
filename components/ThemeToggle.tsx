@@ -16,6 +16,9 @@ function applyNooraThemeDom(mode: NooraThemeMode) {
   if (metaTheme) {
     metaTheme.setAttribute("content", mode === "light" ? "#EEF3F8" : "#06131E");
   }
+  if (typeof window !== "undefined") {
+    syncNativeTopInset(window.location.pathname || "", mode);
+  }
 }
 
 function persistAndNotifyTheme(mode: NooraThemeMode) {
@@ -34,6 +37,21 @@ export function applyNooraTheme(mode: NooraThemeMode, broadcast = true) {
   }
 }
 
+function syncNativeTopInset(path: string, mode: NooraThemeMode) {
+  if (typeof window === "undefined") return;
+  const nativeApi = (window as unknown as {
+    NooraNative?: { setTopInsetMode?: (fullscreen: boolean, bgColorHex: string) => void };
+  }).NooraNative;
+  if (!nativeApi) return;
+  document.documentElement.setAttribute("data-native-app", "true");
+  document.documentElement.style.setProperty("--noora-native-top", "0px");
+  const clean = (path || "").replace(/\/+$/, "");
+  const isSafiran = clean === "/safiran" || clean.startsWith("/safiran/");
+  const isShohada = clean === "/shohada" || clean.startsWith("/shohada/");
+  const bg = isShohada ? "#61523b" : mode === "light" ? "#E6EEF6" : "#06131E";
+  nativeApi.setTopInsetMode?.(isSafiran, bg);
+}
+
 export default function ThemeToggle() {
   const pathname = usePathname();
   const [mode, setMode] = useState<NooraThemeMode>("dark");
@@ -48,12 +66,9 @@ export default function ThemeToggle() {
       const initial: NooraThemeMode = saved === "light" ? "light" : "dark";
       setMode(initial);
       applyNooraThemeDom(initial);
-      const nativeApi = (window as unknown as {
-        NooraNative?: { getSafeTopInsetDp?: () => number };
-      }).NooraNative;
-      const topDp = Number(nativeApi?.getSafeTopInsetDp?.() || 0);
-      if (topDp > 0) {
-        document.documentElement.style.setProperty("--noora-native-top", `${topDp}px`);
+      if ((window as unknown as { NooraNative?: unknown }).NooraNative) {
+        document.documentElement.setAttribute("data-native-app", "true");
+        document.documentElement.style.setProperty("--noora-native-top", "0px");
       }
     } catch {}
 
@@ -76,7 +91,10 @@ export default function ThemeToggle() {
     } else {
       delete document.documentElement.dataset.routeSafiran;
     }
-  }, [pathname]);
+    const activeMode: NooraThemeMode =
+      document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    syncNativeTopInset(clean, activeMode);
+  }, [pathname, mode]);
 
   // نمایش دکمه تغییر پوسته فقط در صفحه اصلی
   const cleanPath = (pathname || "").replace(/\/+$/, "");

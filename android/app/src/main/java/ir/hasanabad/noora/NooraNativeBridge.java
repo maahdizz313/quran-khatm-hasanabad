@@ -121,15 +121,14 @@ public class NooraNativeBridge {
 
     @JavascriptInterface
     public int getSafeTopInsetDp() {
-        int dp = MainActivity.cachedSafeTopDp;
-        if (dp > 0) return dp;
-        int resId = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        if (resId > 0) {
-            int topPx = context.getResources().getDimensionPixelSize(resId);
-            float density = context.getResources().getDisplayMetrics().density;
-            if (density <= 0f) density = 1f;
-            dp = (int) Math.ceil(topPx / density);
+        return 0;
+    }
+
+    @JavascriptInterface
+    public void setTopInsetMode(final boolean fullscreen, final String bgColorHex) {
+        if (context instanceof MainActivity) {
+            final MainActivity act = (MainActivity) context;
+            act.runOnUiThread(() -> act.updateTopInsetMode(fullscreen, bgColorHex));
         }
-        return Math.max(0, Math.min(dp, 80));
     }
 }

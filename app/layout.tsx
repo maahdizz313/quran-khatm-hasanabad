@@ -108,7 +108,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}var p=location.pathname||'';while(p.length>1&&p.charAt(p.length-1)==='/'){p=p.slice(0,-1);}if(p==='/safiran'||p.indexOf('/safiran/')===0){document.documentElement.setAttribute('data-route-safiran','true');}if(p==='/shohada'||p.indexOf('/shohada/')===0){document.documentElement.setAttribute('data-route-shohada','true');}if(window.NooraNative&&typeof window.NooraNative.getSafeTopInsetDp==='function'){var d=Number(window.NooraNative.getSafeTopInsetDp())||0;if(d>0){document.documentElement.style.setProperty('--noora-native-top',d+'px');}}}catch(e){}",
+              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}var p=location.pathname||'';while(p.length>1&&p.charAt(p.length-1)==='/'){p=p.slice(0,-1);}var isSaf=p==='/safiran'||p.indexOf('/safiran/')===0;var isSho=p==='/shohada'||p.indexOf('/shohada/')===0;if(isSaf){document.documentElement.setAttribute('data-route-safiran','true');}if(isSho){document.documentElement.setAttribute('data-route-shohada','true');}var th=null;try{th=localStorage.getItem('noora_app_theme_mode');}catch(err){}var bg=isSho?'#61523b':(th==='light'?'#E6EEF6':'#06131E');if(window.NooraNative){document.documentElement.setAttribute('data-native-app','true');document.documentElement.style.setProperty('--noora-native-top','0px');if(typeof window.NooraNative.setTopInsetMode==='function'){window.NooraNative.setTopInsetMode(isSaf,bg);}}}catch(e){}",
           }}
         />
       </head>

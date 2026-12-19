@@ -1,7 +1,6 @@
 "use client";
 
 import { useBackHandler } from "@/lib/back-navigation";
-
 import AudioSettingsControl from "@/components/safiran/AudioSettingsControl";
 import { safiranAudio, setSafiranSfxMuted } from "@/lib/safiran-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +10,7 @@ import { safiranMusic } from "@/lib/safiran/safiranMusic";
 import SafiranBattleField from "@/components/safiran/SafiranBattleField";
 import SafiranCharacterShowcase from "@/components/safiran/SafiranCharacterShowcase";
 import { DefenderSvg } from "@/components/safiran/SafiranArt";
-import SageGuideOverlay, { SageAvatarSvg } from "@/components/safiran/SageGuideOverlay";
+import SageGuideOverlay, { DialogueStageCard, SageAvatarSvg } from "@/components/safiran/SageGuideOverlay";
 import {
   UTOPIA_BUILDINGS,
   MORAL_COUNTERS,
@@ -19,6 +18,14 @@ import {
   computeCityModifiers,
   getDeterministicDailyChallenge,
 } from "@/lib/safiran/utopiaEngine";
+import {
+  WELCOME_SCENES,
+  WELCOME_GUIDE_STEPS,
+  HUB_SECTION_DIALOGUES,
+  HUB_SECTION_GUIDES,
+  HUB_GUIDE_MENU_KEYS,
+  SAGE_SECTIONS_STORAGE_KEY,
+} from "@/lib/safiran/babaDanaGuide";
 
 type HeroKey = "torch" | "salawat" | "shield" | "lightning" | "ilm" | "taqwa" | "isar";
 type GamePhase = "welcome_steps" | "hub" | "playing" | "endless_summary" | "dossier" | "gameover";
@@ -61,6 +68,11 @@ type RemoteLeaderboardEntry = {
 };
 
 const DAILY_LIMIT_SECONDS = 30 * 60; // ۳۰ دقیقه سهمیه روزانه
+const STORY_GRACE_MAX_SECONDS = 5 * 60; // تا ۵ دقیقه فرصت اتمام مرحله داستانی فعلی
+const ENDLESS_GRACE_MAX_SECONDS = 2 * 60; // تا ۲ دقیقه فرصت اتمام در چالش امروز / بی‌پایان
+
+const TEST_MODE_STORAGE_KEY = "noora_safiran_test_mode_v1";
+const DEFAULT_TEST_MODE = true; // قبل از انتشار نهایی عمومی، این مقدار را روی false بگذارید
 
 const ALL_HERO_CARDS: Array<{
   key: HeroKey;
@@ -110,30 +122,9 @@ function getTodayDateKey(): string {
   }
 }
 
-const ONBOARDING_STEPS = [
-  {
-    step: 1,
-    title: "سهمیه روزانه ۳۰ دقیقه است!",
-    text: "برای اینکه به درس، قرآن و کارهای روزانه‌ات هم برسی، هر روز فقط ۳۰ دقیقه می‌تونی بازی کنی و پیشرفتت خودکار ذخیره می‌شه.",
-  },
-  {
-    step: 2,
-    title: "مراقب خیمه عهد باش!",
-    text: "غفلت و وسوسه از چپ میان؛ نذار به خیمه عهدت با امام زمان (عج) برسن.",
-  },
-  {
-    step: 3,
-    title: "نورهای زرد رو بگیر",
-    text: "روی گوی‌های زرد آسمونی بزن تا انرژی بگیری.",
-  },
-  {
-    step: 4,
-    title: "قهرمان بکار و قوی‌ترش کن",
-    text: "قهرمان رو توی خونه سبز بکار؛ دوباره روش بزنی قوی‌تر می‌شه!",
-  },
-];
+const ONBOARDING_STEPS = WELCOME_GUIDE_STEPS;
 
-const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v2";
+const SAGE_GUIDED_KEY = "noora_safiran_sage_guided_v4";
 const PLAYER_STORAGE_KEY = "noora_safiran_account_v2";
 const GUEST_MODE_KEY = "noora_safiran_guest_mode_v1";
 const GUEST_KEYS = {
@@ -209,11 +200,23 @@ export default function SafiranPage() {
   const unsyncedPlaySecondsRef = useRef<number>(0);
   const dailyUsedRef = useRef<number>(0);
   const dailyDateRef = useRef<string>("");
+  const [inOvertimeGrace, setInOvertimeGrace] = useState<boolean>(false);
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState<number>(0);
+  const overtimeActiveRef = useRef<boolean>(false);
+  const overtimeElapsedRef = useRef<number>(0);
+  const overtimeDateRef = useRef<string>("");
+  const quotaReachedDuringRunRef = useRef<boolean>(false);
+  const isEndlessRunRef = useRef<boolean>(false);
   const stateHydratedRef = useRef<boolean>(false);
 
   const [phase, setPhase] = useState<GamePhase>("hub");
   const [welcomeIdx, setWelcomeIdx] = useState<number>(0);
   const [hubSageMinimized, setHubSageMinimized] = useState<boolean>(true);
+  const [hubSageTopicKey, setHubSageTopicKey] = useState<string | null>(null);
+  const [hubSageShowMenu, setHubSageShowMenu] = useState<boolean>(false);
+  const [seenSageSections, setSeenSageSections] = useState<Record<string, boolean>>({});
+  const [sageSectionsLoaded, setSageSectionsLoaded] = useState<boolean>(false);
+  const hasAutoShownHubIntroRef = useRef<boolean>(false);
   const [isNewUserSession, setIsNewUserSession] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<HubTab>("story");
@@ -227,6 +230,7 @@ export default function SafiranPage() {
 
   useBackHandler(showShowcaseModal, () => setShowShowcaseModal(false), 30);
   useBackHandler(showDeckPicker, () => setShowDeckPicker(false), 25);
+  useBackHandler(!hubSageMinimized && phase !== "playing" && phase !== "welcome_steps", () => { setHubSageShowMenu(false); setHubSageTopicKey(null); setHubSageMinimized(true); }, 22);
   useBackHandler(phase !== "hub" && phase !== "playing", () => setPhase("hub"), 10);
 
   const [utopiaGems, setUtopiaGems] = useState<number>(0);
@@ -279,13 +283,52 @@ export default function SafiranPage() {
   const [copiedShare, setCopiedShare] = useState(false);
 
 
+  const [testMode, setTestMode] = useState<boolean>(DEFAULT_TEST_MODE);
+  const testModeRef = useRef<boolean>(DEFAULT_TEST_MODE);
+  useEffect(() => {
+    testModeRef.current = testMode;
+  }, [testMode]);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(TEST_MODE_STORAGE_KEY);
+      if (saved === "1") setTestMode(true);
+      else if (saved === "0") setTestMode(false);
+    } catch {}
+  }, []);
+  const toggleTestMode = useCallback((nextMode: boolean) => {
+    setTestMode(nextMode);
+    testModeRef.current = nextMode;
+    try {
+      window.localStorage.setItem(TEST_MODE_STORAGE_KEY, nextMode ? "1" : "0");
+    } catch {}
+    if (nextMode) setQuotaEndedAlert(false);
+  }, []);
+
   const remainingSeconds = useMemo(() => {
     const effectiveUsed =
       todayDateKey && dailyUsageDate === todayDateKey ? dailyUsedSeconds : 0;
     return Math.max(0, DAILY_LIMIT_SECONDS - effectiveUsed);
   }, [dailyUsedSeconds, dailyUsageDate, todayDateKey]);
 
-  const isDailyLimitReached = remainingSeconds <= 0;
+  const isDailyLimitReached = testMode ? false : remainingSeconds <= 0;
+
+  const formatGraceClock = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    const mm = Math.floor(s / 60);
+    const ss = String(s % 60).padStart(2, "0");
+    return `${mm}:${ss}`.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  };
+
+  useEffect(() => {
+    isEndlessRunRef.current = gameMode !== "story";
+  }, [gameMode]);
+
+  useEffect(() => {
+    if (phase === "hub" && quotaReachedDuringRunRef.current) {
+      quotaReachedDuringRunRef.current = false;
+      setQuotaEndedAlert(true);
+    }
+  }, [phase]);
 
   const playTone = useCallback(
     (type: "place" | "upgrade" | "zap" | "boom" | "noorWave" | "win" | "lose") => {
@@ -596,7 +639,7 @@ export default function SafiranPage() {
 
   // شمارش زمان بازی بدون رندر مجدد صفحه در حین نبرد (به‌روزرسانی تایمر هنگام خروج از نبرد)
   useEffect(() => {
-    if (phase !== "playing" || (!registeredPlayer && !isGuestMode)) return;
+    if (phase !== "playing" || testMode || (!registeredPlayer && !isGuestMode)) return;
 
     const timer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") {
@@ -611,6 +654,35 @@ export default function SafiranPage() {
       }
 
       unsyncedPlaySecondsRef.current += 1;
+      if (overtimeActiveRef.current) {
+        if (overtimeDateRef.current !== today) {
+          // شروع روز جدید (عبور از نیمه‌شب)
+          overtimeActiveRef.current = false;
+          overtimeElapsedRef.current = 0;
+          overtimeDateRef.current = "";
+          quotaReachedDuringRunRef.current = false;
+          setInOvertimeGrace(false);
+          setGraceSecondsLeft(0);
+        } else {
+          unsyncedPlaySecondsRef.current = 0;
+          overtimeElapsedRef.current += 1;
+          const graceLimit = isEndlessRunRef.current ? ENDLESS_GRACE_MAX_SECONDS : STORY_GRACE_MAX_SECONDS;
+          const left = Math.max(0, graceLimit - overtimeElapsedRef.current);
+          setGraceSecondsLeft(left);
+          if (left <= 0) {
+            overtimeActiveRef.current = false;
+            overtimeElapsedRef.current = 0;
+            overtimeDateRef.current = "";
+            quotaReachedDuringRunRef.current = false;
+            setInOvertimeGrace(false);
+            setGraceSecondsLeft(0);
+            setQuotaEndedAlert(true);
+            setPhase("hub");
+          }
+          return;
+        }
+      }
+
       const totalUsedToday = dailyUsedRef.current + unsyncedPlaySecondsRef.current;
 
       try {
@@ -626,8 +698,14 @@ export default function SafiranPage() {
         setDailyUsageDate(today);
         setDailyUsedSeconds(DAILY_LIMIT_SECONDS);
         void syncWithServer(toFlush);
-        setQuotaEndedAlert(true);
-        setPhase("hub");
+        // قفل نرم: قطع نکردن ناگهانی وسط مرحله، فقط فرصت اتمام همین نبرد
+        overtimeActiveRef.current = true;
+        overtimeElapsedRef.current = 0;
+        overtimeDateRef.current = today;
+        quotaReachedDuringRunRef.current = true;
+        const graceLimit = isEndlessRunRef.current ? ENDLESS_GRACE_MAX_SECONDS : STORY_GRACE_MAX_SECONDS;
+        setInOvertimeGrace(true);
+        setGraceSecondsLeft(graceLimit);
         return;
       }
 
@@ -641,6 +719,11 @@ export default function SafiranPage() {
 
     return () => {
       window.clearInterval(timer);
+      overtimeActiveRef.current = false;
+      overtimeElapsedRef.current = 0;
+      overtimeDateRef.current = "";
+      setInOvertimeGrace(false);
+      setGraceSecondsLeft(0);
       if (unsyncedPlaySecondsRef.current > 0) {
         const toFlush = unsyncedPlaySecondsRef.current;
         unsyncedPlaySecondsRef.current = 0;
@@ -650,7 +733,7 @@ export default function SafiranPage() {
         void syncWithServer(toFlush);
       }
     };
-  }, [phase, registeredPlayer, isGuestMode, syncWithServer]);
+  }, [phase, testMode, registeredPlayer, isGuestMode, syncWithServer]);
 
   const handleBattleLose = useCallback(() => setPhase("gameover"), []);
   const handleBattleExit = useCallback(() => setPhase("hub"), []);
@@ -806,12 +889,78 @@ export default function SafiranPage() {
     }
   }, [appCheckStatus, registeredPlayer, isGuestMode, activeTab, leaderboardPeriod, fetchLeaderboard]);
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SAGE_SECTIONS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setSeenSageSections(parsed);
+        }
+      }
+    } catch {}
+    setSageSectionsLoaded(true);
+  }, []);
+
+  const markSageSectionSeen = useCallback((sectionKey: string) => {
+    setSeenSageSections((prev) => {
+      if (prev[sectionKey]) return prev;
+      const next = { ...prev, [sectionKey]: true };
+      try {
+        window.localStorage.setItem(SAGE_SECTIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const currentSageSectionKey =
+    phase === "dossier"
+      ? "phase_dossier"
+      : phase === "gameover"
+      ? "phase_gameover"
+      : phase === "endless_summary"
+      ? "phase_endless_summary"
+      : showDeckPicker
+      ? "deck_picker"
+      : activeTab === "utopia"
+      ? "tab_utopia"
+      : activeTab === "counters"
+      ? "tab_counters"
+      : activeTab === "leaderboard"
+      ? "tab_leaderboard"
+      : hasAutoShownHubIntroRef.current && seenSageSections["hub_intro"]
+      ? "tab_story"
+      : "hub_intro";
+
+  useEffect(() => {
+    if (appCheckStatus !== "installed" || (!registeredPlayer && !isGuestMode)) return;
+    if (!sageSectionsLoaded || phase === "playing" || phase === "welcome_steps") return;
+
+    const autoKey = currentSageSectionKey;
+    if (!seenSageSections[autoKey] && HUB_SECTION_GUIDES[autoKey]) {
+      if (autoKey === "hub_intro") hasAutoShownHubIntroRef.current = true;
+      setHubSageTopicKey(autoKey);
+      setHubSageShowMenu(false);
+      setHubSageMinimized(false);
+    }
+  }, [
+    appCheckStatus,
+    registeredPlayer,
+    isGuestMode,
+    sageSectionsLoaded,
+    phase,
+    currentSageSectionKey,
+    seenSageSections,
+  ]);
+
   const markBabaDanaGuided = useCallback(() => {
     setIsNewUserSession(false);
-    setHubSageMinimized(true);
+    setHubSageShowMenu(false);
     try {
       window.localStorage.setItem(SAGE_GUIDED_KEY, "1");
     } catch {}
+    setHubSageTopicKey("hub_intro");
+    setHubSageMinimized(false);
   }, []);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -1105,7 +1254,7 @@ export default function SafiranPage() {
       setQuotaEndedAlert(true);
       return;
     }
-    if (selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
+    if (!testMode && selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
       setShowDeckPicker(true);
       return;
     }
@@ -1176,11 +1325,24 @@ export default function SafiranPage() {
 
   const unlockedHeroKeys = useMemo(
     () =>
-      ALL_HERO_CARDS.filter((h) => h.unlockMission <= maxUnlockedStageId).map(
-        (h) => h.key
-      ),
-    [maxUnlockedStageId]
+      testMode
+        ? ALL_HERO_CARDS.map((h) => h.key)
+        : ALL_HERO_CARDS.filter((h) => h.unlockMission <= maxUnlockedStageId).map(
+            (h) => h.key
+          ),
+    [testMode, maxUnlockedStageId]
   );
+
+  // هنگام برگشت از حالت تست به حالت معمولی، فقط نیروهای آزادشده در ترکیب باقی می‌مانند
+  useEffect(() => {
+    if (testMode || !stateHydratedRef.current) return;
+    setSelectedDeck((prev) => {
+      const valid = prev.filter((k) => unlockedHeroKeys.includes(k));
+      if (valid.length === prev.length && valid.length > 0) return prev;
+      const fallback = valid.length > 0 ? valid.slice(0, 4) : unlockedHeroKeys.slice(0, 4);
+      return fallback.length > 0 ? fallback : ["torch"];
+    });
+  }, [testMode, unlockedHeroKeys]);
 
   useEffect(() => {
     setSelectedDeck((prev) => {
@@ -1222,13 +1384,13 @@ export default function SafiranPage() {
   );
 
   const startStoryMission = (mission: MissionConfig) => {
-    const isUnlocked = mission.id === 1 || completedIds.includes(mission.id - 1);
+    const isUnlocked = testMode || mission.id === 1 || completedIds.includes(mission.id - 1);
     if (!isUnlocked) return;
     if (isDailyLimitReached) {
       setQuotaEndedAlert(true);
       return;
     }
-    if (selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
+    if (!testMode && selectedDeck.length < Math.min(4, unlockedHeroKeys.length)) {
       setShowDeckPicker(true);
       return;
     }
@@ -1557,13 +1719,15 @@ export default function SafiranPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setWelcomeIdx(0);
-                  setPhase("welcome_steps");
+                  setHubSageTopicKey(currentSageSectionKey);
+                  setHubSageShowMenu(true);
+                  setHubSageMinimized(false);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-900"
-                title="آموزش"
+                className="inline-flex h-8 items-center gap-1 rounded-xl border border-amber-300 bg-amber-100 px-2 text-[11px] font-black text-amber-950 shadow-2xs active:scale-95"
+                title="راهنمای بابا دانا"
               >
-                {"؟"}
+                <span>{"👴"}</span>
+                <span>{"راهنما"}</span>
               </button>
 
               <button
@@ -1580,81 +1744,124 @@ export default function SafiranPage() {
 
           {/* خوش‌آمدگویی و توضیح قانون ۳۰ دقیقه‌ای بابا دانا (یک‌باره) */}
           {phase === "welcome_steps" && (
-            <div className="rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-xl space-y-4">
-              <div className="flex items-center justify-center gap-1.5">
-                {ONBOARDING_STEPS.map((st, idx) => (
-                  <span
-                    key={st.step}
-                    className={`h-2 rounded-full transition-all ${
-                      idx === welcomeIdx ? "w-7 bg-amber-400" : "w-2 bg-slate-200"
-                    }`}
-                  />
-                ))}
-              </div>
-
-              <div className="mx-auto flex flex-col items-center gap-1">
-                <SageAvatarSvg talking={true} size={115} />
-                <span className="rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-black text-amber-900">
-                  {"بابا دانا"}
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                <h2 className="text-lg font-black text-slate-900">
-                  {ONBOARDING_STEPS[welcomeIdx].title}
-                </h2>
-                <p className="text-xs font-bold leading-6 text-slate-600">
-                  {ONBOARDING_STEPS[welcomeIdx].text}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
+            <div className="space-y-2.5">
+              <DialogueStageCard
+                inlineMode
+                sceneKey={`welcome_${welcomeIdx}`}
+                badge={WELCOME_SCENES[welcomeIdx].badge}
+                title={`${WELCOME_SCENES[welcomeIdx].icon} ${WELCOME_SCENES[welcomeIdx].title}`}
+                tip={WELCOME_SCENES[welcomeIdx].tip}
+                message=""
+                dialogueLines={WELCOME_SCENES[welcomeIdx].lines}
+                topSlot={
+                  <div className="flex items-center justify-center gap-1.5 pb-1">
+                    {WELCOME_SCENES.map((sc, idx) => (
+                      <span
+                        key={sc.id}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === welcomeIdx
+                            ? "w-7 bg-amber-500"
+                            : idx < welcomeIdx
+                            ? "w-2 bg-emerald-500"
+                            : "w-2 bg-slate-200"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                }
+                secondaryLabel={welcomeIdx > 0 ? "► پرده قبل" : "رد کردن"}
+                onSecondary={() => {
+                  if (welcomeIdx > 0) {
+                    playTone("place");
+                    setWelcomeIdx((i) => Math.max(0, i - 1));
+                  } else {
                     markBabaDanaGuided();
                     setPhase("hub");
-                  }}
-                  className="rounded-2xl bg-slate-100 px-4 py-3 text-xs font-bold text-slate-500"
-                >
-                  {"رد کردن"}
-                </button>
-
-                {welcomeIdx < ONBOARDING_STEPS.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTone("place");
-                      setWelcomeIdx((i) => i + 1);
-                    }}
-                    className="flex-1 rounded-2xl bg-amber-400 py-3 text-sm font-black text-slate-950 shadow"
-                  >
-                    {"بعدی ◄"}
-                  </button>
-                ) : (
+                  }
+                }}
+                actionLabel={
+                  welcomeIdx < WELCOME_SCENES.length - 1
+                    ? "پرده بعد ◄"
+                    : "بزن بریم قرارگاه! ◄"
+                }
+                onAction={() => {
+                  if (welcomeIdx < WELCOME_SCENES.length - 1) {
+                    playTone("place");
+                    setWelcomeIdx((i) => i + 1);
+                  } else {
+                    markBabaDanaGuided();
+                    setPhase("hub");
+                  }
+                }}
+              />
+              {welcomeIdx > 0 && welcomeIdx < WELCOME_SCENES.length - 1 && (
+                <div className="text-center">
                   <button
                     type="button"
                     onClick={() => {
                       markBabaDanaGuided();
                       setPhase("hub");
                     }}
-                    className="flex-1 rounded-2xl bg-emerald-500 py-3 text-sm font-black text-white shadow-lg"
+                    className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-slate-600 shadow-2xs"
                   >
-                    {"ورود به قرارگاه ◄"}
+                    {"بقیه‌شو بعداً ببینم، ورود به قرارگاه"}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
           {phase === "hub" && (
             <div className="space-y-3">
+              {/* سوییچ حالت تست (باز بودن تمام مراحل و نیروها بدون محدودیت زمان) و حالت معمولی */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 px-3 py-2 shadow-sm ${
+                  testMode
+                    ? "border-violet-300 bg-violet-50 text-violet-950"
+                    : "border-emerald-300 bg-emerald-50 text-emerald-950"
+                }`}
+              >
+                <div className="min-w-0">
+                  <span className="block text-[11px] font-black">
+                    {testMode ? "🧪 حالت تست فعال است" : "🎮 حالت معمولی فعال است"}
+                  </span>
+                  <span className="block text-[9.5px] font-bold opacity-80">
+                    {testMode
+                      ? "تمام ۱۶ مرحله و ۷ نیرو باز است • بدون محدودیت زمان روزانه"
+                      : "قفل ترتیبی مراحل، نیروها و سهمیه ۳۰ دقیقه‌ای فعال است"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 rounded-xl bg-white/90 p-0.5 border border-black/10 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleTestMode(true)}
+                    className={`rounded-lg px-2.5 py-1 text-[10.5px] font-black transition ${
+                      testMode
+                        ? "bg-violet-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {"🧪 تست"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleTestMode(false)}
+                    className={`rounded-lg px-2.5 py-1 text-[10.5px] font-black transition ${
+                      !testMode
+                        ? "bg-emerald-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {"🎮 معمولی"}
+                  </button>
+                </div>
+              </div>
               {/* اعلان اتمام سهمیه ۳۰ دقیقه‌ای امروز */}
               {quotaEndedAlert && (
                 <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-3.5 text-right shadow-sm space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-rose-900">
-                      ⏳ سهمیه ۳۰ دقیقه‌ای بازی امروز به پایان رسید!
+                      ⏳ آفرین قهرمان! زمان امروزت کامل شد و همه‌چیزت ذخیره است
                     </span>
                     <button
                       type="button"
@@ -1876,7 +2083,7 @@ export default function SafiranPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      disabled={selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
+                      disabled={!testMode && selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
                       onClick={() => startStoryMission(nextUnlockedMission)}
                       className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 py-3.5 px-2 text-slate-950 shadow-lg transition active:scale-95"
                     >
@@ -1888,7 +2095,7 @@ export default function SafiranPage() {
 
                     <button
                       type="button"
-                      disabled={selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
+                      disabled={!testMode && selectedDeck.length < Math.min(4, unlockedHeroKeys.length)}
                       onClick={() => startEndlessBattle("daily")}
                       className="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 py-3.5 px-2 text-white shadow-lg transition active:scale-95"
                     >
@@ -2255,7 +2462,7 @@ export default function SafiranPage() {
                   <div className="space-y-1.5">
                     {visibleMissions.map((m) => {
                       const isDone = completedIds.includes(m.id);
-                      const isUnlocked = m.id === 1 || completedIds.includes(m.id - 1);
+                      const isUnlocked = testMode || m.id === 1 || completedIds.includes(m.id - 1);
                       const unlockedDefenderCard = ALL_HERO_CARDS.find((h) => h.unlockMission === m.id);
                       const unlockedEnemyName = STAGE_ENEMY_UNLOCKS[m.id];
 
@@ -2341,30 +2548,6 @@ export default function SafiranPage() {
                 </div>
               )}
 
-              {/* دکمه جمع‌وجور بابا دانا در لابی */}
-              <SageGuideOverlay
-                compact
-                minimized={hubSageMinimized}
-                onRestore={() => setHubSageMinimized(false)}
-                onDismiss={() => setHubSageMinimized(true)}
-                badge="بابا دانا"
-                message={
-                  isDailyLimitReached
-                    ? "سهمیه ۳۰ دقیقه‌ای امروزت تموم شده! فردا با انرژی تازه برگرد."
-                    : utopiaGems >= 30
-                    ? "توشه تلاوت داری! از تب «شهر» سنگرهای ایمانت رو قوی‌تر کن."
-                    : "روزانه ۳۰ دقیقه فرصت داری؛ ۴ باور قرآنی رو بچین و بازی رو شروع کن!"
-                }
-                actionLabel={utopiaGems >= 30 ? "تقویت شهر ◄" : `شروع مرحله ${PERSIAN_DIGITS(nextUnlockedMission.id)} ◄`}
-                onAction={() => {
-                  if (utopiaGems >= 30) {
-                    setActiveTab("utopia");
-                    setHubSageMinimized(true);
-                  } else {
-                    startStoryMission(nextUnlockedMission);
-                  }
-                }}
-              />
             </div>
           )}
 
@@ -2538,6 +2721,104 @@ export default function SafiranPage() {
               </div>
             </div>
           )}
+          {/* راهنمای دیالوگ‌محور و تایپی مهدیار و بابا دانا در کل قرارگاه و پایان‌ها */}
+          {phase !== "welcome_steps" && (() => {
+            const activeGuideKey = hubSageTopicKey || currentSageSectionKey;
+            const guide = HUB_SECTION_DIALOGUES[activeGuideKey] || HUB_SECTION_DIALOGUES.hub_intro;
+            const closeAndMark = () => {
+              markSageSectionSeen(activeGuideKey);
+              setHubSageShowMenu(false);
+              setHubSageTopicKey(null);
+              setHubSageMinimized(true);
+            };
+            const showTipAction =
+              activeGuideKey === "hub_intro" && !isDailyLimitReached
+                ? {
+                    label: utopiaGems >= 30 ? "بریم تب شهر ◄" : `شروع مرحله ${PERSIAN_DIGITS(nextUnlockedMission.id)} ◄`,
+                    run: () => {
+                      closeAndMark();
+                      if (utopiaGems >= 30) {
+                        setActiveTab("utopia");
+                      } else {
+                        startStoryMission(nextUnlockedMission);
+                      }
+                    },
+                  }
+                : null;
+
+            return (
+              <SageGuideOverlay
+                compact
+                backdrop={!hubSageMinimized}
+                minimized={hubSageMinimized}
+                minimizedLabel="بابا دانا"
+                sceneKey={hubSageShowMenu ? "hub_menu" : `hub_${activeGuideKey}`}
+                dialogueLines={hubSageShowMenu ? undefined : guide.lines}
+                speaker="baba"
+                mood="welcome"
+                onRestore={() => {
+                  setHubSageTopicKey(currentSageSectionKey);
+                  setHubSageShowMenu(false);
+                  setHubSageMinimized(false);
+                }}
+                onDismiss={closeAndMark}
+                badge={hubSageShowMenu ? "فهرست گفت‌وگوها" : guide.badge}
+                title={hubSageShowMenu ? "📚 کدوم بخش یادت رفت؟" : `${guide.icon} ${guide.title}`}
+                message={
+                  hubSageShowMenu
+                    ? "هر بخشی که می‌خوای رو بزن تا مهدیار و من دوباره خیلی ساده برات توضیح بدیم!"
+                    : guide.text
+                }
+                tip={hubSageShowMenu ? undefined : guide.tip}
+                actionLabel={hubSageShowMenu ? "بستن ◄" : showTipAction ? showTipAction.label : "فهمیدم! ◄"}
+                onAction={hubSageShowMenu ? closeAndMark : showTipAction ? showTipAction.run : closeAndMark}
+                secondaryLabel={hubSageShowMenu ? "► برگشت" : "📚 همه آموزش‌ها"}
+                onSecondary={() => setHubSageShowMenu((v) => !v)}
+                extraContent={
+                  hubSageShowMenu ? (
+                    <div className="space-y-1.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-2">
+                      <div className="grid grid-cols-2 gap-1">
+                        {HUB_GUIDE_MENU_KEYS.map((mk) => {
+                          const item = HUB_SECTION_DIALOGUES[mk];
+                          if (!item) return null;
+                          const selected = activeGuideKey === mk;
+                          return (
+                            <button
+                              key={mk}
+                              type="button"
+                              onClick={() => {
+                                setHubSageTopicKey(mk);
+                                setHubSageShowMenu(false);
+                              }}
+                              className={`rounded-xl border px-2 py-1.5 text-right text-[10px] font-black transition ${
+                                selected
+                                  ? "border-emerald-500 bg-emerald-100 text-emerald-950"
+                                  : "border-white bg-white text-slate-700 hover:bg-amber-100"
+                              }`}
+                            >
+                              {item.icon} {item.menuLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHubSageShowMenu(false);
+                          setHubSageMinimized(true);
+                          setWelcomeIdx(0);
+                          setPhase("welcome_steps");
+                        }}
+                        className="w-full rounded-xl bg-amber-400 py-1.5 text-[10.5px] font-black text-slate-950 shadow-2xs active:scale-95"
+                      >
+                        {"🎭 دیدن دوباره داستان ۴ پرده‌ای مهدیار و بابا دانا"}
+                      </button>
+                    </div>
+                  ) : null
+                }
+              />
+            );
+          })()}
         </div>
       )}
 
@@ -2559,10 +2840,26 @@ export default function SafiranPage() {
             selectedDeck={selectedDeck}
             heroLevels={heroLevels}
             onEndlessEnd={handleEndlessEnd}
+            testMode={testMode}
           />
+          {inOvertimeGrace && (
+            <div
+              dir="rtl"
+              className="pointer-events-none fixed top-12 sm:top-2.5 left-1/2 -translate-x-1/2 z-[58] flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-[#0b1326]/90 px-3 py-1 text-[10.5px] sm:text-[11px] font-black text-amber-200 shadow-lg backdrop-blur-xs whitespace-nowrap"
+            >
+              <span>{"⏳"}</span>
+              <span>
+                {gameMode === "story"
+                  ? "آخرین مرحله امروز • فرصت اتمام:"
+                  : "وقت اضافه برای اتمام موج:"}
+              </span>
+              <span className="tabular-nums text-white">{formatGraceClock(graceSecondsLeft)}</span>
+            </div>
+          )}
         </div>
       )}
       {phase !== "playing" && <AudioSettingsControl muted={muted} onToggleMute={() => setMuted((m) => !m)} />}
     </div>
   );
 }
+

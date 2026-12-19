@@ -357,45 +357,34 @@ html[data-native-app="true"] .noora-hide-in-app {
   --noora-safe-top: 0px;
 }
 
-html:not([data-route-safiran="true"]) {
-  --noora-safe-top: max(env(safe-area-inset-top, 0px), var(--noora-native-top, 0px));
-}
-
+html[data-native-app="true"],
 html[data-route-safiran="true"] {
+  --noora-native-top: 0px;
   --noora-safe-top: 0px;
 }
 
-html:not([data-route-safiran="true"]) body {
+html[data-native-app="true"] body,
+html[data-route-safiran="true"] body {
+  padding-top: 0 !important;
+}
+
+/* Native Android physically starts the WebView below the camera/status bar (except /safiran).
+   No fixed top overlay is used, so modals and settings drawers are never covered. */
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) {
+  --noora-safe-top: env(safe-area-inset-top, 0px);
+}
+
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) body {
   padding-top: var(--noora-safe-top) !important;
 }
 
-html:not([data-route-safiran="true"]) body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--noora-safe-top);
-  z-index: 45;
-  pointer-events: none;
-  background-color: #06131E;
-}
-
-html[data-theme="light"]:not([data-route-shohada="true"]):not([data-route-safiran="true"]) body::before {
-  background-color: #E6EEF6;
-}
-
-html[data-route-shohada="true"] body::before {
-  background-color: #61523b;
-}
-
-html:not([data-route-safiran="true"]) header.sticky.top-0,
-html:not([data-route-safiran="true"]) div.sticky.top-0,
-html:not([data-route-safiran="true"]) nav.sticky.top-0 {
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) header.sticky.top-0,
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) div.sticky.top-0,
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) nav.sticky.top-0 {
   top: var(--noora-safe-top) !important;
 }
 
-html:not([data-route-safiran="true"]) .sticky.top-16 {
+html:not([data-native-app="true"]):not([data-route-safiran="true"]) .sticky.top-16 {
   top: calc(var(--noora-safe-top) + 4rem) !important;
 }
 /* === NOORA SAFE TOP END === */

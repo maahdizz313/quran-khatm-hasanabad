@@ -36,7 +36,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         applyNooraSystemUi();
-        cachedSafeTopDp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : null);
+        cachedSafeTopDp = 0;
         extractNooraRoute(getIntent());
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -72,8 +72,15 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     super.onPageFinished(view, url);
+                    syncTopInsetForUrl(url);
                     pushSafeTopInsetToWebView(view);
                     navigateToPendingRoute(view);
+                }
+
+                @Override
+                public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                    super.doUpdateVisitedHistory(view, url, isReload);
+                    syncTopInsetForUrl(url);
                 }
             });
         }
@@ -147,7 +154,7 @@ public class MainActivity extends BridgeActivity {
             getWindow().setAttributes(lp);
         }
 
-        getWindow().getDecorView().setBackgroundColor(0xFF06131E);
+        getWindow().getDecorView().setBackgroundColor(topInsetBgColor);
         if (Build.VERSION.SDK_INT < 35) {
             getWindow().setStatusBarColor(Color.TRANSPARENT);
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -178,9 +185,25 @@ public class MainActivity extends BridgeActivity {
     }
 
     public static volatile int cachedSafeTopDp = 0;
+    private boolean topInsetFullscreen = false;
+    private int topInsetBgColor = 0xFF06131E;
+    private int cachedImeBottomPx = 0;
 
-    private int computeSafeTopInsetDp(View targetView) {
+    private int computeSafeTopInsetPx(View targetView, WindowInsetsCompat explicitInsets) {
         int topPx = 0;
+        if (explicitInsets != null) {
+            topPx = Math.max(
+                topPx,
+                explicitInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top
+            );
+            topPx = Math.max(
+                topPx,
+                explicitInsets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            );
+            if (explicitInsets.getDisplayCutout() != null) {
+                topPx = Math.max(topPx, explicitInsets.getDisplayCutout().getSafeInsetTop());
+            }
+        }
         if (targetView != null) {
             WindowInsetsCompat rootInsets = ViewCompat.getRootWindowInsets(targetView);
             if (rootInsets != null) {
@@ -203,16 +226,89 @@ public class MainActivity extends BridgeActivity {
         }
         float density = getResources().getDisplayMetrics().density;
         if (density <= 0f) density = 1f;
-        int dp = (int) Math.ceil(topPx / density);
-        return Math.max(0, Math.min(dp, 80));
+        int maxPx = Math.round(80f * density);
+        return Math.max(0, Math.min(topPx, maxPx));
     }
 
     private void pushSafeTopInsetToWebView(WebView webView) {
         if (webView == null) return;
-        int dp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : webView);
-        cachedSafeTopDp = dp;
-        final String js = "try{document.documentElement.style.setProperty('--noora-native-top','" + dp + "px');}catch(e){}";
+        cachedSafeTopDp = 0;
+        final String js = "try{document.documentElement.setAttribute('data-native-app','true');document.documentElement.style.setProperty('--noora-native-top','0px');}catch(e){}";
         webView.post(() -> webView.evaluateJavascript(js, null));
+    }
+
+    public void updateTopInsetMode(boolean fullscreen, String bgColorHex) {
+        this.topInsetFullscreen = fullscreen;
+        if (bgColorHex != null && bgColorHex.matches("^#[0-9a-fA-F]{6}$")) {
+            try {
+                this.topInsetBgColor = Color.parseColor(bgColorHex);
+            } catch (IllegalArgumentException ignored) {}
+        }
+        applyTopInsetLayout();
+    }
+
+    private void syncTopInsetForUrl(String url) {
+        if (url == null) return;
+        try {
+            String path = Uri.parse(url).getPath();
+            if (path == null) path = "";
+            while (path.length() > 1 && path.endsWith("/")) {
+                path = path.substring(0, path.length() - 1);
+            }
+            boolean isSafiran = "/safiran".equals(path) || path.startsWith("/safiran/");
+            boolean isShohada = "/shohada".equals(path) || path.startsWith("/shohada/");
+            boolean changed = false;
+            if (isSafiran != this.topInsetFullscreen) {
+                this.topInsetFullscreen = isSafiran;
+                changed = true;
+            }
+            if (isShohada && this.topInsetBgColor != 0xFF61523B) {
+                this.topInsetBgColor = 0xFF61523B;
+                changed = true;
+            } else if (!isShohada && !isSafiran && this.topInsetBgColor == 0xFF61523B) {
+                this.topInsetBgColor = 0xFF06131E;
+                changed = true;
+            }
+            if (changed) {
+                applyTopInsetLayout();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void applyTopInsetLayout() {
+        if (this.bridge == null || this.bridge.getWebView() == null) return;
+        final WebView webView = this.bridge.getWebView();
+        final View decor = getWindow() != null ? getWindow().getDecorView() : null;
+        final View parentView = (webView.getParent() instanceof View) ? (View) webView.getParent() : null;
+
+        if (decor != null) {
+            decor.setBackgroundColor(topInsetBgColor);
+        }
+        webView.setBackgroundColor(topInsetBgColor);
+
+        if (webView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) webView.getLayoutParams();
+            if (wlp.topMargin != 0 || wlp.bottomMargin != 0 || wlp.leftMargin != 0 || wlp.rightMargin != 0) {
+                wlp.setMargins(0, 0, 0, 0);
+                webView.setLayoutParams(wlp);
+            }
+        }
+        if (webView.getPaddingLeft() != 0 || webView.getPaddingTop() != 0
+            || webView.getPaddingRight() != 0 || webView.getPaddingBottom() != 0) {
+            webView.setPadding(0, 0, 0, 0);
+        }
+
+        if (parentView != null) {
+            parentView.setBackgroundColor(topInsetBgColor);
+            int topPx = topInsetFullscreen
+                ? 0
+                : computeSafeTopInsetPx(decor != null ? decor : parentView, null);
+            if (parentView.getPaddingLeft() != 0 || parentView.getPaddingTop() != topPx
+                || parentView.getPaddingRight() != 0 || parentView.getPaddingBottom() != cachedImeBottomPx) {
+                parentView.setPadding(0, topPx, 0, cachedImeBottomPx);
+                parentView.requestLayout();
+            }
+        }
     }
 
     // __NOORA_INSET_OVERRIDE__
@@ -221,22 +317,15 @@ public class MainActivity extends BridgeActivity {
         final WebView webView = this.bridge.getWebView();
         final View parentView = (webView.getParent() instanceof View) ? (View) webView.getParent() : null;
 
-        webView.setBackgroundColor(0xFF06131E);
-        if (webView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) webView.getLayoutParams();
-            if (wlp.topMargin != 0 || wlp.bottomMargin != 0 || wlp.leftMargin != 0 || wlp.rightMargin != 0) {
-                wlp.setMargins(0, 0, 0, 0);
-                webView.setLayoutParams(wlp);
-            }
-        }
-        webView.setPadding(0, 0, 0, 0);
-
         if (parentView != null) {
-            parentView.setBackgroundColor(0xFF06131E);
-            parentView.setPadding(0, 0, 0, 0);
             ViewCompat.setOnApplyWindowInsetsListener(parentView, (v, insets) -> {
-                int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-                v.setPadding(0, 0, 0, imeBottom);
+                cachedImeBottomPx = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                final View decorView = getWindow() != null ? getWindow().getDecorView() : v;
+                int topPx = topInsetFullscreen ? 0 : computeSafeTopInsetPx(decorView, insets);
+                if (v.getPaddingLeft() != 0 || v.getPaddingTop() != topPx
+                    || v.getPaddingRight() != 0 || v.getPaddingBottom() != cachedImeBottomPx) {
+                    v.setPadding(0, topPx, 0, cachedImeBottomPx);
+                }
                 return WindowInsetsCompat.CONSUMED;
             });
             ViewCompat.requestApplyInsets(parentView);
@@ -251,13 +340,10 @@ public class MainActivity extends BridgeActivity {
                 }
             }
             v.setPadding(0, 0, 0, 0);
-            int nextDp = computeSafeTopInsetDp(getWindow() != null ? getWindow().getDecorView() : v);
-            if (nextDp != cachedSafeTopDp) {
-                pushSafeTopInsetToWebView(webView);
-            }
             return insets;
         });
         ViewCompat.requestApplyInsets(webView);
+        applyTopInsetLayout();
         pushSafeTopInsetToWebView(webView);
     }
 

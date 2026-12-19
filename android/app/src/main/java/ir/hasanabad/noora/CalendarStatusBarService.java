@@ -15,6 +15,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.LinearGradient;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.text.TextPaint;
+import android.view.View;
 import android.os.Build;
 import android.os.IBinder;
 import android.widget.RemoteViews;
@@ -161,6 +168,32 @@ public class CalendarStatusBarService extends Service {
         HIJRI_OCCASIONS.put("12-24", "روز مباهله پیامبر اکرم (ص)");
     }
 
+    private static volatile Typeface cachedQuranTypeface = null;
+    private static volatile boolean quranTypefaceLoaded = false;
+
+    // Daily Dhikr indexed by Calendar.DAY_OF_WEEK (1 = Sunday .. 7 = Saturday)
+    private static final String[] DAILY_DHIKR_ARABIC = {
+        "",
+        "يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+        "يَا قَاضِيَ الْحَاجَاتِ",
+        "يَا أَرْحَمَ الرَّاحِمِينَ",
+        "يَا حَيُّ يَا قَيُّومُ",
+        "لَا إِلَهَ إِلَّا اللَّهُ الْمَلِكُ الْحَقُّ الْمُبِينُ",
+        "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَآلِ مُحَمَّدٍ وَعَجِّلْ فَرَجَهُمْ",
+        "يَا رَبَّ الْعَالَمِينَ"
+    };
+
+    private static final String[] DAILY_DHIKR_MEANING = {
+        "",
+        "ای صاحب بزرگی و بخشش",
+        "ای برآورنده نیازها",
+        "ای مهربان‌ترین مهربانان",
+        "ای زنده و پاینده",
+        "معبودی جز خدای فرمانروای حق و آشکار نیست",
+        "خدایا بر محمد و آل محمد درود فرست و در فرج آنان تعجیل فرما",
+        "ای پروردگار جهانیان"
+    };
+
     private static class PrayerInfo {
         final String fajrStr;
         final String sunriseStr;
@@ -243,7 +276,7 @@ public class CalendarStatusBarService extends Service {
                     "تقویم و اوقات شرعی نورا",
                     NotificationManager.IMPORTANCE_LOW
                 );
-                channel.setDescription("نمایش تاریخ شمسی، قمری و میلادی، مناسبت روز و اوقات شرعی");
+                channel.setDescription("نمایش تقویم سه‌گانه، ذکر روز، مناسبت‌ها و اوقات شرعی نورا");
                 channel.setShowBadge(false);
                 channel.enableLights(false);
                 channel.enableVibration(false);
@@ -268,6 +301,7 @@ public class CalendarStatusBarService extends Service {
         int gm = cal.get(Calendar.MONTH) + 1;
         int gd = cal.get(Calendar.DAY_OF_MONTH);
         int dow = cal.get(Calendar.DAY_OF_WEEK);
+        int safeDow = (dow >= 1 && dow <= 7) ? dow : 7;
 
         // 1. Solar Hijri (شمسی)
         int[] jDate = gregorianToJalali(gy, gm, gd);
@@ -277,7 +311,7 @@ public class CalendarStatusBarService extends Service {
 
         String dayPersian = toPersianDigits(String.valueOf(jd));
         String yearPersian = toPersianDigits(String.valueOf(jy));
-        String weekdayName = (dow >= 1 && dow <= 7) ? PERSIAN_WEEKDAYS[dow] : "";
+        String weekdayName = PERSIAN_WEEKDAYS[safeDow];
         String solarMonthName = (jm >= 1 && jm <= 12) ? PERSIAN_MONTHS[jm] : "";
         String solarFull = weekdayName + "، " + dayPersian + " " + solarMonthName + " " + yearPersian;
 
@@ -295,7 +329,12 @@ public class CalendarStatusBarService extends Service {
         String gregorianShort = gd + " " + gregMonthName;
         String gregorianFull = gregorianShort + " " + gy;
 
-        // 4. Today's Occasion & Theme Classification (no raw emojis)
+        // 4. Daily Dhikr (ذکر روز)
+        String dhikrTitle = "ذکر روز " + weekdayName;
+        String dhikrArabic = DAILY_DHIKR_ARABIC[safeDow];
+        String dhikrMeaning = DAILY_DHIKR_MEANING[safeDow];
+
+        // 5. Today's Occasion & Theme Classification
         String solarKey = String.format("%02d-%02d", jm, jd);
         String hijriKey = String.format("%02d-%02d", hm, hd);
 
@@ -333,44 +372,90 @@ public class CalendarStatusBarService extends Service {
             }
         }
 
+        int cardBgDrawable;
         int badgeTopDrawable;
+        int badgeBodyDrawable;
+        int nextPillDrawable;
         int occBoxDrawable;
         int occIconDrawable;
         int occTextColorRes;
+        int accentLabelColor;
+        int notifAccentColor;
+
         if ("martyr".equals(theme)) {
+            cardBgDrawable = R.drawable.notif_card_bg_martyr;
             badgeTopDrawable = R.drawable.notif_badge_top_martyr;
+            badgeBodyDrawable = R.drawable.notif_day_badge_martyr_bg;
+            nextPillDrawable = R.drawable.notif_next_pill_martyr_bg;
             occBoxDrawable = R.drawable.notif_occasion_martyr_bg;
             occIconDrawable = R.drawable.ic_notif_tulip;
             occTextColorRes = R.color.notif_occ_martyr_text;
+            accentLabelColor = 0xFFFDA4AF;
+            notifAccentColor = 0xFFE11D48;
         } else if ("amber".equals(theme)) {
+            cardBgDrawable = R.drawable.notif_card_bg_amber;
             badgeTopDrawable = R.drawable.notif_badge_top_amber;
+            badgeBodyDrawable = R.drawable.notif_day_badge_amber_bg;
+            nextPillDrawable = R.drawable.notif_next_pill_amber_bg;
             occBoxDrawable = R.drawable.notif_occasion_amber_bg;
             occIconDrawable = (persianOccasion != null) ? R.drawable.ic_notif_calendar : R.drawable.ic_notif_crescent;
             occTextColorRes = R.color.notif_occ_amber_text;
+            accentLabelColor = 0xFFFCD34D;
+            notifAccentColor = 0xFFF59E0B;
         } else {
+            cardBgDrawable = R.drawable.notif_card_bg_emerald;
             badgeTopDrawable = R.drawable.notif_badge_top_emerald;
+            badgeBodyDrawable = R.drawable.notif_day_badge_bg;
+            nextPillDrawable = R.drawable.notif_next_pill_bg;
             occBoxDrawable = R.drawable.notif_occasion_bg;
             occIconDrawable = hasSpecialOccasion ? R.drawable.ic_notif_crescent : R.drawable.ic_notif_tulip;
             occTextColorRes = R.color.notif_occ_emerald_text;
+            accentLabelColor = 0xFF6EE7B7;
+            notifAccentColor = 0xFF10B981;
         }
 
-        String collapsedSubLine = hasSpecialOccasion
+        String collapsedFallbackSub = hasSpecialOccasion
             ? occasionText
-            : (hijriShort + "  •  " + gregorianShort);
+            : (dhikrTitle + ": " + dhikrArabic);
 
         // --- Collapsed View ---
         RemoteViews collapsedView = new RemoteViews(context.getPackageName(), R.layout.notif_calendar_collapsed);
+        collapsedView.setInt(R.id.ll_collapsed_card, "setBackgroundResource", cardBgDrawable);
+        collapsedView.setInt(R.id.ll_collapsed_next_pill, "setBackgroundResource", nextPillDrawable);
+        collapsedView.setTextColor(R.id.tv_collapsed_next_label, accentLabelColor);
         collapsedView.setInt(R.id.ll_collapsed_badge_header, "setBackgroundResource", badgeTopDrawable);
+        collapsedView.setInt(R.id.ll_collapsed_badge_body, "setBackgroundResource", badgeBodyDrawable);
         collapsedView.setTextViewText(R.id.tv_collapsed_month, solarMonthName);
         collapsedView.setTextViewText(R.id.tv_collapsed_day_num, dayPersian);
         collapsedView.setTextViewText(R.id.tv_collapsed_dates, solarFull);
-        collapsedView.setTextViewText(R.id.tv_collapsed_sub, collapsedSubLine);
         collapsedView.setTextViewText(R.id.tv_collapsed_next_label, prayers.nextCollapsedLabel);
         collapsedView.setTextViewText(R.id.tv_collapsed_next_time, prayers.nextTimeStr);
 
+        Bitmap collapsedDhikrBmp = hasSpecialOccasion
+            ? null
+            : createDhikrCollapsedBitmap(context, dhikrArabic, theme);
+
+        if (collapsedDhikrBmp != null) {
+            collapsedView.setImageViewBitmap(R.id.iv_collapsed_dhikr, collapsedDhikrBmp);
+            collapsedView.setViewVisibility(R.id.iv_collapsed_dhikr, View.VISIBLE);
+            collapsedView.setViewVisibility(R.id.tv_collapsed_sub, View.GONE);
+        } else {
+            collapsedView.setViewVisibility(R.id.iv_collapsed_dhikr, View.GONE);
+            collapsedView.setTextViewText(R.id.tv_collapsed_sub, collapsedFallbackSub);
+            collapsedView.setTextColor(
+                R.id.tv_collapsed_sub,
+                hasSpecialOccasion ? ContextCompat.getColor(context, occTextColorRes) : accentLabelColor
+            );
+            collapsedView.setViewVisibility(R.id.tv_collapsed_sub, View.VISIBLE);
+        }
+
         // --- Expanded View ---
         RemoteViews expandedView = new RemoteViews(context.getPackageName(), R.layout.notif_calendar_expanded);
+        expandedView.setInt(R.id.ll_expanded_card, "setBackgroundResource", cardBgDrawable);
+        expandedView.setInt(R.id.ll_expanded_next_pill, "setBackgroundResource", nextPillDrawable);
+        expandedView.setTextColor(R.id.tv_next_prayer_label, accentLabelColor);
         expandedView.setInt(R.id.ll_expanded_badge_header, "setBackgroundResource", badgeTopDrawable);
+        expandedView.setInt(R.id.ll_expanded_badge_body, "setBackgroundResource", badgeBodyDrawable);
         expandedView.setTextViewText(R.id.tv_expanded_month, solarMonthName);
         expandedView.setTextViewText(R.id.tv_expanded_day_num, dayPersian);
         expandedView.setTextViewText(R.id.tv_solar_date, solarFull);
@@ -378,6 +463,26 @@ public class CalendarStatusBarService extends Service {
         expandedView.setTextViewText(R.id.tv_gregorian_date, gregorianFull);
         expandedView.setTextViewText(R.id.tv_next_prayer_label, prayers.nextHeaderLabel);
         expandedView.setTextViewText(R.id.tv_next_prayer, prayers.nextShortName + " " + prayers.nextTimeStr);
+
+        // Ornate Islamic Daily Dhikr Plaque (rendered with QuranFont.ttf)
+        Bitmap expandedDhikrBmp = createDhikrExpandedBitmap(
+            context,
+            dhikrTitle,
+            dhikrArabic,
+            dhikrMeaning,
+            theme
+        );
+        if (expandedDhikrBmp != null) {
+            expandedView.setImageViewBitmap(R.id.iv_expanded_dhikr, expandedDhikrBmp);
+            expandedView.setViewVisibility(R.id.iv_expanded_dhikr, View.VISIBLE);
+            expandedView.setViewVisibility(R.id.ll_expanded_dhikr_fallback, View.GONE);
+        } else {
+            expandedView.setViewVisibility(R.id.iv_expanded_dhikr, View.GONE);
+            expandedView.setTextViewText(R.id.tv_dhikr_title_fallback, dhikrTitle);
+            expandedView.setTextViewText(R.id.tv_dhikr_arabic_fallback, dhikrArabic);
+            expandedView.setTextViewText(R.id.tv_dhikr_meaning_fallback, dhikrMeaning);
+            expandedView.setViewVisibility(R.id.ll_expanded_dhikr_fallback, View.VISIBLE);
+        }
 
         expandedView.setInt(R.id.ll_occasion_box, "setBackgroundResource", occBoxDrawable);
         expandedView.setImageViewResource(R.id.iv_occasion_icon, occIconDrawable);
@@ -389,11 +494,11 @@ public class CalendarStatusBarService extends Service {
         expandedView.setTextViewText(R.id.tv_dhuhr_time, prayers.dhuhrStr);
         expandedView.setTextViewText(R.id.tv_maghrib_time, prayers.maghribStr);
 
-        // Highlight the active upcoming prayer pill
-        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_fajr, R.id.tv_fajr_label, R.id.tv_fajr_time, "fajr".equals(prayers.activeKey));
-        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_sunrise, R.id.tv_sunrise_label, R.id.tv_sunrise_time, false);
-        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_dhuhr, R.id.tv_dhuhr_label, R.id.tv_dhuhr_time, "dhuhr".equals(prayers.activeKey));
-        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_maghrib, R.id.tv_maghrib_label, R.id.tv_maghrib_time, "maghrib".equals(prayers.activeKey));
+        // Highlight the active upcoming prayer pill matching the day's theme
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_fajr, R.id.tv_fajr_label, R.id.tv_fajr_time, "fajr".equals(prayers.activeKey), theme);
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_sunrise, R.id.tv_sunrise_label, R.id.tv_sunrise_time, false, theme);
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_dhuhr, R.id.tv_dhuhr_label, R.id.tv_dhuhr_time, "dhuhr".equals(prayers.activeKey), theme);
+        applyPrayerPillStyle(context, expandedView, R.id.ll_prayer_maghrib, R.id.tv_maghrib_label, R.id.tv_maghrib_time, "maghrib".equals(prayers.activeKey), theme);
 
         // Quick action PendingIntents
         expandedView.setOnClickPendingIntent(R.id.btn_action_quran, buildRoutePendingIntent(context, 102, "/tilawat/"));
@@ -405,8 +510,9 @@ public class CalendarStatusBarService extends Service {
 
         return new NotificationCompat.Builder(context, CHANNEL_CALENDAR_ID)
             .setSmallIcon(dayIcon)
+            .setColor(notifAccentColor)
             .setContentTitle(solarFull)
-            .setContentText(collapsedSubLine)
+            .setContentText(dhikrTitle + " • " + dhikrMeaning)
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
@@ -417,6 +523,223 @@ public class CalendarStatusBarService extends Service {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(mainPendingIntent)
             .build();
+    }
+
+    private static Typeface getQuranTypeface(Context context) {
+        if (!quranTypefaceLoaded) {
+            synchronized (CalendarStatusBarService.class) {
+                if (!quranTypefaceLoaded) {
+                    try {
+                        cachedQuranTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/QuranFont.ttf");
+                    } catch (Throwable ignored) {
+                        cachedQuranTypeface = null;
+                    }
+                    quranTypefaceLoaded = true;
+                }
+            }
+        }
+        return cachedQuranTypeface;
+    }
+
+    private static void drawEightPointStar(Canvas canvas, float cx, float cy, float r, Paint strokePaint, Paint dotPaint) {
+        float half = r * 0.72f;
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.drawRect(-half, -half, half, half, strokePaint);
+        canvas.rotate(45f);
+        canvas.drawRect(-half, -half, half, half, strokePaint);
+        canvas.restore();
+        canvas.drawCircle(cx, cy, r * 0.22f, dotPaint);
+    }
+
+    private static Bitmap createDhikrExpandedBitmap(
+        Context context,
+        String titleText,
+        String arabicText,
+        String meaningText,
+        String theme
+    ) {
+        try {
+            final int w = 680;
+            final int h = 98;
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+
+            int bgStart;
+            int bgEnd;
+            int glowColor;
+            int strokeColor;
+            int ornamentColor;
+            int labelColor;
+            int arabicColor;
+            int meaningColor;
+
+            if ("martyr".equals(theme)) {
+                bgStart = 0xFF2E0F1C;
+                bgEnd = 0xFF19070E;
+                glowColor = 0x38FB7185;
+                strokeColor = 0x99FB7185;
+                ornamentColor = 0x80FDE68A;
+                labelColor = 0xFFFECDD3;
+                arabicColor = 0xFFFFF5F7;
+                meaningColor = 0xFFE5CDD4;
+            } else if ("amber".equals(theme)) {
+                bgStart = 0xFF123334;
+                bgEnd = 0xFF071A20;
+                glowColor = 0x36FBBF24;
+                strokeColor = 0x99FBBF24;
+                ornamentColor = 0x80FDE68A;
+                labelColor = 0xFFFDE68A;
+                arabicColor = 0xFFFFFDF0;
+                meaningColor = 0xFFE2EAD9;
+            } else {
+                bgStart = 0xFF0D2D42;
+                bgEnd = 0xFF061825;
+                glowColor = 0x3410B981;
+                strokeColor = 0x8CF59E0B;
+                ornamentColor = 0x80FCD34D;
+                labelColor = 0xFF6EE7B7;
+                arabicColor = 0xFFFFFBEB;
+                meaningColor = 0xFFD5E4EE;
+            }
+
+            RectF outerRect = new RectF(2f, 2f, w - 2f, h - 2f);
+            Path clipPath = new Path();
+            clipPath.addRoundRect(outerRect, 18f, 18f, Path.Direction.CW);
+
+            Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bgPaint.setShader(new LinearGradient(0f, 0f, w, h, bgStart, bgEnd, Shader.TileMode.CLAMP));
+
+            Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glowPaint.setShader(new RadialGradient(w / 2f, h * 0.56f, w * 0.34f, glowColor, 0x00000000, Shader.TileMode.CLAMP));
+
+            canvas.save();
+            canvas.clipPath(clipPath);
+            canvas.drawPaint(bgPaint);
+            canvas.drawCircle(w / 2f, h * 0.56f, w * 0.34f, glowPaint);
+            canvas.restore();
+
+            // Outer metallic frame
+            Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(1.8f);
+            borderPaint.setColor(strokeColor);
+            canvas.drawRoundRect(outerRect, 18f, 18f, borderPaint);
+
+            // Delicate inner hairline corner aura
+            Paint innerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            innerPaint.setStyle(Paint.Style.STROKE);
+            innerPaint.setStrokeWidth(0.8f);
+            innerPaint.setColor((ornamentColor & 0x00FFFFFF) | 0x36000000);
+            canvas.drawRoundRect(new RectF(6f, 6f, w - 6f, h - 6f), 14f, 14f, innerPaint);
+
+            // Flanking 8-pointed Islamic stars (Shamseh)
+            Paint starStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            starStroke.setStyle(Paint.Style.STROKE);
+            starStroke.setStrokeWidth(1.25f);
+            starStroke.setColor(ornamentColor);
+            Paint starDot = new Paint(Paint.ANTI_ALIAS_FLAG);
+            starDot.setColor(labelColor);
+            drawEightPointStar(canvas, 34f, h / 2f, 12.5f, starStroke, starDot);
+            drawEightPointStar(canvas, w - 34f, h / 2f, 12.5f, starStroke, starDot);
+
+            // Top label flanked by golden hairline rules
+            TextPaint labelPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+            labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            labelPaint.setTextAlign(Paint.Align.CENTER);
+            labelPaint.setColor(labelColor);
+            labelPaint.setTextSize(14f);
+            Paint.FontMetrics lfm = labelPaint.getFontMetrics();
+            float labelY = 17f - (lfm.ascent + lfm.descent) / 2f;
+            canvas.drawText(titleText, w / 2f, labelY, labelPaint);
+
+            float titleHalfW = labelPaint.measureText(titleText) / 2f;
+            Paint rulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            rulePaint.setColor((ornamentColor & 0x00FFFFFF) | 0x66000000);
+            rulePaint.setStrokeWidth(1.1f);
+            float lineLeftEnd = Math.max(82f, (w / 2f) - titleHalfW - 14f);
+            float lineRightStart = Math.min(w - 82f, (w / 2f) + titleHalfW + 14f);
+            canvas.drawLine(76f, 17f, lineLeftEnd, 17f, rulePaint);
+            canvas.drawLine(lineRightStart, 17f, w - 76f, 17f, rulePaint);
+
+            // Main Arabic Dhikr calligraphy (QuranFont.ttf when available)
+            TextPaint arabicPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+            Typeface quranTf = getQuranTypeface(context);
+            arabicPaint.setTypeface(quranTf != null ? quranTf : Typeface.create("serif", Typeface.BOLD));
+            arabicPaint.setTextAlign(Paint.Align.CENTER);
+            arabicPaint.setColor(arabicColor);
+            arabicPaint.setShadowLayer(4f, 0f, 1.2f, 0x88000000);
+            arabicPaint.setLetterSpacing(0f);
+
+            float maxArabicW = w - 122f;
+            float arabicSize = 31f;
+            arabicPaint.setTextSize(arabicSize);
+            while (arabicPaint.measureText(arabicText) > maxArabicW && arabicSize > 18f) {
+                arabicSize -= 1f;
+                arabicPaint.setTextSize(arabicSize);
+            }
+            Paint.FontMetrics afm = arabicPaint.getFontMetrics();
+            float arabicY = 49f - (afm.ascent + afm.descent) / 2f;
+            canvas.drawText(arabicText, w / 2f, arabicY, arabicPaint);
+
+            // Persian meaning line
+            TextPaint meaningPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+            meaningPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            meaningPaint.setTextAlign(Paint.Align.CENTER);
+            meaningPaint.setColor(meaningColor);
+
+            float maxMeanW = w - 110f;
+            float meanSize = 13.5f;
+            meaningPaint.setTextSize(meanSize);
+            while (meaningPaint.measureText(meaningText) > maxMeanW && meanSize > 10f) {
+                meanSize -= 0.5f;
+                meaningPaint.setTextSize(meanSize);
+            }
+            Paint.FontMetrics mfm = meaningPaint.getFontMetrics();
+            float meanY = 82f - (mfm.ascent + mfm.descent) / 2f;
+            canvas.drawText(meaningText, w / 2f, meanY, meaningPaint);
+
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap createDhikrCollapsedBitmap(
+        Context context,
+        String arabicText,
+        String theme
+    ) {
+        try {
+            final int w = 480;
+            final int h = 38;
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+
+            int textColor = "martyr".equals(theme) ? 0xFFFECDD3 : 0xFFFCD34D;
+
+            TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+            Typeface quranTf = getQuranTypeface(context);
+            paint.setTypeface(quranTf != null ? quranTf : Typeface.create("serif", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.RIGHT);
+            paint.setColor(textColor);
+            paint.setShadowLayer(2f, 0f, 1f, 0x66000000);
+            paint.setLetterSpacing(0f);
+
+            float maxW = w - 10f;
+            float size = 22f;
+            paint.setTextSize(size);
+            while (paint.measureText(arabicText) > maxW && size > 13.5f) {
+                size -= 0.5f;
+                paint.setTextSize(size);
+            }
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float baseline = (h / 2f) - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(arabicText, w - 4f, baseline, paint);
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static boolean isMourningText(String text) {
@@ -435,26 +758,30 @@ public class CalendarStatusBarService extends Service {
         int boxId,
         int labelId,
         int timeId,
-        boolean active
+        boolean active,
+        String theme
     ) {
+        int activeBg = R.drawable.notif_prayer_active_bg;
+        int activeLabelColor = 0xFF6EE7B7;
+        if ("amber".equals(theme)) {
+            activeBg = R.drawable.notif_prayer_active_amber_bg;
+            activeLabelColor = 0xFFFDE68A;
+        } else if ("martyr".equals(theme)) {
+            activeBg = R.drawable.notif_prayer_active_martyr_bg;
+            activeLabelColor = 0xFFFECDD3;
+        }
         rv.setInt(
             boxId,
             "setBackgroundResource",
-            active ? R.drawable.notif_prayer_active_bg : R.drawable.notif_pill_bg
+            active ? activeBg : R.drawable.notif_pill_bg
         );
         rv.setTextColor(
             labelId,
-            ContextCompat.getColor(
-                context,
-                active ? R.color.notif_accent_emerald : R.color.notif_text_muted
-            )
+            active ? activeLabelColor : 0xFF94A3B8
         );
         rv.setTextColor(
             timeId,
-            ContextCompat.getColor(
-                context,
-                active ? R.color.notif_accent_emerald : R.color.notif_text_primary
-            )
+            active ? 0xFFFFFFFF : 0xFFFFFBEB
         );
     }
 

@@ -2,38 +2,38 @@
 <resources>
     <color name="noora_bg">#06131E</color>
 
-    <!-- Adaptive notification palette (Light Mode) -->
-    <color name="notif_text_primary">#0F172A</color>
-    <color name="notif_text_secondary">#475569</color>
-    <color name="notif_text_muted">#64748B</color>
-    <color name="notif_accent_gold">#B45309</color>
-    <color name="notif_accent_emerald">#047857</color>
-    <color name="notif_accent_crimson">#BE123C</color>
-    <color name="notif_divider">#180F172A</color>
+    <!-- Distinctive Noora notification jewel palette (Midnight Navy / Gold / Emerald / Crimson) -->
+    <color name="notif_text_primary">#FFFBEB</color>
+    <color name="notif_text_secondary">#CBD5E1</color>
+    <color name="notif_text_muted">#94A3B8</color>
+    <color name="notif_accent_gold">#FCD34D</color>
+    <color name="notif_accent_emerald">#6EE7B7</color>
+    <color name="notif_accent_crimson">#FDA4AF</color>
+    <color name="notif_divider">#2EF59E0B</color>
 
-    <color name="notif_badge_body_bg">#FFFFFF</color>
-    <color name="notif_badge_border">#CBD5E1</color>
+    <color name="notif_badge_body_bg">#0B2032</color>
+    <color name="notif_badge_border">#59FBBF24</color>
 
-    <color name="notif_pill_bg">#F1F5F9</color>
-    <color name="notif_pill_border">#140F172A</color>
-    <color name="notif_prayer_active_bg">#ECFDF5</color>
-    <color name="notif_prayer_active_border">#10B981</color>
-    <color name="notif_next_pill_bg">#ECFDF5</color>
-    <color name="notif_next_pill_border">#34D399</color>
+    <color name="notif_pill_bg">#16FFFFFF</color>
+    <color name="notif_pill_border">#24FFFFFF</color>
+    <color name="notif_prayer_active_bg">#2E10B981</color>
+    <color name="notif_prayer_active_border">#9934D399</color>
+    <color name="notif_next_pill_bg">#2A10B981</color>
+    <color name="notif_next_pill_border">#8034D399</color>
 
-    <color name="notif_occ_emerald_bg">#ECFDF5</color>
-    <color name="notif_occ_emerald_border">#6EE7B7</color>
-    <color name="notif_occ_emerald_text">#065F46</color>
+    <color name="notif_occ_emerald_bg">#2010B981</color>
+    <color name="notif_occ_emerald_border">#6634D399</color>
+    <color name="notif_occ_emerald_text">#D1FAE5</color>
 
-    <color name="notif_occ_martyr_bg">#FFF1F2</color>
-    <color name="notif_occ_martyr_border">#FDA4AF</color>
-    <color name="notif_occ_martyr_text">#881337</color>
+    <color name="notif_occ_martyr_bg">#2EF43F5E</color>
+    <color name="notif_occ_martyr_border">#73FB7185</color>
+    <color name="notif_occ_martyr_text">#FFE4E6</color>
 
-    <color name="notif_occ_amber_bg">#FFFBEB</color>
-    <color name="notif_occ_amber_border">#FCD34D</color>
-    <color name="notif_occ_amber_text">#78350F</color>
+    <color name="notif_occ_amber_bg">#28F59E0B</color>
+    <color name="notif_occ_amber_border">#73FBBF24</color>
+    <color name="notif_occ_amber_text">#FEF3C7</color>
 
-    <color name="notif_action_bg">#F1F5F9</color>
-    <color name="notif_action_border">#140F172A</color>
-    <color name="notif_action_text">#1E293B</color>
+    <color name="notif_action_bg">#1AFFFFFF</color>
+    <color name="notif_action_border">#36FDE68A</color>
+    <color name="notif_action_text">#F8FAFC</color>
 </resources>
