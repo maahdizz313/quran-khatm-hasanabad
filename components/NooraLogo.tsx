@@ -8,13 +8,13 @@ export default function NooraLogo({ className = "h-6 w-6" }: { className?: strin
     >
       <defs>
         <linearGradient id="nooraGold" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="50%" stopColor="#FBBF24" />
-          <stop offset="100%" stopColor="#D97706" />
+          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
       <path
-        d="M16 2L19.2 5.8L24 5.8L24.2 10.6L28 14L24.2 17.4L24 22.2L19.2 22.2L16 26L12.8 22.2L8 22.2L7.8 17.4L4 14L7.8 10.6K8 5.8L12.8 5.8L16 2Z"
+        d="M16 2L19.2 5.8L24 5.8L24.2 10.6L28 14L24.2 17.4L24 22.2L19.2 22.2L16 26L12.8 22.2L8 22.2L7.8 17.4L4 14L7.8 10.6L8 5.8L12.8 5.8L16 2Z"
         stroke="url(#nooraGold)"
         strokeWidth="1.5"
         fill="rgba(251, 191, 36, 0.12)"

@@ -227,27 +227,27 @@ export default function AwqatPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-20"
+      className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-20"
     >
       <div className="mx-auto max-w-lg lg:max-w-5xl px-3 pt-2.5 sm:px-6 lg:px-8 lg:pt-5 space-y-3">
         {/* نوار بالای فشرده */}
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-amber-500/50 hover:text-white"
           >
             <span>{"\u2192"}</span>
             <span>{"\u062E\u0627\u0646\u0647"}</span>
           </Link>
 
-          <h1 className="text-xs sm:text-sm font-black text-amber-200">
+          <h1 className="text-xs sm:text-sm font-black text-amber-500">
             {"\uD83D\uDDD3\uFE0F \u062A\u0642\u0648\u06CC\u0645 \u0648 \u0627\u0648\u0642\u0627\u062A \u0634\u0631\u0639\u06CC"}
           </h1>
 
           <button
             type="button"
             onClick={handleGoToday}
-            className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-black text-emerald-200 transition hover:bg-emerald-500/25"
+            className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-black text-emerald-500 transition hover:bg-emerald-500/25"
           >
             {"\u0627\u0645\u0631\u0648\u0632"}
           </button>
@@ -258,7 +258,7 @@ export default function AwqatPage() {
           <section
             onTouchStart={handleCalendarTouchStart}
             onTouchEnd={handleCalendarTouchEnd}
-            className="lg:col-span-7 rounded-3xl border border-amber-400/35 bg-[#130829]/95 p-3 sm:p-4 shadow-xl space-y-2.5 touch-pan-y"
+            className="lg:col-span-7 rounded-3xl border border-amber-500/35 bg-[#06131E]/95 p-3 sm:p-4 shadow-xl space-y-2.5 touch-pan-y"
           >
             {/* کنترل ماه و سال */}
             <div className="flex items-center justify-between gap-1.5">
@@ -267,7 +267,7 @@ export default function AwqatPage() {
                   type="button"
                   onClick={handlePrevMonth}
                   aria-label="\u0645\u0627\u0647 \u0642\u0628\u0644"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[11px] font-black text-amber-200 hover:border-amber-400/50"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[11px] font-black text-amber-500 hover:border-amber-500/50"
                 >
                   {"\u25B6"}
                 </button>
@@ -276,7 +276,7 @@ export default function AwqatPage() {
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
                   aria-label="\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0627\u0647"
-                  className="rounded-lg border border-amber-400/35 bg-black/55 px-2 py-1 text-xs font-black text-white outline-none focus:border-amber-400"
+                  className="rounded-lg border border-amber-500/35 bg-black/55 px-2 py-1 text-xs font-black text-white outline-none focus:border-amber-500"
                 >
                   {PERSIAN_MONTHS.map((mName, idx) => (
                     <option key={mName} value={idx + 1}>
@@ -289,7 +289,7 @@ export default function AwqatPage() {
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
                   aria-label="\u0627\u0646\u062A\u062E\u0627\u0628 \u0633\u0627\u0644"
-                  className="rounded-lg border border-amber-400/35 bg-black/55 px-2 py-1 text-xs font-black text-amber-200 outline-none focus:border-amber-400"
+                  className="rounded-lg border border-amber-500/35 bg-black/55 px-2 py-1 text-xs font-black text-amber-500 outline-none focus:border-amber-500"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -302,7 +302,7 @@ export default function AwqatPage() {
                   type="button"
                   onClick={handleNextMonth}
                   aria-label="\u0645\u0627\u0647 \u0628\u0639\u062F"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[11px] font-black text-amber-200 hover:border-amber-400/50"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[11px] font-black text-amber-500 hover:border-amber-500/50"
                 >
                   {"\u25C0"}
                 </button>
@@ -315,7 +315,7 @@ export default function AwqatPage() {
             </div>
 
             {/* سرستون ایام هفته */}
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-purple-200/80 border-b border-white/10 pb-1">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-200/80 border-b border-white/10 pb-1">
               {WEEK_DAYS.map((wd, idx) => (
                 <div key={wd} className={idx === 6 ? "text-red-400" : ""}>
                   {wd}
@@ -349,14 +349,14 @@ export default function AwqatPage() {
                       isSelected
                         ? cell.isHoliday
                           ? "bg-gradient-to-br from-red-600 to-rose-700 text-white shadow ring-1 ring-red-300"
-                          : "bg-gradient-to-br from-amber-500 to-pink-600 text-white shadow ring-1 ring-amber-300"
+                          : "bg-gradient-to-br from-amber-500 to-amber-500 text-white shadow ring-1 ring-amber-500"
                         : isToday
                         ? cell.isHoliday
                           ? "border border-red-400 bg-red-600/25 text-red-200"
-                          : "border border-amber-400 bg-amber-500/20 text-amber-200"
+                          : "border border-amber-500 bg-amber-500/20 text-amber-500"
                         : cell.isHoliday
                         ? "border border-red-500/40 bg-red-600/15 text-red-300 hover:bg-red-600/25"
-                        : "border border-white/10 bg-black/35 text-slate-100 hover:border-amber-400/40 hover:bg-white/10"
+                        : "border border-white/10 bg-black/35 text-slate-100 hover:border-amber-500/40 hover:bg-white/10"
                     }`}
                   >
                     <span className="tabular-nums leading-none">{PERSIAN_DIGITS(cell.jDay)}</span>
@@ -367,7 +367,7 @@ export default function AwqatPage() {
                             ? "bg-white"
                             : cell.isHoliday
                             ? "bg-red-400"
-                            : "bg-amber-400"
+                            : "bg-amber-500"
                         }`}
                       />
                     )}
@@ -381,8 +381,8 @@ export default function AwqatPage() {
               <div
                 className={`rounded-2xl border p-2.5 space-y-1.5 transition-all ${
                   calendarInfo.isHoliday
-                    ? "border-red-400/45 bg-red-950/35"
-                    : "border-purple-400/30 bg-black/45"
+                    ? "border-red-400/45 bg-[#0B1D2E]/35"
+                    : "border-amber-500/30 bg-black/45"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
@@ -393,16 +393,16 @@ export default function AwqatPage() {
                   >
                     {calendarInfo.persianFullText}
                   </span>
-                  <span className="text-[10px] font-bold text-amber-300/95">
+                  <span className="text-[10px] font-bold text-amber-500/95">
                     {calendarInfo.hijriFullText} {"\u2022"} {calendarInfo.gregorianFullText}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/25 bg-emerald-950/30 px-2.5 py-1 text-[11px]">
-                  <span className="font-bold text-emerald-300/85">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/30 px-2.5 py-1 text-[11px]">
+                  <span className="font-bold text-emerald-500/85">
                     {"\uD83D\uDCFF \u0630\u06A9\u0631"} {calendarInfo.weekdayName}:
                   </span>
-                  <span className="font-black text-emerald-200 truncate">
+                  <span className="font-black text-emerald-500 truncate">
                     {calendarInfo.dailyZikr}
                   </span>
                 </div>
@@ -411,14 +411,14 @@ export default function AwqatPage() {
                   <div
                     className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold leading-snug ${
                       calendarInfo.isHoliday
-                        ? "border-red-400/40 bg-red-900/30 text-red-100"
-                        : "border-pink-400/30 bg-pink-950/35 text-pink-200"
+                        ? "border-red-400/40 bg-[#0B1D2E]/30 text-red-100"
+                        : "border-amber-500/30 bg-[#0B1D2E]/35 text-amber-100"
                     }`}
                   >
                     {"\u2728"} {calendarInfo.occasionText}
                   </div>
                 ) : (
-                  <div className="text-[10px] font-medium text-purple-200/60 px-1">
+                  <div className="text-[10px] font-medium text-slate-200/60 px-1">
                     {"\u0645\u0646\u0627\u0633\u0628\u062A \u062E\u0627\u0635\u06CC \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0631\u0648\u0632 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A."}
                   </div>
                 )}
@@ -427,13 +427,13 @@ export default function AwqatPage() {
                   <Link
                     key={`${ev.martyr.id}-${ev.type}`}
                     href={`/shohada?martyr=${ev.martyr.id}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-950/45 px-2.5 py-1.5 text-[11px] font-extrabold text-rose-100 transition hover:border-rose-300"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-[#0B1D2E]/45 px-2.5 py-1.5 text-[11px] font-extrabold text-rose-100 transition hover:border-amber-500"
                   >
                     <span className="truncate">
                       {"\uD83C\uDF37 \u0633\u0627\u0644\u0631\u0648\u0632"} {ev.type === "birth" ? "\u0648\u0644\u0627\u062F\u062A" : "\u0634\u0647\u0627\u062F\u062A"}{" "}
-                      <strong className="text-amber-300">{"\u00AB"}{ev.martyr.name}{"\u00BB"}</strong>
+                      <strong className="text-amber-500">{"\u00AB"}{ev.martyr.name}{"\u00BB"}</strong>
                     </span>
-                    <span className="shrink-0 text-amber-300">{"\u0645\u0634\u0627\u0647\u062F\u0647 \u2190"}</span>
+                    <span className="shrink-0 text-amber-500">{"\u0645\u0634\u0627\u0647\u062F\u0647 \u2190"}</span>
                   </Link>
                 ))}
               </div>
@@ -442,23 +442,23 @@ export default function AwqatPage() {
 
           {/* کارت فشرده اوقات شرعی */}
           {prayerTimes && (
-            <section className="lg:col-span-5 rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-3.5 sm:p-4 shadow-xl space-y-3">
+            <section className="lg:col-span-5 rounded-3xl border border-amber-500/35 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-3.5 sm:p-4 shadow-xl space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold text-purple-200/80">
+                  <div className="text-[10px] font-bold text-slate-200/80">
                     {isSelectedToday
                       ? "\u0648\u0642\u062A \u0634\u0631\u0639\u06CC \u0628\u0639\u062F\u06CC:"
                       : "\u0627\u0648\u0642\u0627\u062A \u0634\u0631\u0639\u06CC:"}
                   </div>
                   {isSelectedToday ? (
-                    <div className="text-xs sm:text-sm font-black text-emerald-300">
+                    <div className="text-xs sm:text-sm font-black text-emerald-500">
                       {prayerTimes.nextPrayerName} {"\u2022"} {PERSIAN_DIGITS(prayerTimes.nextPrayerTime)}{" "}
-                      <span className="text-[10px] font-bold text-amber-200/90">
+                      <span className="text-[10px] font-bold text-amber-500/90">
                         ({PERSIAN_DIGITS(prayerTimes.remainingText)})
                       </span>
                     </div>
                   ) : (
-                    <div className="text-xs font-black text-amber-300 truncate">
+                    <div className="text-xs font-black text-amber-500 truncate">
                       {calendarInfo?.persianFullText}
                     </div>
                   )}
@@ -468,7 +468,7 @@ export default function AwqatPage() {
                   value={cityId}
                   onChange={(e) => setCityId(e.target.value)}
                   aria-label="\u0627\u0646\u062A\u062E\u0627\u0628 \u0634\u0647\u0631"
-                  className="w-full sm:w-auto max-w-[195px] truncate rounded-xl border border-amber-400/40 bg-black/55 px-2.5 py-1.5 text-[11px] font-black text-white outline-none focus:border-amber-400"
+                  className="w-full sm:w-auto max-w-[195px] truncate rounded-xl border border-amber-500/40 bg-black/55 px-2.5 py-1.5 text-[11px] font-black text-white outline-none focus:border-amber-500"
                 >
                   {IRAN_CITIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -491,17 +491,17 @@ export default function AwqatPage() {
                     key={item.label}
                     className={`rounded-2xl border p-2 ${
                       item.highlight
-                        ? "border-amber-400/40 bg-amber-500/10"
+                        ? "border-amber-500/40 bg-amber-500/10"
                         : "border-white/10 bg-black/40"
                     }`}
                   >
                     <div className="text-sm">{item.icon}</div>
-                    <div className="mt-0.5 text-[10px] font-bold text-purple-200/85">
+                    <div className="mt-0.5 text-[10px] font-bold text-slate-200/85">
                       {item.label}
                     </div>
                     <div
                       className={`mt-0.5 text-sm font-black tabular-nums ${
-                        item.highlight ? "text-amber-300" : "text-white"
+                        item.highlight ? "text-amber-500" : "text-white"
                       }`}
                     >
                       {PERSIAN_DIGITS(item.time)}

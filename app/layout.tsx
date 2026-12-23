@@ -1,9 +1,10 @@
-import AppDownloadBanner from "@/components/AppDownloadBanner";
+import NooraSplashIntro from "@/components/NooraSplashIntro";
+import AndroidBackHandler from "@/components/AndroidBackHandler";
 import DesktopNav from "@/components/DesktopNav";
 import type { Metadata, Viewport } from "next";
-import InstallPwaBanner from "@/components/InstallPwaBanner";
 import BottomNav from "@/components/BottomNav";
 import "./globals.css";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const SITE_URL = "https://khatmshahidan.apps.teh11.abrhapaas.com";
 
@@ -11,7 +12,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#090215",
+  themeColor: "#06131E",
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -100,13 +102,20 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('noora_intro_played_v1')==='1'){document.documentElement.setAttribute('data-noora-intro-done','1');}var p=location.pathname||'';while(p.length>1&&p.charAt(p.length-1)==='/'){p=p.slice(0,-1);}var isSaf=p==='/safiran'||p.indexOf('/safiran/')===0;var isSho=p==='/shohada'||p.indexOf('/shohada/')===0;if(isSaf){document.documentElement.setAttribute('data-route-safiran','true');}if(isSho){document.documentElement.setAttribute('data-route-shohada','true');}var th=null;try{th=localStorage.getItem('noora_app_theme_mode');}catch(err){}var bg=isSho?'#61523b':(th==='light'?'#E6EEF6':'#06131E');if(window.NooraNative){document.documentElement.setAttribute('data-native-app','true');document.documentElement.style.setProperty('--noora-native-top','0px');if(typeof window.NooraNative.setTopInsetMode==='function'){window.NooraNative.setTopInsetMode(isSaf,bg);}}}catch(e){}",
+          }}
+        />
       </head>
-      <body className="flex min-h-full flex-col bg-[#090215] font-sans text-slate-100 selection:bg-pink-500 selection:text-white">
-        <AppDownloadBanner />
+      <body className="flex min-h-full flex-col bg-[#06131E] font-sans text-slate-100 selection:bg-amber-500 selection:text-white">
+        <NooraSplashIntro />
+        <AndroidBackHandler />
         <div className="flex-1 pb-20"><DesktopNav />
         {children}</div>
         <BottomNav />
-        <InstallPwaBanner />
+              <ThemeToggle />
       </body>
     </html>
   );

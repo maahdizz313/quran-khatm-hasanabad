@@ -32,7 +32,7 @@ export default function SadaghahPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-20"
+      className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-20"
     >
       <div className="mx-auto max-w-md px-4 pt-3.5 space-y-3.5">
         {/* نوار بالای جمع‌وجور */}
@@ -40,7 +40,7 @@ export default function SadaghahPage() {
           <Link
             href="/"
             aria-label="بازگشت به خانه"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-purple-200 transition hover:border-teal-400/50 hover:text-white active:scale-90"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:border-emerald-500/50 hover:text-white active:scale-90"
           >
             <svg
               viewBox="0 0 24 24"
@@ -56,7 +56,7 @@ export default function SadaghahPage() {
             </svg>
           </Link>
 
-          <h1 className="text-sm sm:text-base font-black text-teal-300">
+          <h1 className="text-sm sm:text-base font-black text-emerald-500">
             💚 صندوق صدقات و همدلی
           </h1>
 
@@ -64,22 +64,22 @@ export default function SadaghahPage() {
         </div>
 
         {/* حدیث کوتاه صدقه */}
-        <div className="rounded-2xl border border-amber-400/25 bg-amber-950/20 px-3.5 py-2.5 text-center space-y-0.5">
-          <p className="text-xs font-bold text-amber-200">
+        <div className="rounded-2xl border border-amber-500/25 bg-amber-950/20 px-3.5 py-2.5 text-center space-y-0.5">
+          <p className="text-xs font-bold text-amber-500">
             «الصَّدَقَةُ تَدْفَعُ الْبَلَاءَ الْمُبْرَمَ»
           </p>
-          <p className="text-[11px] text-purple-200/75">
+          <p className="text-[11px] text-slate-200/75">
             امام صادق (ع): صدقه، بلای حتمی و قطعی را برطرف می‌سازد.
           </p>
         </div>
 
         {/* کارت اصلی واریز: کارت به کارت + درگاه پرداخت */}
-        <section className="rounded-3xl border border-teal-400/25 bg-[#140a2a]/95 p-4 shadow-xl space-y-3.5">
+        <section className="rounded-3xl border border-emerald-500/25 bg-[#06131E]/95 p-4 shadow-xl space-y-3.5">
           {/* بخش ۱: کارت به کارت با کپی سریع */}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#1d103d] to-[#110726] p-4 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-4 space-y-2.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-black text-teal-300">مرکز نیکوکاری شهیدان</span>
-              <span className="rounded-md bg-white/5 px-2 py-0.5 font-bold text-purple-200/75">
+              <span className="font-black text-emerald-500">مرکز نیکوکاری شهیدان</span>
+              <span className="rounded-md bg-white/5 px-2 py-0.5 font-bold text-slate-200/75">
                 کارت به کارت
               </span>
             </div>
@@ -87,15 +87,15 @@ export default function SadaghahPage() {
             <button
               type="button"
               onClick={() => void handleCopyCard()}
-              className="w-full rounded-xl border border-amber-400/30 bg-black/45 py-2.5 px-3 text-center transition hover:border-amber-400/65 active:scale-[0.99]"
+              className="w-full rounded-xl border border-amber-500/30 bg-black/45 py-2.5 px-3 text-center transition hover:border-amber-500/65 active:scale-[0.99]"
             >
               <div
                 dir="ltr"
-                className="text-lg sm:text-xl font-black tracking-widest text-amber-300 tabular-nums"
+                className="text-lg sm:text-xl font-black tracking-widest text-amber-500 tabular-nums"
               >
                 {CARD_NUMBER}
               </div>
-              <div className="mt-1 text-[11px] font-extrabold text-amber-200/85">
+              <div className="mt-1 text-[11px] font-extrabold text-amber-500/85">
                 {copiedCard ? "✓ شماره کارت در حافظه کپی شد" : "📋 برای کپی شماره کارت لمس کنید"}
               </div>
             </button>
@@ -106,7 +106,7 @@ export default function SadaghahPage() {
             <button
               type="button"
               onClick={handleGatewayClick}
-              className="w-full flex items-center justify-between rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-600 to-cyan-600 px-4 py-3.5 text-white shadow-lg transition hover:brightness-110 active:scale-[0.98]"
+              className="w-full flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-500 to-emerald-500 px-4 py-3.5 text-white shadow-lg transition hover:brightness-110 active:scale-[0.98]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 text-base">
@@ -125,7 +125,7 @@ export default function SadaghahPage() {
             </button>
 
             {gatewayNotice && (
-              <div className="rounded-xl border border-amber-400/35 bg-amber-950/40 px-3 py-2 text-center text-[11px] font-bold text-amber-200">
+              <div className="rounded-xl border border-amber-500/35 bg-amber-950/40 px-3 py-2 text-center text-[11px] font-bold text-amber-500">
                 لینک درگاه پرداخت آنلاین به زودی فعال می‌شود؛ فعلاً می‌توانید از طریق شماره کارت بالا واریز فرمایید.
               </div>
             )}

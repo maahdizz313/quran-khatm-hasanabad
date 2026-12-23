@@ -5,14 +5,14 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "نورا | ختم قرآن و یادمان شهدای حسن‌آباد خالصه",
     short_name: "نورا - ختم قرآن",
     description:
-      "سامانه ختم آیه‌ای قرآن کریم، تقویم و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه و بازی سفیران",
+      "سامانه ختم آیه‌ای قرآن کریم، تقویم و یادمان ۱۴ شهید والامقام حسن‌آباد خالصه",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",
     dir: "rtl",
     lang: "fa",
-    background_color: "#090215",
-    theme_color: "#090215",
+    background_color: "#06131E",
+    theme_color: "#06131E",
     icons: [
       {
         src: "/icon-192.png",
@@ -44,8 +44,6 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "یادمان شهدا",
         url: "/shohada",
         icons: [{ src: "/icon-192.png", sizes: "192x192" }],
-      },
-      ],
       },
     ],
   };

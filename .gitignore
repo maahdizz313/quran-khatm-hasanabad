@@ -12,4 +12,9 @@
 
 # debug
 npm-debug.log*
-*.zip
+*.jks
+*.p12
+*.pfx
+
+public/offline-data/
+.offline-export-backup/

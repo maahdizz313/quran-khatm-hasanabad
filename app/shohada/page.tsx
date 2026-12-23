@@ -1,9 +1,34 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MARTYRS, type Martyr } from "@/lib/martyrs";
+
+const SHOHADA_REMOTE_ORIGIN = "https://quran-khatm-hasanabad.onrender.com";
+
+function isNativeAppEnv(): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window as unknown as {
+    NooraNative?: unknown;
+    Capacitor?: { isNativePlatform?: () => boolean };
+  };
+  return (
+    Boolean(w.NooraNative) ||
+    Boolean(w.Capacitor?.isNativePlatform && w.Capacitor.isNativePlatform())
+  );
+}
+
+function resolveMartyrAsset(src: string): string {
+  if (!src || src.startsWith("http://") || src.startsWith("https://")) return src;
+  if (isNativeAppEnv() && src.startsWith("/shohada/")) {
+    return `${SHOHADA_REMOTE_ORIGIN}${src}`;
+  }
+  return src;
+}
 
 const ARABIC_FONT =
   '"QuranLocalFont", "Amiri Quran", "Scheherazade New", "Traditional Arabic", serif';
@@ -131,6 +156,26 @@ function ShohadaContent() {
   const [imgErrors, setImgErrors] = useState<Record<number, boolean>>({});
   const [dynamicGallery, setDynamicGallery] = useState<string[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [galleryOffline, setGalleryOffline] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncOnline = () => {
+      const online = navigator.onLine;
+      setIsOnline(online);
+      if (online) {
+        setImgErrors({});
+      }
+    };
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
@@ -224,6 +269,15 @@ function ShohadaContent() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [zoomedIndex, handleNextPhoto, handlePrevPhoto, closeZoomedPhoto]);
+
+  useEffect(() => {
+    if (zoomedIndex === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [zoomedIndex]);
 
   const openMartyrModal = useCallback((martyr: Martyr) => {
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
@@ -467,6 +521,9 @@ function ShohadaContent() {
     }, 320);
   };
 
+  useBackHandler(zoomedIndex !== null, closeZoomedPhoto, 30);
+  useBackHandler(Boolean(selectedMartyr) && zoomedIndex === null, closeMartyrModal, 20);
+
   const openZoomedPhoto = (index: number) => {
     if (zoomTimeoutRef.current) clearTimeout(zoomTimeoutRef.current);
     setZoomedIndex(index);
@@ -642,7 +699,7 @@ function ShohadaContent() {
                     <div className="relative mb-2 aspect-[3/4] w-full overflow-hidden rounded-xl border border-[#e5d5b7]/40 bg-stone-900 shadow-inner">
                       {!hasImgError ? (
                         <img
-                          src={martyr.image}
+                          src={resolveMartyrAsset(martyr.image)}
                           alt={martyr.name}
                           onError={() =>
                             setImgErrors((prev) => ({ ...prev, [martyr.id]: true }))
@@ -690,6 +747,7 @@ function ShohadaContent() {
       {/* پنجره بازشونده شهید */}
       {selectedMartyr && (
         <div
+          style={{ paddingTop: "calc(var(--noora-safe-top, 0px) + 16px)" }}
           className={`fixed inset-0 z-50 flex items-center justify-center p-4 pb-20 sm:pb-4 transition-all duration-300 ease-out ${
             isModalVisible
               ? "bg-black/75 backdrop-blur-md opacity-100"
@@ -709,7 +767,7 @@ function ShohadaContent() {
               <div className="h-24 w-[74px] shrink-0 overflow-hidden rounded-2xl border border-[#e5d5b7]/50 bg-stone-900 shadow-md">
                 {!imgErrors[selectedMartyr.id] ? (
                   <img
-                    src={selectedMartyr.image}
+                    src={resolveMartyrAsset(selectedMartyr.image)}
                     alt={selectedMartyr.name}
                     className="h-full w-full object-cover"
                   />
@@ -900,58 +958,6 @@ function ShohadaContent() {
                     </div>
                   ) : dynamicGallery.length > 0 ? (
                     <div className="space-y-3">
-                      {/* نمایش بزرگ تصویر انتخاب‌شده همان‌جا درون کارت شهید */}
-                      {zoomedPhoto && zoomedIndex !== null && (
-                        <div
-                          onTouchStart={handleTouchStart}
-                          onTouchEnd={handleTouchEnd}
-                          className="relative overflow-hidden rounded-2xl border border-[#86efac]/50 bg-black/50 p-2.5 shadow-lg space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between px-1">
-                            <span className="text-[11px] font-black text-[#86efac]">
-                              {"\u062A\u0635\u0648\u06CC\u0631"} {PERSIAN_DIGITS(zoomedIndex + 1)} {"\u0627\u0632"} {PERSIAN_DIGITS(dynamicGallery.length)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setZoomedIndex(null)}
-                              className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-black text-[#fffbeb] hover:bg-red-600/80 transition"
-                            >
-                              {"\u0628\u0633\u062A\u0646 \u0628\u0632\u0631\u06AF\u200C\u0646\u0645\u0627\u06CC\u06CC \u2715"}
-                            </button>
-                          </div>
-
-                          <div className="relative flex items-center justify-center">
-                            {dynamicGallery.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={handlePrevPhoto}
-                                aria-label="\u062A\u0635\u0648\u06CC\u0631 \u0642\u0628\u0644\u06CC"
-                                className="absolute right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#e5d5b7]/55 bg-black/75 text-sm font-black text-[#fffbeb] shadow-md transition hover:bg-[#16a34a] active:scale-95"
-                              >
-                                {"\u2192"}
-                              </button>
-                            )}
-
-                            <img
-                              src={zoomedPhoto}
-                              alt={`${selectedMartyr.name} - \u062A\u0635\u0648\u06CC\u0631 ${zoomedIndex + 1}`}
-                              className="max-h-[55vh] w-full rounded-xl object-contain"
-                            />
-
-                            {dynamicGallery.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={handleNextPhoto}
-                                aria-label="\u062A\u0635\u0648\u06CC\u0631 \u0628\u0639\u062F\u06CC"
-                                className="absolute left-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#e5d5b7]/55 bg-black/75 text-sm font-black text-[#fffbeb] shadow-md transition hover:bg-[#16a34a] active:scale-95"
-                              >
-                                {"\u2190"}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
                       <div className="grid grid-cols-2 gap-3">
                         {dynamicGallery.map((photoSrc, idx) => {
                           const isSelected = zoomedIndex === idx;
@@ -959,7 +965,7 @@ function ShohadaContent() {
                             <button
                               key={photoSrc}
                               type="button"
-                              onClick={() => setZoomedIndex(isSelected ? null : idx)}
+                              onClick={() => openZoomedPhoto(idx)}
                               className={`group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border bg-black/25 shadow-md transition ${
                                 isSelected
                                   ? "border-[#86efac] ring-2 ring-[#4ade80]/50"
@@ -967,12 +973,12 @@ function ShohadaContent() {
                               }`}
                             >
                               <img
-                                src={photoSrc}
+                                src={resolveMartyrAsset(photoSrc)}
                                 alt={`${selectedMartyr.name} - \u062A\u0635\u0648\u06CC\u0631 ${idx + 1}`}
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
                               <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white opacity-90">
-                                {isSelected ? "✓ در حال نمایش" : "🔍 بزرگ‌نمایی"}
+                                {"\uD83D\uDD0D \u0628\u0632\u0631\u06AF\u200C\u0646\u0645\u0627\u06CC\u06CC"}
                               </span>
                             </button>
                           );
@@ -982,7 +988,7 @@ function ShohadaContent() {
                   ) : (
                     <div className="rounded-2xl border border-white/15 bg-black/20 p-6 text-center text-xs leading-6 text-[#fef3c7]">
                       <span className="block text-2xl mb-2">{"\uD83D\uDCF7"}</span>
-                      {"\u0647\u0646\u0648\u0632 \u062A\u0635\u0648\u06CC\u0631\u06CC \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0634\u0647\u06CC\u062F \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0646\u0634\u062F\u0647 \u0627\u0633\u062A."}
+                      {galleryOffline || !isOnline ? "برای مشاهده آلبوم تصاویر این شهید، اینترنت گوشی را روشن کنید." : "هنوز تصویری برای این شهید بارگذاری نشده است."}
                     </div>
                   )}
                 </div>
@@ -1023,6 +1029,94 @@ function ShohadaContent() {
       )}
 
       
+      {typeof document !== "undefined" &&
+        selectedMartyr &&
+        zoomedPhoto &&
+        zoomedIndex !== null &&
+        createPortal(
+          <div
+            data-noora-lightbox="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={"\u0646\u0645\u0627\u06CC\u0634 \u062A\u0645\u0627\u0645\u200C\u0635\u0641\u062D\u0647 \u062A\u0635\u0648\u06CC\u0631"}
+            dir="rtl"
+            onClick={closeZoomedPhoto}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            style={{
+              paddingTop: "calc(var(--noora-safe-top, 0px) + 14px)",
+              paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
+              paddingLeft: "14px",
+              paddingRight: "14px",
+            }}
+            className={`fixed inset-0 z-[1000] flex flex-col bg-black/95 backdrop-blur-sm transition-opacity duration-300 ease-out ${
+              isZoomVisible ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="mb-3 flex shrink-0 items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-black text-[#fffbeb]">
+                  {selectedMartyr.name}
+                </p>
+                <span className="text-[11px] font-bold text-[#86efac]">
+                  {"\u062A\u0635\u0648\u06CC\u0631"} {PERSIAN_DIGITS(zoomedIndex + 1)} {"\u0627\u0632"} {PERSIAN_DIGITS(dynamicGallery.length)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={closeZoomedPhoto}
+                aria-label={"\u0628\u0633\u062A\u0646 \u062A\u0635\u0648\u06CC\u0631"}
+                className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-2 text-xs font-black text-white shadow-lg transition hover:bg-red-600/85 active:scale-95"
+              >
+                <span>{"\u0628\u0633\u062A\u0646"}</span>
+                <span aria-hidden="true">{"\u2715"}</span>
+              </button>
+            </div>
+
+            <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+              {dynamicGallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrevPhoto();
+                  }}
+                  aria-label={"\u062A\u0635\u0648\u06CC\u0631 \u0642\u0628\u0644\u06CC"}
+                  className="absolute right-1 sm:right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-[#e5d5b7]/55 bg-black/65 text-lg font-black text-[#fffbeb] shadow-xl backdrop-blur-xs transition hover:bg-[#16a34a] active:scale-95"
+                >
+                  {"\u2192"}
+                </button>
+              )}
+
+              <img
+                src={resolveMartyrAsset(zoomedPhoto)}
+                alt={`${selectedMartyr.name} - \u062A\u0635\u0648\u06CC\u0631 ${zoomedIndex + 1}`}
+                onClick={(e) => e.stopPropagation()}
+                className={`max-h-full max-w-full rounded-2xl object-contain shadow-2xl select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isZoomVisible ? "scale-100" : "scale-95"
+                }`}
+              />
+
+              {dynamicGallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNextPhoto();
+                  }}
+                  aria-label={"\u062A\u0635\u0648\u06CC\u0631 \u0628\u0639\u062F\u06CC"}
+                  className="absolute left-1 sm:left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-[#e5d5b7]/55 bg-black/65 text-lg font-black text-[#fffbeb] shadow-xl backdrop-blur-xs transition hover:bg-[#16a34a] active:scale-95"
+                >
+                  {"\u2190"}
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

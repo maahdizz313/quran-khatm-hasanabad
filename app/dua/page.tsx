@@ -1,7 +1,12 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useReaderPrefs } from "@/lib/reader-settings";
+import { applyLiveReaderFontVars } from "@/lib/reader-settings";
+import ReaderSettingsPanel from "@/components/ReaderSettingsPanel";
 import {
   DUA_CATEGORIES,
   DUAS_LIST,
@@ -25,11 +30,90 @@ export default function DuaPage() {
   const [loadError, setLoadError] = useState<string>("");
 
   const [showTranslation, setShowTranslation] = useState<boolean>(true);
-  const [arabicSizeIdx, setArabicSizeIdx] = useState<number>(2);
-  const [translationSizeIdx, setTranslationSizeIdx] = useState<number>(1);
+  const { prefs: readerPrefs, updatePrefs: updateReaderPrefs, applyPalette: applyReaderPalette, resetPrefs: resetReaderPrefs } = useReaderPrefs();
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartArabicRef = useRef<number>(26);
+  const pinchStartTransRef = useRef<number>(15);
+  const pinchLatestRef = useRef<{ arabic: number; trans: number } | null>(null);
+  const [pinchBadgeText, setPinchBadgeText] = useState<string>("");
+
+  const handleReaderTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDistRef.current = Math.hypot(dx, dy);
+      pinchStartArabicRef.current = readerPrefs.arabicSize;
+      pinchStartTransRef.current = readerPrefs.translationSize;
+      pinchLatestRef.current = {
+        arabic: readerPrefs.arabicSize,
+        trans: readerPrefs.translationSize,
+      };
+      document.documentElement.setAttribute("data-reader-dragging", "true");
+    }
+  };
+
+  const handleReaderTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchStartDistRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / Math.max(20, pinchStartDistRef.current);
+      const nextArabic = Math.round(Math.min(44, Math.max(18, pinchStartArabicRef.current * ratio)) * 10) / 10;
+      const nextTrans = Math.round(Math.min(24, Math.max(12, pinchStartTransRef.current * ratio)) * 10) / 10;
+      pinchLatestRef.current = { arabic: nextArabic, trans: nextTrans };
+      applyLiveReaderFontVars(nextArabic, nextTrans);
+      setPinchBadgeText(
+        `اندازه خط: ${String(nextArabic.toFixed(1)).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)])}`
+      );
+    }
+  };
+
+  const handleReaderTouchEnd = () => {
+    if (pinchStartDistRef.current !== null) {
+      pinchStartDistRef.current = null;
+      document.documentElement.removeAttribute("data-reader-dragging");
+      if (pinchLatestRef.current) {
+        updateReaderPrefs({
+          arabicSize: pinchLatestRef.current.arabic,
+          translationSize: pinchLatestRef.current.trans,
+        });
+        pinchLatestRef.current = null;
+      }
+      window.setTimeout(() => setPinchBadgeText(""), 900);
+    }
+  };
+
   const [isAudioDrawerOpen, setIsAudioDrawerOpen] = useState<boolean>(false);
+  const floatingBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isSettingsOpen && !isAudioDrawerOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (floatingBarRef.current && target && !floatingBarRef.current.contains(target)) {
+        setIsSettingsOpen(false);
+        setIsAudioDrawerOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
+  }, [isSettingsOpen, isAudioDrawerOpen]);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2>(0);
+
+  useBackHandler(isSettingsOpen, () => setIsSettingsOpen(false), 30);
+  useBackHandler(isAudioDrawerOpen, () => setIsAudioDrawerOpen(false), 25);
+  useBackHandler(
+    view === "reader",
+    () => {
+      setAutoScrollSpeed(0);
+      setIsSettingsOpen(false);
+      setIsAudioDrawerOpen(false);
+      setView("index");
+    },
+    10
+  );
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);
@@ -67,45 +151,21 @@ export default function DuaPage() {
     setAudioCurrentTime(nextTime);
   };
 
-  const ARABIC_SIZE_LEVELS = [
-    { label: "\u062E\u06CC\u0644\u06CC \u06A9\u0648\u0686\u06A9", cls: "text-xl sm:text-2xl leading-[2.3]" },
-    { label: "\u06A9\u0648\u0686\u06A9", cls: "text-2xl sm:text-[26px] leading-[2.4]" },
-    { label: "\u0645\u062A\u0648\u0633\u0637", cls: "text-2xl sm:text-3xl leading-[2.5]" },
-    { label: "\u0628\u0632\u0631\u06AF", cls: "text-[28px] sm:text-4xl leading-[2.6]" },
-    { label: "\u062E\u06CC\u0644\u06CC \u0628\u0632\u0631\u06AF", cls: "text-[32px] sm:text-[42px] leading-[2.7]" },
-  ];
-
-  const TRANSLATION_SIZE_LEVELS = [
-    { label: "\u06A9\u0648\u0686\u06A9", cls: "text-[11px] sm:text-xs leading-6" },
-    { label: "\u0645\u062A\u0648\u0633\u0637", cls: "text-xs sm:text-sm leading-7" },
-    { label: "\u0628\u0632\u0631\u06AF", cls: "text-sm sm:text-base leading-8" },
-    { label: "\u062E\u06CC\u0644\u06CC \u0628\u0632\u0631\u06AF", cls: "text-base sm:text-lg leading-9" },
-  ];
-
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("noora_dua_prefs");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed.showTranslation === "boolean") setShowTranslation(parsed.showTranslation);
-        if (typeof parsed.arabicSizeIdx === "number") setArabicSizeIdx(Math.min(4, Math.max(0, parsed.arabicSizeIdx)));
-        if (typeof parsed.translationSizeIdx === "number") setTranslationSizeIdx(Math.min(3, Math.max(0, parsed.translationSizeIdx)));
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        "noora_dua_prefs",
-        JSON.stringify({ showTranslation, arabicSizeIdx, translationSizeIdx })
-      );
-    } catch {
-      // ignore
-    }
-  }, [showTranslation, arabicSizeIdx, translationSizeIdx]);
+      window.localStorage.setItem("noora_dua_prefs", JSON.stringify({ showTranslation }));
+    } catch {}
+  }, [showTranslation]);
   const [sectionCounts, setSectionCounts] = useState<Record<number, number>>({});
 
   useEffect(() => {
@@ -188,20 +248,20 @@ export default function DuaPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-12"
+        className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-12"
       >
-        <header className="border-b border-emerald-400/20 bg-[#0e0521]/95 px-4 py-3 lg:py-4">
+        <header className="border-b border-emerald-500/20 bg-[#06131E]/95 px-4 py-3 lg:py-4">
           <div className="mx-auto max-w-2xl lg:max-w-5xl space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <Link
-                className="lg:hidden inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-purple-200 hover:text-white"
+                className="lg:hidden inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-black text-slate-200 hover:text-white"
                 href="/"
               >
                 <span>{"\u2192"}</span>
                 <span>{"\u062E\u0627\u0646\u0647"}</span>
               </Link>
 
-              <h1 className="text-sm sm:text-base lg:text-xl font-black text-emerald-300">
+              <h1 className="text-sm sm:text-base lg:text-xl font-black text-emerald-500">
                 {"\uD83E\uDD32 \u0645\u0641\u0627\u062A\u06CC\u062D \u0648 \u0627\u062F\u0639\u06CC\u0647"}
               </h1>
 
@@ -214,13 +274,13 @@ export default function DuaPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={"\u062C\u0633\u062A\u062C\u0648\u06CC \u062F\u0639\u0627 \u06CC\u0627 \u0632\u06CC\u0627\u0631\u062A..."}
-                className="w-full rounded-xl border border-emerald-400/25 bg-[#1a0d36] px-3.5 py-2 text-xs font-bold text-white placeholder:text-purple-300/45 outline-none focus:border-emerald-400"
+                className="w-full rounded-xl border border-emerald-500/25 bg-[#0B1D2E] px-3.5 py-2 text-xs font-bold text-white placeholder:text-amber-500/45 outline-none focus:border-emerald-500"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-purple-300 hover:text-white"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-amber-500 hover:text-white"
                 >
                   {"\u2715"}
                 </button>
@@ -231,7 +291,7 @@ export default function DuaPage() {
 
         <main className="mx-auto max-w-2xl lg:max-w-5xl px-4 pt-4 sm:px-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {filteredDuas.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-white/10 bg-[#140a2a] p-6 text-center text-xs font-bold text-purple-200">
+            <div className="col-span-full rounded-2xl border border-white/10 bg-[#06131E] p-6 text-center text-xs font-bold text-slate-200">
               {"\u062F\u0639\u0627 \u06CC\u0627 \u0632\u06CC\u0627\u0631\u062A\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0639\u0646\u0648\u0627\u0646 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F."}
             </div>
           ) : (
@@ -240,18 +300,18 @@ export default function DuaPage() {
                 key={dua.id}
                 type="button"
                 onClick={() => void openDuaReader(dua)}
-                className="group flex flex-col justify-between gap-2 rounded-2xl border border-emerald-400/20 bg-gradient-to-b from-[#1a0d36] to-[#110724] p-3 text-right shadow-sm transition hover:border-emerald-400/55 hover:bg-[#221247] active:scale-[0.97]"
+                className="group flex flex-col justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-3 text-right shadow-sm transition hover:border-emerald-500/55 hover:bg-[#0B1D2E] active:scale-[0.97]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-500/10 text-xs">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs">
                     {"\uD83E\uDD32"}
                   </span>
-                  <span className="text-[11px] font-black text-emerald-300/75 group-hover:text-emerald-300 group-hover:-translate-x-0.5 transition">
+                  <span className="text-[11px] font-black text-emerald-500/75 group-hover:text-emerald-500 group-hover:-translate-x-0.5 transition">
                     {"\u2190"}
                   </span>
                 </div>
 
-                <h2 className="text-xs sm:text-[13px] font-black leading-5 text-white group-hover:text-emerald-300 transition">
+                <h2 className="text-xs sm:text-[13px] font-black leading-5 text-white group-hover:text-emerald-500 transition">
                   {dua.title.replace(/\s*\(.*?\)\s*/g, "")}
                 </h2>
               </button>
@@ -266,7 +326,8 @@ export default function DuaPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-16"
+      style={{ backgroundColor: readerPrefs.pageBgColor }}
+      className="min-h-screen text-slate-100 antialiased pb-16 transition-colors duration-300"
     >
       {/* نوار شناور یکپارچه بالای صفحه دعا: بازگشت | تنظیمات | پلیر صوت کشویی */}
       <div className="fixed top-3 inset-x-0 z-40 px-3 pointer-events-none">
@@ -288,8 +349,8 @@ export default function DuaPage() {
           />
         )}
 
-        <div className="mx-auto max-w-sm flex flex-col items-center">
-          <div className="pointer-events-auto inline-flex items-center rounded-full border border-emerald-400/35 bg-[#130829]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
+        <div ref={floatingBarRef} className="mx-auto max-w-sm flex flex-col items-center">
+          <div className="pointer-events-auto inline-flex items-center rounded-full border border-emerald-500/35 bg-[#06131E]/92 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.88)] backdrop-blur-xl">
             {/* بخش ۱: دکمه بازگشت فقط با آیکون */}
             <button
               type="button"
@@ -300,7 +361,7 @@ export default function DuaPage() {
                 setIsAudioDrawerOpen(false);
                 setView("index");
               }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-purple-200 transition hover:bg-white/10 hover:text-emerald-200 active:scale-90"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-emerald-500 active:scale-90"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -328,8 +389,8 @@ export default function DuaPage() {
               aria-expanded={isSettingsOpen}
               className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all duration-300 active:scale-95 ${
                 isSettingsOpen
-                  ? "bg-emerald-400/20 text-emerald-200"
-                  : "text-purple-100 hover:bg-white/10 hover:text-emerald-200"
+                  ? "bg-emerald-500/20 text-emerald-500"
+                  : "text-slate-100 hover:bg-white/10 hover:text-emerald-500"
               }`}
             >
               <svg
@@ -339,7 +400,7 @@ export default function DuaPage() {
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className={`h-3.5 w-3.5 text-emerald-300 transition-transform duration-500 ease-out ${
+                className={`h-3.5 w-3.5 text-emerald-500 transition-transform duration-500 ease-out ${
                   isSettingsOpen ? "rotate-180 scale-110" : "group-hover:rotate-45"
                 }`}
               >
@@ -363,23 +424,23 @@ export default function DuaPage() {
                   aria-expanded={isAudioDrawerOpen}
                   className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all duration-300 active:scale-95 ${
                     isAudioDrawerOpen || isPlayingAudio
-                      ? "bg-amber-400/20 text-amber-200"
-                      : "text-amber-200/90 hover:bg-white/10"
+                      ? "bg-amber-500/20 text-amber-500"
+                      : "text-amber-500/90 hover:bg-white/10"
                   }`}
                 >
                   <span className="relative flex h-2 w-2">
                     {isPlayingAudio && (
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
                     )}
                     <span
                       className={`relative inline-flex h-2 w-2 rounded-full ${
-                        isPlayingAudio ? "bg-emerald-400" : "bg-amber-400"
+                        isPlayingAudio ? "bg-emerald-500" : "bg-amber-500"
                       }`}
                     />
                   </span>
                   <span>{isPlayingAudio ? "\u062F\u0631 \u062D\u0627\u0644 \u067E\u062E\u0634" : "\u0635\u0648\u062A \u062F\u0639\u0627"}</span>
                   <span
-                    className={`text-[9px] text-amber-300/80 transition-transform duration-300 ${
+                    className={`text-[9px] text-amber-500/80 transition-transform duration-300 ${
                       isAudioDrawerOpen ? "rotate-180" : ""
                     }`}
                   >
@@ -400,131 +461,44 @@ export default function DuaPage() {
             }`}
           >
             <div className="overflow-hidden">
-              <div className="w-full rounded-2xl border border-emerald-400/40 bg-[#15092e]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-xs font-black text-emerald-300">
-                    {"\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0645\u0627\u06CC\u0634 \u062F\u0639\u0627"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsSettingsOpen(false)}
-                    className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
-                  >
-                    {"\u2715"}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-amber-200">
-                    {"\u0627\u0646\u062F\u0627\u0632\u0647 \u0645\u062A\u0646 \u0639\u0631\u0628\u06CC"}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={arabicSizeIdx === 0}
-                      onClick={() => setArabicSizeIdx((i) => Math.max(0, i - 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
-                    >
-                      -
-                    </button>
-                    <span className="min-w-[62px] text-center text-[11px] font-bold text-purple-200">
-                      {ARABIC_SIZE_LEVELS[arabicSizeIdx].label}
+              <ReaderSettingsPanel
+                title="تنظیمات نمایش دعا"
+                accentTheme="emerald"
+                prefs={readerPrefs}
+                showTranslation={showTranslation}
+                onToggleTranslation={() => setShowTranslation((prev) => !prev)}
+                onUpdatePrefs={updateReaderPrefs}
+                onApplyPalette={applyReaderPalette}
+                onReset={resetReaderPrefs}
+                onClose={() => setIsSettingsOpen(false)}
+                extraContent={
+                  <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                    <span className="text-xs font-black text-amber-500/90">
+                      {"حرکت خودکار"}
                     </span>
-                    <button
-                      type="button"
-                      disabled={arabicSizeIdx === ARABIC_SIZE_LEVELS.length - 1}
-                      onClick={() => setArabicSizeIdx((i) => Math.min(ARABIC_SIZE_LEVELS.length - 1, i + 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-amber-400"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-xs font-black text-emerald-200">
-                    {"\u0646\u0645\u0627\u06CC\u0634 \u062A\u0631\u062C\u0645\u0647 \u0641\u0627\u0631\u0633\u06CC"}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={showTranslation}
-                    onClick={() => setShowTranslation((prev) => !prev)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-300 ${
-                      showTranslation
-                        ? "border-emerald-400 bg-emerald-600"
-                        : "border-white/20 bg-white/10"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-300 ${
-                        showTranslation ? "-translate-x-6" : "-translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div
-                  className={`grid transition-all duration-300 ease-out ${
-                    showTranslation
-                      ? "grid-rows-[1fr] opacity-100 border-t border-white/10 pt-2.5"
-                      : "grid-rows-[0fr] opacity-0 pt-0"
-                  }`}
-                >
-                  <div className="overflow-hidden flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-purple-200">
-                      {"\u0627\u0646\u062F\u0627\u0632\u0647 \u0645\u062A\u0646 \u062A\u0631\u062C\u0645\u0647"}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={translationSizeIdx === 0}
-                        onClick={() => setTranslationSizeIdx((i) => Math.max(0, i - 1))}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
-                      >
-                        -
-                      </button>
-                      <span className="min-w-[62px] text-center text-[11px] font-bold text-purple-200">
-                        {TRANSLATION_SIZE_LEVELS[translationSizeIdx].label}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={translationSizeIdx === TRANSLATION_SIZE_LEVELS.length - 1}
-                        onClick={() => setTranslationSizeIdx((i) => Math.min(TRANSLATION_SIZE_LEVELS.length - 1, i + 1))}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-xs font-black text-white transition active:scale-90 disabled:opacity-35 hover:border-emerald-400"
-                      >
-                        +
-                      </button>
+                    <div className="flex items-center gap-1">
+                      {[
+                        { speed: 0 as const, label: "توقف" },
+                        { speed: 1 as const, label: "ملایم" },
+                        { speed: 2 as const, label: "متوسط" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.speed}
+                          type="button"
+                          onClick={() => setAutoScrollSpeed(opt.speed)}
+                          className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
+                            autoScrollSpeed === opt.speed
+                              ? "bg-amber-500 text-white"
+                              : "bg-white/5 text-slate-200 hover:bg-white/10"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-xs font-black text-amber-200/90">
-                    {"\u062D\u0631\u06A9\u062A \u062E\u0648\u062F\u06A9\u0627\u0631"}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {[
-                      { speed: 0 as const, label: "\u062A\u0648\u0642\u0641" },
-                      { speed: 1 as const, label: "\u0645\u0644\u0627\u06CC\u0645" },
-                      { speed: 2 as const, label: "\u0645\u062A\u0648\u0633\u0637" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.speed}
-                        type="button"
-                        onClick={() => setAutoScrollSpeed(opt.speed)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
-                          autoScrollSpeed === opt.speed
-                            ? "bg-amber-500 text-white"
-                            : "bg-white/5 text-purple-200 hover:bg-white/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                }
+              />
             </div>
           </div>
 
@@ -539,15 +513,15 @@ export default function DuaPage() {
               }`}
             >
               <div className="overflow-hidden">
-                <div className="w-full rounded-2xl border border-amber-400/40 bg-[#15092e]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-2.5">
+                <div className="w-full rounded-2xl border border-amber-500/40 bg-[#06131E]/95 p-3.5 shadow-[0_14px_35px_rgba(0,0,0,0.9)] backdrop-blur-xl space-y-2.5">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="text-[11px] font-black text-amber-300">
+                    <span className="text-[11px] font-black text-amber-500">
                       {"\uD83C\uDF99\uFE0F \u0646\u0648\u0627\u06CC"} {activeDua.id === "kisa" || activeDua.id === "faraj" ? "\u0639\u0644\u06CC \u0641\u0627\u0646\u06CC" : "\u0627\u0633\u062A\u0627\u062F \u0633\u0645\u0627\u0648\u0627\u062A\u06CC"}
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsAudioDrawerOpen(false)}
-                      className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-purple-200 transition hover:bg-white/15 hover:text-white active:scale-90"
+                      className="rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-black text-slate-200 transition hover:bg-white/15 hover:text-white active:scale-90"
                     >
                       {"\u2715"}
                     </button>
@@ -560,8 +534,8 @@ export default function DuaPage() {
                       aria-label={isPlayingAudio ? "\u062A\u0648\u0642\u0641 \u0635\u0648\u062A" : "\u067E\u062E\u0634 \u0635\u0648\u062A"}
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 active:scale-90 ${
                         isPlayingAudio
-                          ? "border-emerald-300 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.45)]"
-                          : "border-amber-400/50 bg-gradient-to-tr from-amber-500 to-orange-600 text-white shadow-md hover:brightness-110"
+                          ? "border-emerald-500 bg-gradient-to-tr from-emerald-500 to-emerald-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.45)]"
+                          : "border-amber-500/50 bg-gradient-to-tr from-amber-500 to-amber-500 text-white shadow-md hover:brightness-110"
                       }`}
                     >
                       {isPlayingAudio ? (
@@ -577,7 +551,7 @@ export default function DuaPage() {
                     </button>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-purple-200/85 tabular-nums">
+                      <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-slate-200/85 tabular-nums">
                         <span>{formatAudioTime(audioCurrentTime)}</span>
                         <span>{formatAudioTime(audioDuration)}</span>
                       </div>
@@ -597,7 +571,7 @@ export default function DuaPage() {
                             }
                           }}
                           aria-label="\u0645\u0648\u0642\u0639\u06CC\u062A \u067E\u062E\u0634 \u0635\u0648\u062A"
-                          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-400"
+                          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-500"
                         />
                       </div>
                     </div>
@@ -607,7 +581,7 @@ export default function DuaPage() {
                         type="button"
                         onClick={() => skipDuaAudio(15)}
                         title="+\u06F1\u06F5 \u062B\u0627\u0646\u06CC\u0647"
-                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
+                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-slate-200 transition hover:border-amber-500/50 hover:text-white active:scale-90"
                       >
                         {"+\u06F1\u06F5"}
                       </button>
@@ -615,7 +589,7 @@ export default function DuaPage() {
                         type="button"
                         onClick={() => skipDuaAudio(-15)}
                         title="-\u06F1\u06F5 \u062B\u0627\u0646\u06CC\u0647"
-                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-white active:scale-90"
+                        className="rounded-xl border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-black text-slate-200 transition hover:border-amber-500/50 hover:text-white active:scale-90"
                       >
                         {"-\u06F1\u06F5"}
                       </button>
@@ -633,13 +607,13 @@ export default function DuaPage() {
 
       <main className="mx-auto max-w-2xl lg:max-w-5xl px-3.5 pt-2 sm:px-6 space-y-4">
         {/* کارت عنوان و پخش صوتی دعا */}
-        <div className="rounded-3xl border border-amber-400/25 bg-gradient-to-b from-[#180c33] to-[#110724] p-4 sm:p-5 shadow-lg space-y-3">
+        <div className="rounded-3xl border border-amber-500/25 bg-gradient-to-b from-[#0B1D2E] to-[#06131E] p-4 sm:p-5 shadow-lg space-y-3">
           <div className="text-center">
-            <h1 className="text-base sm:text-xl font-black text-amber-300 leading-snug">
+            <h1 className="text-base sm:text-xl font-black text-amber-500 leading-snug">
               {activeDua.title}
             </h1>
             {activeDua.recommendedTime && (
-              <p className="mt-1 text-[11px] sm:text-xs text-purple-200/75">
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-200/75">
                 {activeDua.recommendedTime}
               </p>
             )}
@@ -650,22 +624,39 @@ export default function DuaPage() {
 
         {/* متن یکپارچه دعا */}
         {loadingDua ? (
-          <div className="py-16 text-center rounded-3xl border border-white/10 bg-[#140a2a]/60">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-emerald-400 border-t-amber-400" />
-            <p className="mt-3 text-xs font-bold text-purple-200">
+          <div className="py-16 text-center rounded-3xl border border-white/10 bg-[#06131E]/60">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-dashed border-emerald-500 border-t-amber-500" />
+            <p className="mt-3 text-xs font-bold text-slate-200">
               {"\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u062A\u0646 \u06A9\u0627\u0645\u0644 \u062F\u0639\u0627..."}
             </p>
           </div>
         ) : loadError ? (
-          <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-4 text-center text-xs text-red-200">
+          <div className="rounded-2xl border border-red-500/40 bg-[#0B1D2E]/60 p-4 text-center text-xs text-red-200">
             {loadError}
           </div>
         ) : activeDua.sections.length === 0 ? (
-          <div className="rounded-2xl border border-amber-400/30 bg-[#140a2a] p-6 text-center text-xs text-amber-200">
+          <div className="rounded-2xl border border-amber-500/30 bg-[#06131E] p-6 text-center text-xs text-amber-500">
             {"\u0645\u062A\u0646 \u0627\u06CC\u0646 \u062F\u0639\u0627 \u062F\u0631 \u0645\u0633\u06CC\u0631"} <code dir="ltr">data/duas/{activeDua.id}.json</code> {"\u0622\u0645\u0627\u062F\u0647 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0633\u062A."}
           </div>
         ) : (
-          <div className="rounded-3xl border border-emerald-400/20 bg-[#120826]/95 px-4 py-2 sm:px-7 sm:py-4 shadow-xl divide-y divide-white/[0.07]">
+          <div
+            data-reader-surface="true"
+            onTouchStart={handleReaderTouchStart}
+            onTouchMove={handleReaderTouchMove}
+            onTouchEnd={handleReaderTouchEnd}
+            style={{
+              backgroundColor: readerPrefs.bgColor,
+              borderColor: readerPrefs.isLight ? "rgba(120, 80, 20, 0.2)" : "rgba(52, 211, 153, 0.22)",
+            }}
+            className={`rounded-3xl border px-4 py-2 sm:px-7 sm:py-4 shadow-xl divide-y transition-colors duration-300 ${
+              readerPrefs.isLight ? "divide-stone-900/10" : "divide-white/[0.07]"
+            }`}
+          >
+            {pinchBadgeText && (
+              <div className="sticky top-16 z-30 mx-auto w-fit rounded-full border border-amber-500/40 bg-[#06131E]/90 px-3.5 py-1 text-xs font-black text-amber-400 shadow-lg backdrop-blur-md">
+                {pinchBadgeText}
+              </div>
+            )}
             {activeDua.sections.map((sec, idx) => {
               const currentCount = sectionCounts[idx] || 0;
               const target = sec.repeatTarget || 0;
@@ -676,23 +667,33 @@ export default function DuaPage() {
                   <p
                     lang="ar"
                     dir="rtl"
-                    className={`text-right text-white ${ARABIC_SIZE_LEVELS[arabicSizeIdx].cls}`}
-                    style={{ fontFamily: ARABIC_FONT }}
+                    className="noora-reader-text text-right"
+                    style={{
+                      fontFamily: ARABIC_FONT,
+                      fontSize: `var(--reader-arabic-size, ${readerPrefs.arabicSize}px)`,
+                      lineHeight: 2.35,
+                      color: readerPrefs.arabicColor,
+                    }}
                   >
                     {sec.arabic}
                   </p>
 
                   {showTranslation && sec.persian && (
                     <p
-                      className={`text-right text-purple-100/85 ${TRANSLATION_SIZE_LEVELS[translationSizeIdx].cls}`}
+                      className="noora-reader-text text-right"
+                      style={{
+                        fontSize: `var(--reader-translation-size, ${readerPrefs.translationSize}px)`,
+                        lineHeight: 1.85,
+                        color: readerPrefs.translationColor,
+                      }}
                     >
                       {sec.persian}
                     </p>
                   )}
 
                   {target > 0 && (
-                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-black/45 p-2.5">
-                      <div className="text-[11px] font-bold text-amber-200">
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-black/45 p-2.5">
+                      <div className="text-[11px] font-bold text-amber-500">
                         {sec.repeatLabel}
                       </div>
                       <div className="flex items-center gap-2">
@@ -701,8 +702,8 @@ export default function DuaPage() {
                           onClick={() => handleSectionCount(idx, target)}
                           className={`rounded-xl px-3.5 py-1.5 text-xs font-black transition active:scale-95 ${
                             isDone
-                              ? "bg-emerald-600 text-white"
-                              : "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow"
+                              ? "bg-emerald-500 text-white"
+                              : "bg-gradient-to-r from-amber-500 to-amber-500 text-white shadow"
                           }`}
                         >
                           {isDone ? "\u2713 \u062A\u06A9\u0645\u06CC\u0644 \u0634\u062F" : "\u0634\u0645\u0627\u0631\u0634 +\u06F1"} ({PERSIAN_DIGITS(currentCount)} /{" "}
@@ -715,7 +716,7 @@ export default function DuaPage() {
                             onClick={() =>
                               setSectionCounts((prev) => ({ ...prev, [idx]: 0 }))
                             }
-                            className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-purple-200"
+                            className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-slate-200"
                           >
                             {"\u21BB"}
                           </button>

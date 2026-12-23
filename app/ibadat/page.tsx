@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackHandler } from "@/lib/back-navigation";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -96,6 +98,8 @@ function playCompletionChime() {
 
 export default function IbadatPage() {
   const [step, setStep] = useState<"setup" | "counting">("setup");
+
+  useBackHandler(step === "counting", () => setStep("setup"), 10);
   const [selectedId, setSelectedId] = useState<string>("akbar");
   const [customDhikrText, setCustomDhikrText] = useState<string>("");
   const [targetInput, setTargetInput] = useState<string>("34");
@@ -192,7 +196,7 @@ export default function IbadatPage() {
       <div
         dir="rtl"
         lang="fa"
-        className="min-h-[100dvh] flex flex-col bg-[#090215] text-slate-100 antialiased select-none pb-20"
+        className="min-h-[100dvh] flex flex-col bg-[#06131E] text-slate-100 antialiased select-none pb-20"
       >
         {/* نوار شناور مینیمال بالای صفحه ذکر */}
         <div className="mx-auto w-full max-w-lg px-3.5 pt-3 flex items-center justify-between gap-2 shrink-0">
@@ -200,7 +204,7 @@ export default function IbadatPage() {
             type="button"
             onClick={() => setStep("setup")}
             aria-label="تغییر ذکر یا تعداد"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#140a2a] px-3 py-1.5 text-[11px] font-black text-purple-200 transition hover:border-amber-400/50 hover:text-amber-200 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#06131E] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-amber-500/50 hover:text-amber-500 active:scale-95"
           >
             <span>→</span>
             <span>تغییر ذکر</span>
@@ -213,8 +217,8 @@ export default function IbadatPage() {
               aria-label="تغییر وضعیت زنگ"
               className={`rounded-full border px-2.5 py-1.5 text-[11px] font-black transition active:scale-95 ${
                 soundEnabled
-                  ? "border-emerald-400/40 bg-emerald-950/60 text-emerald-200"
-                  : "border-white/15 bg-white/5 text-purple-300"
+                  ? "border-emerald-500/40 bg-emerald-950/60 text-emerald-500"
+                  : "border-white/15 bg-white/5 text-amber-500"
               }`}
             >
               {soundEnabled ? "🔔" : "🔕"}
@@ -223,7 +227,7 @@ export default function IbadatPage() {
             <button
               type="button"
               onClick={() => setCount(0)}
-              className="rounded-full border border-white/15 bg-[#140a2a] px-3 py-1.5 text-[11px] font-black text-rose-200 transition hover:border-rose-400/50 active:scale-95"
+              className="rounded-full border border-white/15 bg-[#06131E] px-3 py-1.5 text-[11px] font-black text-amber-500 transition hover:border-amber-500/50 active:scale-95"
             >
               ↻ صفر کردن
             </button>
@@ -239,17 +243,17 @@ export default function IbadatPage() {
             aria-label={isCompleted ? "ذکر تکمیل شد" : "ثبت یک ذکر"}
             className={`flex-1 w-full rounded-[32px] border-2 p-6 flex flex-col items-center justify-between transition-all duration-200 ${
               isCompleted
-                ? "cursor-default border-emerald-400/75 bg-gradient-to-b from-emerald-950/80 via-[#102624] to-[#0a1817] shadow-[0_0_35px_rgba(16,185,129,0.28)]"
-                : "cursor-pointer border-purple-400/35 bg-gradient-to-b from-[#1a0d38] via-[#130829] to-[#0d051d] shadow-[0_0_30px_rgba(168,85,247,0.22)] active:scale-[0.985] active:border-amber-400/70"
+                ? "cursor-default border-emerald-500/75 bg-gradient-to-b from-emerald-950/80 via-[#0B1D2E] to-[#06131E] shadow-[0_0_35px_rgba(16,185,129,0.28)]"
+                : "cursor-pointer border-amber-500/35 bg-gradient-to-b from-[#0B1D2E] via-[#06131E] to-[#06131E] shadow-[0_0_30px_rgba(168,85,247,0.22)] active:scale-[0.985] active:border-amber-500/70"
             }`}
           >
             {/* نوار پیشرفت بالا */}
             <div className="w-full space-y-2">
               <div className="flex items-center justify-between text-xs font-black">
-                <span className={isCompleted ? "text-emerald-300" : "text-purple-200/85"}>
+                <span className={isCompleted ? "text-emerald-500" : "text-slate-200/85"}>
                   {PERSIAN_DIGITS(count)} از {PERSIAN_DIGITS(safeTarget)}
                 </span>
-                <span className={isCompleted ? "text-emerald-300" : "text-amber-300"}>
+                <span className={isCompleted ? "text-emerald-500" : "text-amber-500"}>
                   {PERSIAN_DIGITS(progressPercent)}٪
                 </span>
               </div>
@@ -257,8 +261,8 @@ export default function IbadatPage() {
                 <div
                   className={`h-full rounded-full transition-all duration-200 ${
                     isCompleted
-                      ? "bg-gradient-to-l from-emerald-400 to-teal-400"
-                      : "bg-gradient-to-l from-amber-400 via-pink-500 to-purple-500"
+                      ? "bg-gradient-to-l from-emerald-500 to-emerald-500"
+                      : "bg-gradient-to-l from-amber-500 via-amber-500 to-amber-500"
                   }`}
                   style={{ width: `${progressPercent}%` }}
                 />
@@ -270,7 +274,7 @@ export default function IbadatPage() {
               <p
                 lang="ar"
                 dir="rtl"
-                className="break-words text-2xl sm:text-3xl font-bold leading-relaxed text-amber-200 px-2"
+                className="break-words text-2xl sm:text-3xl font-bold leading-relaxed text-amber-500 px-2"
               >
                 {activeDhikrText}
               </p>
@@ -278,14 +282,14 @@ export default function IbadatPage() {
               <div className="space-y-1.5">
                 <div
                   className={`text-7xl sm:text-8xl font-black tabular-nums tracking-tight ${
-                    isCompleted ? "text-emerald-300" : "text-white"
+                    isCompleted ? "text-emerald-500" : "text-white"
                   }`}
                 >
                   {PERSIAN_DIGITS(count)}
                 </div>
                 <div
                   className={`text-xs sm:text-sm font-black ${
-                    isCompleted ? "text-emerald-200" : "text-amber-300/90"
+                    isCompleted ? "text-emerald-500" : "text-amber-500/90"
                   }`}
                 >
                   {isCompleted
@@ -307,14 +311,14 @@ export default function IbadatPage() {
     <div
       dir="rtl"
       lang="fa"
-      className="min-h-screen bg-[#090215] text-slate-100 antialiased pb-24"
+      className="min-h-screen bg-[#06131E] text-slate-100 antialiased pb-24"
     >
       <div className="mx-auto w-full max-w-lg px-3.5 pt-3.5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
             aria-label="بازگشت به خانه"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-purple-200 transition hover:border-amber-400/50 hover:text-amber-200 active:scale-90"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:border-amber-500/50 hover:text-amber-500 active:scale-90"
           >
             <svg
               viewBox="0 0 24 24"
@@ -330,15 +334,15 @@ export default function IbadatPage() {
             </svg>
           </Link>
 
-          <h1 className="text-sm sm:text-base font-black text-amber-300">📿 ذکرشمار همراه</h1>
+          <h1 className="text-sm sm:text-base font-black text-amber-500">📿 ذکرشمار همراه</h1>
 
           <button
             type="button"
             onClick={() => setSoundEnabled((prev) => !prev)}
             className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-black transition active:scale-95 ${
               soundEnabled
-                ? "border-emerald-400/45 bg-emerald-950/60 text-emerald-200"
-                : "border-white/15 bg-white/5 text-purple-300"
+                ? "border-emerald-500/45 bg-emerald-950/60 text-emerald-500"
+                : "border-white/15 bg-white/5 text-amber-500"
             }`}
           >
             {soundEnabled ? "🔔 زنگ روشن" : "🔕 بی‌صدا"}
@@ -347,10 +351,10 @@ export default function IbadatPage() {
 
         <form
           onSubmit={handleStartSession}
-          className="rounded-3xl border border-purple-400/25 bg-[#140a2a]/95 p-4 shadow-xl space-y-4"
+          className="rounded-3xl border border-amber-500/25 bg-[#06131E]/95 p-4 shadow-xl space-y-4"
         >
           <div className="space-y-2">
-            <label className="block text-xs font-black text-amber-300">
+            <label className="block text-xs font-black text-amber-500">
               ۱. ذکر مورد نظر را انتخاب کنید:
             </label>
             <div className="grid grid-cols-3 gap-1.5">
@@ -363,8 +367,8 @@ export default function IbadatPage() {
                     onClick={() => handleSelectPreset(preset)}
                     className={`truncate rounded-xl border px-2 py-2.5 text-[11px] font-black transition active:scale-95 ${
                       active
-                        ? "border-amber-400 bg-amber-500/20 text-amber-200 shadow-sm"
-                        : "border-white/10 bg-[#1a0d36] text-purple-200/85 hover:border-white/25 hover:text-white"
+                        ? "border-amber-500 bg-amber-500/20 text-amber-500 shadow-sm"
+                        : "border-white/10 bg-[#0B1D2E] text-slate-200/85 hover:border-white/25 hover:text-white"
                     }`}
                   >
                     {preset.shortLabel}
@@ -380,14 +384,14 @@ export default function IbadatPage() {
                 value={customDhikrText}
                 onChange={(e) => setCustomDhikrText(e.target.value)}
                 placeholder="متن ذکر دلخواه خود را بنویسید..."
-                className="w-full rounded-xl border border-amber-400/40 bg-black/50 px-3 py-2.5 text-xs font-bold text-amber-100 placeholder:text-purple-300/45 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-amber-500/40 bg-black/50 px-3 py-2.5 text-xs font-bold text-amber-100 placeholder:text-amber-500/45 outline-none focus:border-amber-500"
               />
             ) : (
-              <div className="rounded-2xl border border-amber-400/20 bg-black/40 px-3 py-3 text-center">
+              <div className="rounded-2xl border border-amber-500/20 bg-black/40 px-3 py-3 text-center">
                 <p
                   lang="ar"
                   dir="rtl"
-                  className="break-words text-base sm:text-lg font-bold leading-relaxed text-amber-200"
+                  className="break-words text-base sm:text-lg font-bold leading-relaxed text-amber-500"
                 >
                   {selectedPreset.text}
                 </p>
@@ -397,7 +401,7 @@ export default function IbadatPage() {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label htmlFor="target-input" className="text-xs font-black text-amber-300">
+              <label htmlFor="target-input" className="text-xs font-black text-amber-500">
                 ۲. تعداد ذکر را مشخص کنید:
               </label>
               {targetInput && (
@@ -407,7 +411,7 @@ export default function IbadatPage() {
                     setTargetInput("");
                     document.getElementById("target-input")?.focus();
                   }}
-                  className="text-[11px] font-bold text-purple-300/80 hover:text-amber-200"
+                  className="text-[11px] font-bold text-amber-500/80 hover:text-amber-500"
                 >
                   پاک کردن عدد
                 </button>
@@ -426,7 +430,7 @@ export default function IbadatPage() {
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => setTargetInput(NORMALIZE_DIGITS(e.target.value))}
                 placeholder="100"
-                className="w-full rounded-2xl border border-amber-400/45 bg-black/55 px-4 py-3 text-center text-xl font-black tracking-wider text-amber-200 placeholder:text-purple-300/35 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/20"
+                className="w-full rounded-2xl border border-amber-500/45 bg-black/55 px-4 py-3 text-center text-xl font-black tracking-wider text-amber-500 placeholder:text-amber-500/35 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
 
@@ -439,8 +443,8 @@ export default function IbadatPage() {
                   onClick={() => setTargetInput(String(num))}
                   className={`rounded-xl border py-1.5 text-[11px] font-black transition active:scale-95 ${
                     targetInput === String(num)
-                      ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
-                      : "border-white/10 bg-black/35 text-purple-200/80 hover:border-white/25 hover:text-white"
+                      ? "border-emerald-500/70 bg-emerald-500/20 text-emerald-500"
+                      : "border-white/10 bg-black/35 text-slate-200/80 hover:border-white/25 hover:text-white"
                   }`}
                 >
                   {PERSIAN_DIGITS(num)}
@@ -452,7 +456,7 @@ export default function IbadatPage() {
           <button
             type="submit"
             disabled={!targetInput}
-            className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 py-3 text-sm font-black text-white shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none"
+            className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-500 py-3 text-sm font-black text-white shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none"
           >
             {targetInput
               ? `شروع ذکر (${PERSIAN_DIGITS(safeTarget)} مرتبه) ←`
@@ -462,9 +466,9 @@ export default function IbadatPage() {
 
         {/* نمایش سابقه اذکار تکمیل‌شده (آماده اتصال به Supabase) */}
         {history.length > 0 && (
-          <div className="rounded-3xl border border-white/10 bg-[#120826]/90 p-4 space-y-2.5">
+          <div className="rounded-3xl border border-white/10 bg-[#0B1D2E]/90 p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-emerald-300">
+              <span className="text-xs font-black text-emerald-500">
                 📜 سابقه اذکار اخیر ({PERSIAN_DIGITS(history.length)})
               </span>
               <button
@@ -477,7 +481,7 @@ export default function IbadatPage() {
                     // ignore
                   }
                 }}
-                className="text-[10px] font-bold text-purple-300/70 hover:text-rose-300"
+                className="text-[10px] font-bold text-amber-500/70 hover:text-amber-500"
               >
                 پاک کردن
               </button>
@@ -489,8 +493,8 @@ export default function IbadatPage() {
                   key={item.id}
                   className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 text-[11px]"
                 >
-                  <span className="truncate font-bold text-purple-100">{item.title}</span>
-                  <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-0.5 font-black text-emerald-300">
+                  <span className="truncate font-bold text-slate-100">{item.title}</span>
+                  <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-0.5 font-black text-emerald-500">
                     {PERSIAN_DIGITS(item.targetCount)} مرتبه
                   </span>
                 </div>
